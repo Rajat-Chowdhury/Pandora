@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { Workspace } from "@/components/workspace";
 
 export const metadata = { title: "Tokens · DesignKit" };
 
@@ -107,6 +108,11 @@ export default function TokensPage() {
             <Switch defaultChecked /> Tags
           </label>
         </div>
+      </section>
+
+      <section id="workspace" aria-label="Workspace preview">
+        <Label>Workspace · interactive UI preview</Label>
+        <div className="h-[640px] overflow-hidden rounded-xl border"><Workspace email="preview@example.com" /></div>
       </section>
 
       <section>

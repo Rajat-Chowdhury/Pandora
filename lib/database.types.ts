@@ -1,0 +1,88 @@
+// Generated from the Supabase project schema (Supabase MCP generate_typescript_types). Regenerate after migrations.
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  __InternalSupabase: {
+    PostgrestVersion: "14.18"
+  }
+  public: {
+    Tables: {
+      item_links: {
+        Row: { created_at: string; source_id: string; target_id: string }
+        Insert: { created_at?: string; source_id: string; target_id: string }
+        Update: { created_at?: string; source_id?: string; target_id?: string }
+        Relationships: [
+          { foreignKeyName: "item_links_source_id_fkey"; columns: ["source_id"]; isOneToOne: false; referencedRelation: "items"; referencedColumns: ["id"] },
+          { foreignKeyName: "item_links_target_id_fkey"; columns: ["target_id"]; isOneToOne: false; referencedRelation: "items"; referencedColumns: ["id"] },
+        ]
+      }
+      item_tags: {
+        Row: { item_id: string; position: number; tag_id: string }
+        Insert: { item_id: string; position?: number; tag_id: string }
+        Update: { item_id?: string; position?: number; tag_id?: string }
+        Relationships: [
+          { foreignKeyName: "item_tags_item_id_fkey"; columns: ["item_id"]; isOneToOne: false; referencedRelation: "items"; referencedColumns: ["id"] },
+          { foreignKeyName: "item_tags_tag_id_fkey"; columns: ["tag_id"]; isOneToOne: false; referencedRelation: "tags"; referencedColumns: ["id"] },
+        ]
+      }
+      items: {
+        Row: {
+          created_at: string
+          description: string | null
+          favicon_url: string | null
+          id: string
+          note: string | null
+          site_name: string | null
+          thumb_path: string | null
+          title: string | null
+          url: string
+          url_normalized: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          favicon_url?: string | null
+          id?: string
+          note?: string | null
+          site_name?: string | null
+          thumb_path?: string | null
+          title?: string | null
+          url: string
+          url_normalized: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          favicon_url?: string | null
+          id?: string
+          note?: string | null
+          site_name?: string | null
+          thumb_path?: string | null
+          title?: string | null
+          url?: string
+          url_normalized?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      tags: {
+        Row: { color: string | null; created_at: string; id: string; path: string; user_id: string }
+        Insert: { color?: string | null; created_at?: string; id?: string; path: string; user_id?: string }
+        Update: { color?: string | null; created_at?: string; id?: string; path?: string; user_id?: string }
+        Relationships: []
+      }
+      waitlist: {
+        Row: { created_at: string; email: string }
+        Insert: { created_at?: string; email: string }
+        Update: { created_at?: string; email?: string }
+        Relationships: []
+      }
+    }
+    Views: { [_ in never]: never }
+    Functions: { [_ in never]: never }
+    Enums: { [_ in never]: never }
+    CompositeTypes: { [_ in never]: never }
+  }
+}

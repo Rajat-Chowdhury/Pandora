@@ -22,7 +22,7 @@ Or use the CLI: `npx supabase login`, then `npx supabase link --project-ref <ref
 - Site URL: `http://localhost:3100` (change it to the production URL at launch)
 - Redirect URLs: `http://localhost:3100/auth/callback` (add the production URL later)
 
-## 5. Magic link that works across devices
+## 5. Magic link that works across devices ⏸ blocked: needs custom SMTP first (Q-10)
 **Authentication → Emails → Magic Link**: replace the link in the template with:
 ```html
 <a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email">Sign in to DesignKit</a>

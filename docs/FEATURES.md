@@ -51,6 +51,11 @@ Priorities: **P0** = v1 must ship · **P1** = v1 if time, else v1.1 · **P2** = 
 ## Look & feel
 | Feature | Priority | Notes |
 |---|---|---|
+| Full canvas + floating bottom dock | P0 | D-35/D-39; Add new, search, Filters, Reset view; wheel zoom, no percentage or +/− buttons |
+| Reset view fits the current graph results | P0 | Entire graph without search/filter; centres and fits matching nodes when active. Empty matches keep camera stable |
+| Top-right profile dropdown + simple Profile/Settings panels | P0 | D-36; existing Sign out action; no profile editing or theme toggle in this pass |
+| Lucide app iconography | P0 | D-37; use installed `lucide-react` |
+| Lovable-inspired workspace colour | P0 | D-40; static blue/pink/coral wash, tinted mark, pastel Add action; subdued behind populated graphs |
 | Dark Lovable-derived token system | P0 | See `DESIGN_SYSTEM.md` |
 | Vivid mesh gradient + grain on landing / empty / onboarding | P0 | D-24 |
 | ASCII empty / loading / success / error states | P0 | |

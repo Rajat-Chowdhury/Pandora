@@ -1,0 +1,97 @@
+"use server";
+
+import { suggestTags } from "@/lib/autotag";
+import { getPreview, storeThumbnail, type Preview } from "@/lib/link-preview";
+import { rateLimit } from "@/lib/rate-limit";
+import { createClient } from "@/lib/supabase/server";
+import { rootColor, slugifyTagPath, tagAncestors } from "@/lib/tags";
+import { normalizeUrl, parseUrl } from "@/lib/url";
+
+type Fail = { error: string };
+export type LinkPreview = Preview & { url: string; suggestions: string[]; duplicate: { id: string; title: string | null } | null };
+export type SaveInput = { url: string; title?: string; description?: string; note?: string; image?: string | null; favicon?: string | null; siteName?: string; tags: string[] };
+
+async function session() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  return { supabase, userId: data?.claims.sub ?? null };
+}
+
+export async function previewLink(raw: string): Promise<LinkPreview | Fail> {
+  const { supabase, userId } = await session();
+  if (!userId) return { error: "Your session expired. Sign in again." };
+  if (!rateLimit(`preview:${userId}`, 60, 60_000)) return { error: "Too many links at once. Wait a minute." };
+  const url = parseUrl(raw);
+  if (!url) return { error: "That doesn't look like a web link." };
+
+  const [{ data: dup }, { data: tags }, preview] = await Promise.all([
+    supabase.from("items").select("id,title").eq("url_normalized", normalizeUrl(url)).maybeSingle(),
+    supabase.from("tags").select("path"),
+    getPreview(url),
+  ]);
+  const suggestions = suggestTags({ host: url.hostname, ...preview }, (tags ?? []).map((t) => t.path));
+  return { ...preview, url: url.href, suggestions, duplicate: dup };
+}
+
+export async function saveItem(input: SaveInput): Promise<{ id: string } | (Fail & { duplicateId?: string })> {
+  const { supabase, userId } = await session();
+  if (!userId) return { error: "Your session expired. Sign in again." };
+  if (!rateLimit(`save:${userId}`, 120, 60_000)) return { error: "Too many saves at once. Wait a minute." };
+  const url = parseUrl(input.url);
+  if (!url) return { error: "That doesn't look like a web link." };
+
+  // Bulk import sends only the URL; fetch what the dialog would have shown.
+  const meta = input.title ? null : await getPreview(url);
+  const clip = (s: string | null | undefined, n: number) => s?.trim().slice(0, n) || null;
+
+  const { data: item, error } = await supabase
+    .from("items")
+    .insert({
+      url: url.href,
+      url_normalized: normalizeUrl(url),
+      title: clip(input.title ?? meta?.title, 300),
+      description: clip(input.description ?? meta?.description, 1000),
+      note: clip(input.note, 5000),
+      site_name: clip(input.siteName ?? meta?.siteName, 120),
+      favicon_url: clip(input.favicon ?? meta?.favicon, 2000),
+    })
+    .select("id")
+    .single();
+
+  if (error?.code === "23505") {
+    const { data: dup } = await supabase.from("items").select("id").eq("url_normalized", normalizeUrl(url)).single();
+    return { error: "Already saved.", duplicateId: dup?.id };
+  }
+  if (error || !item) return { error: "Couldn't save that link. Try again." };
+
+  const tagError = await attachTags(supabase, item.id, input.tags);
+  const image = input.image ?? meta?.image;
+  const thumb = image ? await storeThumbnail(supabase, userId, item.id, image) : null;
+  if (thumb) await supabase.from("items").update({ thumb_path: thumb }).eq("id", item.id);
+
+  return tagError ? { error: `Saved, but tags failed: ${tagError}` } : { id: item.id };
+}
+
+/** Creates every node of each nested tag (D-07/D-08) and links the item to its leaf tags, in order (D-11). */
+async function attachTags(supabase: Awaited<ReturnType<typeof createClient>>, itemId: string, raw: string[]) {
+  const leaves = [...new Set(raw.map(slugifyTagPath).filter(Boolean))].slice(0, 10);
+  if (!leaves.length) return null;
+  const paths = [...new Set(leaves.flatMap(tagAncestors))];
+
+  const [{ data: known }, { count: roots }] = await Promise.all([
+    supabase.from("tags").select("path").in("path", paths),
+    supabase.from("tags").select("*", { count: "exact", head: true }).not("path", "like", "%/%"),
+  ]);
+  const have = new Set((known ?? []).map((t) => t.path));
+  let nextRoot = roots ?? 0;
+  const fresh = paths.filter((p) => !have.has(p)).map((path) => ({ path, color: path.includes("/") ? null : rootColor(nextRoot++) }));
+  if (fresh.length) {
+    const { error } = await supabase.from("tags").upsert(fresh, { onConflict: "user_id,path", ignoreDuplicates: true });
+    if (error) return error.message;
+  }
+
+  const { data: ids } = await supabase.from("tags").select("id,path").in("path", leaves);
+  const rows = (ids ?? []).map((t) => ({ item_id: itemId, tag_id: t.id, position: leaves.indexOf(t.path) }));
+  const { error } = await supabase.from("item_tags").insert(rows);
+  return error?.message ?? null;
+}

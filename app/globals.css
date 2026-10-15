@@ -54,6 +54,12 @@
   --input: rgb(247 244 237 / 0.4);
   /* Only non-neutral UI colour; errors always pair it with an icon and text */
   --destructive: oklch(0.7 0.13 25);
+  /* D-40: Lovable-inspired workspace colour, kept out of neutral surface tokens. */
+  --workspace-blue: oklch(0.59 0.2 264);
+  --workspace-pink: oklch(0.7 0.21 346);
+  --workspace-coral: oklch(0.72 0.19 32);
+  --workspace-lilac: oklch(0.91 0.045 295);
+  --workspace-peach: oklch(0.93 0.055 35);
 }
 
 /* D-21 focus ring: solid cream, 2px gap so it reads on cream buttons too.
@@ -80,5 +86,52 @@
   }
   h1, h2, h3 {
     @apply font-heading font-normal tracking-[-0.02em];
+  }
+}
+
+.workspace button, .workspace-menu button {
+  touch-action: manipulation;
+}
+
+.workspace-aura {
+  background:
+    radial-gradient(ellipse 55% 65% at 7% 115%, var(--workspace-coral), transparent 75%),
+    radial-gradient(ellipse 55% 65% at 97% 118%, var(--workspace-coral), transparent 75%),
+    radial-gradient(ellipse 105% 65% at 50% 111%, var(--workspace-pink) 10%, transparent 80%),
+    radial-gradient(ellipse 65% 75% at -5% 70%, var(--workspace-blue), transparent 85%),
+    radial-gradient(ellipse 65% 75% at 105% 70%, var(--workspace-blue), transparent 85%);
+}
+
+/* Keep node colours legible when the graph is populated. */
+.workspace[data-populated="true"] .workspace-aura {
+  opacity: 0.25;
+}
+
+.workspace-mark {
+  color: var(--workspace-lilac);
+  background: linear-gradient(145deg, color-mix(in oklch, var(--workspace-blue) 35%, var(--card)), var(--card));
+  border: 1px solid color-mix(in oklch, var(--workspace-lilac) 25%, transparent);
+}
+
+.workspace-dock {
+  background: color-mix(in oklch, var(--card) 96%, transparent);
+  border-color: color-mix(in oklch, var(--foreground) 22%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--foreground) 8%, transparent), 0 8px 32px color-mix(in oklch, var(--background) 35%, transparent);
+}
+
+.workspace-add {
+  background: linear-gradient(120deg, var(--workspace-peach), var(--workspace-lilac));
+  color: var(--card);
+}
+
+.workspace-add:hover {
+  background: var(--workspace-peach);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace *, .workspace-dialog, .workspace-dialog *,
+  [data-slot="dialog-overlay"], .workspace-menu {
+    animation: none !important;
+    transition: none !important;
   }
 }

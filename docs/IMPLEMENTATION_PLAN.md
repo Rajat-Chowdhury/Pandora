@@ -21,22 +21,34 @@ Each phase is one PR (or a few small ones) against `main`.
 - [x] Sign-in page: Google + magic link (invite-only, no account probing); proxy-protected `/app`; `/auth/callback` handles `code` + `token_hash`
 - [x] `waitlist` table with insert-only RLS
 - [x] Dashboard setup: migration applied, sign-ups off, owner invited, URLs, Google provider (`docs/SUPABASE_SETUP.md`)
-- [ ] Magic-link email template (step 5), then verify a cross-device magic link
+- [ ] Magic-link email template (step 5): **blocked**, because Supabase only allows template edits with custom SMTP (Q-10). Same-browser magic links and Google sign-in both work
 - [x] Verified: Google sign-in → `/app`, sign-out, RLS isolation between two users (rolled-back SQL test)
 - [x] Landing page shell with waitlist form (gradient + ASCII hero comes in Phase 5)
 - [x] Contrast check (all text tokens ≥ 6:1) + keyboard focus ring, covered by an e2e test
 
 **Checkpoint 1:** sign in on phone and laptop; RLS verified (user B can't read user A).
+✅ **Closed 2026-10-15** (Google sign-in, sign-out and RLS isolation verified; magic-link template deferred to Q-10)
 
 ## Phase 2: Capture *(≈ 2 days)*
-- [ ] `POST /api/metadata`: open-graph-scraper, SSRF guard (block private, loopback and link-local IPs; http/https only; 5 s timeout; 2 MB cap), rate limit
-- [ ] `lib/url.ts` normalise + duplicate check, **with tests**
-- [ ] Copy og:image to Storage as WebP; fall back to the generated placeholder (`lib/ascii.ts` placeholder mode)
-- [ ] Add dialog (⌘K / `N`): paste → preview → tags → save
-- [ ] Tag input: nested paths, autocomplete from existing tags
-- [ ] `lib/autotag.ts` heuristics + domain dictionary (~40 design sources), **with tests**
-- [ ] Bulk import: pasted URL list with a progress toast and a failures list
-- [ ] PWA manifest + `share_target` → `/share` → opens the Add dialog pre-filled
+
+### Workspace UI slice (2026-10-15; D-35–D-38)
+Latest visual revision: **D-40** supersedes the colourless workspace. `app/globals.css` owns all five workspace colour tokens, static gradient wash, tinted mark and pastel Add treatment. The wash dims to 25% when `library.itemCount > 0`; graph implementation should retain this readability behaviour. D-39’s reset-only toolbar remains unchanged.
+- [x] Canvas-first shell with bottom dock (Add new, search, Filters, disabled Reset view), top-right profile dropdown, simple Profile/Settings panels and existing Sign out action. D-39 removes zoom +/− and percentage.
+- [x] Filters explicitly mark pending functionality; no sample saved nodes. Add now opens the capture dialog added concurrently (`components/add-dialog.tsx`), rather than the original placeholder.
+- [x] Shared interactive review surface at `/tokens#workspace`; synthetic email only, sign-out disabled. Protected `/app` supplies the authenticated email and real sign-out action.
+- [ ] Wire capture, real graph data, search/filter URL state, zoom and graph/grid feature parity in their phases below. This UI slice does **not** complete Checkpoint 2 or 3.
+
+Handoff: `components/workspace.tsx` owns layout/panel state; `profile-menu.tsx` uses installed Radix DropdownMenu; `workspace-panels.tsx` owns Filters/Profile/Settings dialogs. The concurrently added `add-dialog.tsx` owns capture. `/app` retains Suspense + server claims checks and now passes a library summary to the workspace. No dependencies or DB schema changed for the UI shell. UI smoke coverage: `e2e/workspace.e2e.ts`. Continue from the existing capture helpers in `lib/`; do not replace in-progress work. Shell smoke checks do not exercise authenticated saving.
+- [x] Link preview as a server action (`previewLink`, D-40): `lib/safe-fetch.ts` SSRF guard (private/loopback/link-local/metadata IPs blocked at DNS-connect time, default ports only, redirects re-checked, 5 s, 2 MB) → open-graph-scraper on the HTML; per-user rate limit. **Tests**
+- [x] `lib/url.ts` parse + normalise (tracking params, `www.`, twitter→x) + duplicate check, **with tests**
+- [x] og:image copied to Storage as 640px WebP via sharp (D-41); placeholder when missing (plain text until the Phase 5 ASCII renderer)
+- [x] Add inspiration dialog in the workspace (N / Ctrl/⌘+K): paste → preview → tags + suggestions → note → save
+- [x] Tag input: nested paths slugified, autocomplete from existing tags, first tag = colour; root colours assigned in palette order
+- [x] `lib/autotag.ts` heuristics + domain dictionary (47 design sources), **with tests**
+- [x] Bulk import: pasted URL list, sequential with progress bar, failures listed, optional tags for all
+- [x] PWA manifest + icons + `share_target` → `/share` (route, D-42) → `/app?add=…` opens the dialog pre-filled; link survives sign-in. **e2e**
+- [ ] Verify install + "Share → DesignKit" on your Android phone (Q-11)
+- [ ] Bookmarks HTML / CSV import (P1, Phase 6)
 
 **Checkpoint 2:** save 20 real links from your phone and laptop. Review the tag suggestions together, then tune the dictionary.
 
@@ -48,6 +60,7 @@ Each phase is one PR (or a few small ones) against `main`.
 - [ ] Hover: neighbour highlight + DOM hover card (thumbnail, Go ↗ / Details / Link). Click: detail panel
 - [ ] Perf check at 2,000 nodes with thumbnails on
 - [ ] Filters panel: search, toggles, groups, display, forces, all URL-synced via nuqs
+- [ ] D-39: wheel zoom; connect the dock’s Reset view to fit all nodes without active search/filter, or centre and fit matching nodes when active. Use usable viewport bounds clear of the dock; handle empty results safely. No +/− buttons or zoom percentage.
 - [ ] Keyboard shortcuts + `?` cheatsheet
 - [ ] Manual linking from the detail panel ("Link to…" command menu)
 

@@ -8,7 +8,7 @@ Read before coding: `docs/REQUIREMENTS.md` → `docs/DECISIONS.md` → the relev
 
 ## Hard rules
 1. **Don't drift.** If a task needs something not in REQUIREMENTS or DECISIONS, stop and ask. Record the answer as a new `D-xx` entry in `docs/DECISIONS.md`.
-2. **The UI is colourless.** Colour comes only from content (graph nodes, tags, thumbnails). Use the tokens in `docs/DESIGN_SYSTEM.md`, never raw hex in components.
+2. **Dark neutral UI with deliberate workspace colour (D-40).** Lovable-inspired blue/pink/coral washes, a tinted brand mark and a pastel Add action are approved. Content retains its tag/thumbnail colours. Use tokens in `docs/DESIGN_SYSTEM.md` and `app/globals.css`, never raw hex in components. D-40 supersedes the original colourless-canvas restriction.
 3. **Dark mode only.** Don't add theme switching.
 4. **Lean code (ponytail).** Do the smallest complete change. Prefer public, maintained libraries over custom code, and an installed dependency over a new one. Add no abstraction "for later". Mark a known limit with `// shortcut: <limit>, <when to upgrade>`.
 5. **Accessibility isn't optional.** Every interactive element is keyboard reachable with a visible focus ring. Respect `prefers-reduced-motion`. The grid view must stay feature-equivalent to the graph.
@@ -24,12 +24,12 @@ Details and the reason for each choice: `docs/TECH_STACK.md`.
 app/
   (marketing)/page.tsx       landing
   (app)/app/page.tsx         graph + grid (view in URL)
-  share/page.tsx             PWA share-target landing
-  api/metadata/route.ts      SSRF-safe og fetch
+  (app)/app/actions.ts       previewLink / saveItem server actions (SSRF-safe fetch)
+  share/route.ts             PWA share-target → /app?add=…
   manifest.ts
 components/ui/               shadcn (generated, edit freely)
 components/                  app components
-lib/  url.ts autotag.ts graph.ts ascii.ts supabase/
+lib/  url.ts tags.ts autotag.ts safe-fetch.ts link-preview.ts graph.ts ascii.ts supabase/
 supabase/migrations/
 docs/
 ```

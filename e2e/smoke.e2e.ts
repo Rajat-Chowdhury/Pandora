@@ -32,6 +32,19 @@ test("keyboard focus shows the D-21 ring, even on cream buttons", async ({ page 
   await expect(submit).toHaveCSS("outline-style", "solid");
 });
 
+test("PWA manifest registers the share target", async ({ request }) => {
+  const manifest = await (await request.get("/manifest.webmanifest")).json();
+  expect(manifest.share_target).toMatchObject({ action: "/share", method: "GET" });
+  expect(manifest.icons.map((i: { sizes: string }) => i.sizes)).toEqual(expect.arrayContaining(["192x192", "512x512"]));
+  expect((await request.get("/icon-512.png")).ok()).toBe(true);
+});
+
+test("shared text keeps its link through sign-in", async ({ page }) => {
+  await page.goto("/share?title=ASCII%20cards&text=" + encodeURIComponent("Look at this https://x.com/p/status/2092 so good"));
+  await expect(page).toHaveURL(/\/login\?next=/);
+  expect(decodeURIComponent(new URL(page.url()).searchParams.get("next")!)).toBe("/app?add=https://x.com/p/status/2092");
+});
+
 test("tokens page renders", async ({ page }) => {
   await page.goto("/tokens");
   await expect(page.getByRole("heading", { name: "Tokens" })).toBeVisible();

@@ -86,6 +86,12 @@ A dark, content-first **visual graph of your design inspirations** — save a li
 ### 6.8 States
 - FR-26 Empty, loading, success, and error states all designed — ASCII-styled, with the mesh-gradient + grain treatment on empty/onboarding states.
 
+### 6.9 Workspace layout (D-35–D-38)
+- FR-27 The graph occupies the full workspace canvas. A floating bottom toolbar holds Add new, search, Filters and one Reset view button. Wheel/scroll zooms; no +/− buttons or percentage display (D-39). Reset fits all nodes when search/filter is inactive, or centres and fits matching nodes when active. Fit respects viewport padding and floating controls; empty results show a no-results state without invalid camera movement.
+- FR-28 A profile icon at the top right opens a keyboard-accessible dropdown: Profile, Settings and Sign out. Profile and Settings open simple panels; Sign out uses the existing auth action.
+- FR-29 App iconography uses `lucide-react`. The initial workspace shell may precede the graph/capture implementation, with pending controls clearly labelled or disabled.
+- FR-30 The workspace uses the supplied Lovable reference for soft blue, pink and coral background washes, dark floating controls and a pastel Add action (D-40). Colour is permitted beyond content. A populated graph reduces the wash intensity to protect node readability; gradients stay static and all colours use shared CSS tokens.
+
 ## 7. Non-functional requirements
 
 | Area | Requirement |

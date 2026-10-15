@@ -1,0 +1,232 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
+import { toast } from "sonner";
+import { previewLink, saveItem, type LinkPreview } from "@/app/app/actions";
+import { LinkThumb } from "@/components/link-thumb";
+import { TagInput } from "@/components/tag-input";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { parseUrl } from "@/lib/url";
+
+type Props = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onCloseAutoFocus?: (e: Event) => void;
+  existingTags?: string[];
+  rootColors?: [string, string][];
+  /** A link from /share or ?add= — the dialog opens on it pre-filled (FR-4). */
+  initialUrl?: string;
+};
+type Failure = { url: string; reason: string };
+
+/** The workspace's Add inspiration dialog: save one link with a preview, or import a list (FR-3, FR-5). */
+export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, existingTags = [], rootColors: roots = [], initialUrl }: Props) {
+  const router = useRouter();
+  const rootColors = new Map(roots);
+  const shared = initialUrl;
+  const [mode, setMode] = useState<"link" | "import">("link");
+
+  // single link
+  const [url, setUrl] = useState(shared ?? "");
+  const [preview, setPreview] = useState<LinkPreview | null>(null);
+  const [title, setTitle] = useState("");
+  const [note, setNote] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
+  const [error, setError] = useState("");
+  const [loading, startLoading] = useTransition();
+  const [saving, startSaving] = useTransition();
+
+  // import
+  const [list, setList] = useState("");
+  const [importTags, setImportTags] = useState<string[]>([]);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [failures, setFailures] = useState<Failure[]>([]);
+
+  const reset = () => {
+    setUrl("");
+    setPreview(null);
+    setTitle("");
+    setNote("");
+    setTags([]);
+    setError("");
+  };
+
+  const loadPreview = (raw: string) =>
+    startLoading(async () => {
+      const res = await previewLink(raw);
+      setPreview("error" in res ? null : res);
+      setError("error" in res ? res.error : "");
+      if (!("error" in res)) setTitle(res.title);
+    });
+  // Compare parsed hrefs so blur after paste (or "x.com" vs "https://x.com/") doesn't refetch and wipe the form.
+  const fetchPreview = (raw: string) => raw.trim() && (parseUrl(raw)?.href ?? raw) !== preview?.url && loadPreview(raw);
+
+  // Keyboard: N or Ctrl/⌘+K opens, unless the user is typing somewhere.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+      if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "n" && !e.metaKey && !e.ctrlKey && !e.altKey)) {
+        e.preventDefault();
+        setOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [setOpen]);
+
+  useEffect(() => {
+    if (!shared) return;
+    loadPreview(shared);
+    router.replace("/app", { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the link this page was opened with
+  }, []);
+
+  const save = () =>
+    startSaving(async () => {
+      if (!preview) return;
+      const res = await saveItem({
+        url: preview.url,
+        title,
+        description: preview.description,
+        note,
+        image: preview.image,
+        favicon: preview.favicon,
+        siteName: preview.siteName,
+        tags,
+      });
+      if ("error" in res && !("id" in res)) return setError(res.error);
+      toast.success(`Saved “${title}”`);
+      reset();
+      setOpen(false);
+      router.refresh();
+    });
+
+  const runImport = async () => {
+    const urls = [...new Set(list.split(/\r?\n/).map((l) => parseUrl(l)?.href).filter((u): u is string => !!u))];
+    const skipped = list.split(/\r?\n/).filter((l) => l.trim() && !parseUrl(l)).map((l) => ({ url: l.trim(), reason: "Not a web link" }));
+    setFailures(skipped);
+    setProgress({ done: 0, total: urls.length });
+    // shortcut: one at a time (~1–3 s per link); add a small concurrency pool if imports get large
+    for (const [i, u] of urls.entries()) {
+      const res = await saveItem({ url: u, tags: importTags });
+      if ("error" in res) setFailures((f) => [...f, { url: u, reason: res.error }]);
+      setProgress({ done: i + 1, total: urls.length });
+    }
+    toast.success(`Imported ${urls.length} link${urls.length === 1 ? "" : "s"}`);
+    router.refresh();
+  };
+
+  const importing = progress !== null && progress.done < progress.total;
+  const host = preview ? new URL(preview.url).hostname : "";
+
+  return (
+      <Dialog open={open} onOpenChange={(o) => (setOpen(o), !o && !importing && (reset(), setProgress(null)))}>
+        <DialogContent className="workspace-dialog max-h-[85dvh] overflow-y-auto overscroll-contain sm:max-w-lg" onCloseAutoFocus={onCloseAutoFocus}>
+          <DialogHeader>
+            <DialogTitle className="text-2xl">{mode === "link" ? "Add inspiration" : "Import links"}</DialogTitle>
+            <DialogDescription>
+              {mode === "link" ? "Paste anything you found: a component library, a post, a site." : "One link per line. Titles and thumbnails are fetched for you."}
+            </DialogDescription>
+          </DialogHeader>
+
+          {mode === "link" ? (
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <label htmlFor="add-url" className="text-sm">Link URL</label>
+                <Input
+                  id="add-url"
+                  autoFocus
+                  inputMode="url"
+                  spellCheck={false}
+                  value={url}
+                  placeholder="https://"
+                  className="h-10"
+                  onChange={(e) => setUrl(e.target.value)}
+                  onPaste={(e) => fetchPreview(e.clipboardData.getData("text"))}
+                  onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), fetchPreview(url))}
+                  onBlur={() => fetchPreview(url)}
+                  aria-describedby="add-status"
+                />
+              </div>
+
+              <p id="add-status" role="status" aria-live="polite" className="text-sm text-muted-foreground empty:hidden">
+                {loading ? "Fetching preview…" : error ? <span role="alert" className="text-destructive">✕ {error}</span> : preview?.duplicate ? `Already saved as “${preview.duplicate.title ?? host}”.` : ""}
+              </p>
+
+              {preview && !loading && (
+                <>
+                  <div className="grid grid-cols-[112px_1fr] gap-3">
+                    <LinkThumb src={preview.image} host={host} />
+                    <div className="min-w-0 space-y-1">
+                      <label htmlFor="add-title" className="sr-only">Title</label>
+                      <Input id="add-title" value={title} onChange={(e) => setTitle(e.target.value)} className="h-8" />
+                      <p className="line-clamp-2 text-xs text-muted-foreground">{preview.description || preview.siteName}</p>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="tags" className="text-sm">Tags</label>
+                    <TagInput value={tags} onChange={setTags} existing={existingTags} rootColors={rootColors} suggestions={preview.suggestions} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="add-note" className="text-sm">Note</label>
+                    <Textarea id="add-note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Why you saved it" />
+                  </div>
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <label htmlFor="import-list" className="text-sm">Links</label>
+                <Textarea id="import-list" value={list} onChange={(e) => setList(e.target.value)} rows={7} spellCheck={false} disabled={importing} placeholder={"https://magicui.design\nhttps://x.com/…"} className="font-mono text-xs" />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="tags" className="text-sm">Tags for every link (optional)</label>
+                <TagInput value={importTags} onChange={setImportTags} existing={existingTags} rootColors={rootColors} />
+              </div>
+              {progress && (
+                <div role="status" aria-live="polite" className="space-y-2 text-sm">
+                  <p>
+                    {progress.done} of {progress.total} saved
+                  </p>
+                  <div className="h-1 overflow-hidden rounded-full bg-muted">
+                    <div className="h-full bg-foreground transition-[width]" style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 100}%` }} />
+                  </div>
+                </div>
+              )}
+              {failures.length > 0 && (
+                <div role="alert" className="max-h-32 space-y-1 overflow-auto rounded-md border border-destructive/40 p-2 text-xs">
+                  <p className="text-destructive">✕ {failures.length} not imported</p>
+                  {failures.map((f) => (
+                    <p key={f.url} className="truncate text-muted-foreground">
+                      {f.url}: {f.reason}
+                    </p>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          <DialogFooter className="items-center sm:justify-between">
+            <Button variant="ghost" size="sm" onClick={() => setMode(mode === "link" ? "import" : "link")} disabled={importing}>
+              {mode === "link" ? "Import a list instead" : "Save a single link"}
+            </Button>
+            {mode === "link" ? (
+              <Button onClick={save} disabled={!preview || loading || saving || !!preview.duplicate}>
+                {saving ? "Saving…" : "Save"}
+              </Button>
+            ) : (
+              <Button onClick={runImport} disabled={importing || !list.trim()}>
+                {importing ? "Importing…" : "Import"}
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+  );
+}

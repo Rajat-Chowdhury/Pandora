@@ -1,0 +1,68 @@
+import "server-only";
+import ogs from "open-graph-scraper";
+import sharp from "sharp";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "./database.types";
+import { safeFetch } from "./safe-fetch";
+
+export type Preview = { title: string; description: string; image: string | null; favicon: string | null; siteName: string; keywords: string[] };
+
+const clip = (s: string | undefined, n: number) => (s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+const absolute = (href: string | undefined, base: URL) => {
+  try {
+    return href ? new URL(href, base).href : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Title, description, image and favicon for a page. Never throws — falls back to the hostname. */
+export async function getPreview(url: URL): Promise<Preview> {
+  const fallback: Preview = { title: url.hostname, description: "", image: null, favicon: null, siteName: url.hostname, keywords: [] };
+  try {
+    const page = await safeFetch(url.href, { accept: "text/html,application/xhtml+xml,image/*;q=0.8" });
+    if (page.contentType.startsWith("image/")) return { ...fallback, title: url.pathname.split("/").pop() || url.hostname, image: page.url.href };
+    if (!page.contentType.includes("html")) return fallback;
+
+    const { result } = await ogs({
+      html: page.body.toString("utf8"),
+      customMetaTags: [{ multiple: false, property: "keywords", fieldName: "keywords" }],
+    });
+    const keywords = String(result.customMetaTags?.keywords ?? "")
+      .split(",")
+      .map((k) => k.trim())
+      .filter(Boolean)
+      .slice(0, 10);
+
+    return {
+      title: clip(result.ogTitle ?? result.twitterTitle ?? result.dcTitle, 300) || url.hostname,
+      description: clip(result.ogDescription ?? result.twitterDescription ?? result.dcDescription, 1000),
+      image: absolute(result.ogImage?.[0]?.url ?? result.twitterImage?.[0]?.url, page.url),
+      favicon: absolute(result.favicon, page.url),
+      siteName: clip(result.ogSiteName, 120) || url.hostname.replace(/^www\./, ""),
+      keywords,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * Copies a remote image into our storage as a 640px WebP (D-13: no link rot, same-origin for the ASCII canvas).
+ * Returns the storage path, or null — the UI then shows the generated placeholder (D-12).
+ */
+export async function storeThumbnail(supabase: SupabaseClient<Database>, userId: string, itemId: string, imageUrl: string) {
+  try {
+    const img = await safeFetch(imageUrl, { maxBytes: 8_000_000, timeoutMs: 8000, accept: "image/avif,image/webp,image/png,image/jpeg,image/gif" });
+    if (!img.contentType.startsWith("image/") || img.contentType.includes("svg")) return null; // SVG can reference external resources
+    const webp = await sharp(img.body, { limitInputPixels: 40_000_000 }).resize({ width: 640, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
+    const path = `${userId}/${itemId}.webp`;
+    // Plain insert: each item id is a new path, and upsert would also need a SELECT policy on storage.objects.
+    const { error } = await supabase.storage.from("thumbs").upload(path, webp, { contentType: "image/webp" });
+    if (error) throw error;
+    return path;
+  } catch (err) {
+    console.error("[thumbnail]", imageUrl, err instanceof Error ? err.message : err);
+    return null;
+  }
+}

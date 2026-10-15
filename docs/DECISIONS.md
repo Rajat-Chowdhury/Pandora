@@ -39,6 +39,16 @@ Status: `Accepted` · `Pending` (needs user input) · `Superseded by D-xx`
 | D-32 | 2026-10-15 | Focus ring is an **unlayered** `:focus-visible` outline (2 px cream, 2 px offset) that overrides shadcn's ring | shadcn's 50 % ring was invisible against cream buttons | Accepted |
 | D-33 | 2026-10-15 | The server Supabase client calls `await connection()` first | Partial Prefetching prerenders cookie data; Supabase's session check reads `Date.now()`, which must run at request time | Accepted |
 | D-34 | 2026-10-15 | Google OAuth lives in its own Google Cloud project (`designkit-511717`) and stays in **Testing** while invite-only | Test users = an extra allow-list on top of Supabase invites; no Google app verification needed yet | Accepted |
+| D-35 | 2026-10-15 | **Canvas-first workspace with a floating bottom toolbar** containing Add new, search, Filters and zoom controls. Profile control sits at the top right. Supersedes the top-bar layout in DESIGN_SYSTEM §8 | User requested a Figma-like toolbar so the graph has the full canvas | Accepted |
+| D-36 | 2026-10-15 | Profile dropdown contains **Profile, Settings and Sign out**. Profile and Settings open simple panels in this first UI pass | User confirmed simple panels. Profile shows account email; Settings describes dark appearance and device reduced-motion preference; editing is not in this pass | Accepted |
+| D-37 | 2026-10-15 | Use **lucide-react** for app iconography, sourced from https://lucide.dev/icons/ | Explicit user instruction; already installed, no additional icon library | Accepted |
+| D-38 | 2026-10-15 | Build and review the **workspace UI shell before connecting capture and graph data**. Pending operations are visibly labelled or disabled; no sample nodes presented as saved data | User requested creating the UI a little at a time. This does not close Capture or Graph checkpoints | Accepted |
+| D-39 | 2026-10-15 | **Wheel/scroll controls graph zoom; the dock has only Reset view**, no +/− or percentage. With no search/filter, Reset fits the entire graph. With active search/filter, it centres and fits matching nodes within the usable viewport | Explicit user revision of D-35. Fit uses current result bounds and padding clear of floating chrome; empty results keep the view stable and show a no-results state rather than zooming to invalid bounds | Accepted |
+| D-40 | 2026-10-15 | Link preview and save are **server actions** (`app/app/actions.ts`), not a `POST /api/metadata` route | Same POST endpoint underneath, typed end to end, no fetch boilerplate; auth + rate limit inside each action | Accepted |
+| D-41 | 2026-10-15 | Fetch pages ourselves through `lib/safe-fetch.ts` and hand the HTML to open-graph-scraper; thumbnails upload as a **plain insert** (no upsert) | Lets the SSRF guard see every hop; upsert would also need a storage SELECT policy (it failed RLS) and item ids are unique anyway | Accepted |
+| D-42 | 2026-10-15 | `/share` is a **route handler** that extracts the link from `url`, `text` or `title` and redirects to `/app?add=…` | X and Instagram put the link in `text`; a redirect needs no page UI | Accepted |
+
+| D-40 | 2026-10-15 | **Lovable-inspired colour is now allowed in the workspace**: soft blue/pink/coral gradient washes, a tinted brand mark and a pale peach/lilac Add button on dark neutral chrome | User supplied a Lovable screenshot and said the UI looked bland. Supersedes the colourless-canvas restrictions of D-15/D-16/D-24 for this workspace treatment. Static CSS gradients use central tokens; populated workspaces reduce the wash to 25% opacity for node readability. No new shader dependency for this static treatment | Accepted |
 
 ## Open questions
 
@@ -48,4 +58,6 @@ Status: `Accepted` · `Pending` (needs user input) · `Superseded by D-xx`
 | Q-06 | Install the **taste** and **web-design-guidelines** skills? Neither is on this machine yet | Install before Phase 2 |
 | Q-07 | **Gradient hue** for D-24: Duet's orange, or our own brand hue? | Pick in Phase 5 with 3 options side by side |
 | Q-08 | Do you have an **AV Estiana licence** (web embedding)? | Fraunces until licensed |
+| Q-11 | Does Android Chrome offer **Install** and list DesignKit in the share sheet without a service worker? Needs a real device on a deployed (HTTPS) URL | Test at Checkpoint 2; add a minimal service worker only if install is missing |
+| Q-10 | **Email sender:** Supabase's built-in email is for testing only (a few emails an hour, templates locked). Set up custom SMTP (e.g. Resend, free tier) so the magic-link template can be changed? | Defer; use Google sign-in across devices |
 | Q-09 | Semantic zoom threshold: the zoom level where dots become thumbnails | Tune at Checkpoint 3 |

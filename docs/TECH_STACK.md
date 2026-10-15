@@ -7,15 +7,16 @@ Rule: **public, maintained libraries over custom code; nothing added "for later"
 | Framework | **Next.js (App Router, latest stable) + React 19 + TypeScript** | Your requirement; server routes for metadata fetching; Vercel deploy | — |
 | Styling | **Tailwind CSS v4** | Lovable system is Tailwind-based; CSS-first tokens via `@theme` | CSS modules |
 | Components | **shadcn/ui (Radix primitives)** | Same foundation as Lovable; we own the code; accessible by default | MUI, Chakra |
-| Icons | **lucide-react** | shadcn default | |
+| Icons | **lucide-react** | Explicit user choice, D-37; https://lucide.dev/icons/. Single icon family, default 2px stroke, accessible labels for icon-only actions | Additional icon libraries |
 | Backend | **Supabase** — Postgres, Auth, Storage | Cloud + login with one service; RLS for per-user data; free tier fits | Firebase, custom API |
 | Auth | Supabase Auth — **Google OAuth + email magic link** via `@supabase/ssr` | Your choice; cookie sessions work with App Router | NextAuth |
 | Graph | **react-force-graph-2d** (d3-force on canvas) | Closest to Obsidian's look/feel; custom node painting; handles thousands of nodes | sigma.js (WebGL, heavier API), React Flow (not force-directed), cytoscape |
 | Fuzzy search | **Fuse.js** (client-side) | All nodes are already in memory for the graph | Postgres FTS — `shortcut:` revisit past ~10k items |
-| Metadata fetch | **open-graph-scraper** in a Route Handler | Maintained, handles og/twitter/meta tags | Hand-rolled regex |
+| Metadata fetch | **open-graph-scraper** on HTML fetched by `lib/safe-fetch.ts` (undici + SSRF guard), in server actions (D-40/D-41) | Maintained, handles og/twitter/meta tags | Hand-rolled regex |
 | Mesh gradient + grain | **@paper-design/shaders-react** (`MeshGradient` + grain) | Ready-made WebGL mesh + noise; only on landing/empty | Hand-written shader |
 | ASCII renderer | **Custom ~60-line canvas util** | Tiny: sample image → luminance → char ramp. No good maintained lib | aalib.js (abandoned) |
 | Motion | **motion** (Framer Motion) | Panel/sheet/toast transitions; respects reduced motion | GSAP |
+| Image processing | **sharp** (already shipped with Next) | og:image → 640px WebP thumbnails | |
 | URL state | **nuqs** | Type-safe search-param state for filters | hand-rolled `useSearchParams` |
 | Toasts | **sonner** (shadcn) | Undo-delete, import progress | |
 | PWA | `app/manifest.ts` (built-in) + minimal service worker | Web Share Target needs manifest; keep SW tiny | next-pwa (unmaintained) |
