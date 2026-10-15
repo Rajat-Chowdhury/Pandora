@@ -37,6 +37,8 @@ Status: `Accepted` · `Pending` (needs user input) · `Superseded by D-xx`
 | D-30 | 2026-10-15 | Keep Next 16 **Cache Components** on (scaffold default). Anything that reads cookies or searchParams sits in `<Suspense>` | Static shells prerender, and only the user-specific part streams | Accepted |
 | D-31 | 2026-10-15 | The login form gives the **same reply** for invited and unknown emails | Stops the form being used to check who has an account | Accepted |
 | D-32 | 2026-10-15 | Focus ring is an **unlayered** `:focus-visible` outline (2 px cream, 2 px offset) that overrides shadcn's ring | shadcn's 50 % ring was invisible against cream buttons | Accepted |
+| D-33 | 2026-10-15 | The server Supabase client calls `await connection()` first | Partial Prefetching prerenders cookie data; Supabase's session check reads `Date.now()`, which must run at request time | Accepted |
+| D-34 | 2026-10-15 | Google OAuth lives in its own Google Cloud project (`designkit-511717`) and stays in **Testing** while invite-only | Test users = an extra allow-list on top of Supabase invites; no Google app verification needed yet | Accepted |
 
 ## Open questions
 

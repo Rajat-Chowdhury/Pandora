@@ -13,11 +13,11 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_…
 **SQL Editor → New query**: paste `supabase/migrations/20261015000000_init.sql` and click **Run**.
 Or use the CLI: `npx supabase login`, then `npx supabase link --project-ref <ref>`, then `npx supabase db push`.
 
-## 3. Invite-only (D-25)
+## 3. Invite-only (D-25) ✅ done 2026-10-15 (sign-ups off; crajat2000@gmail.com invited)
 - **Authentication → Sign In / Providers**: turn **off** "Allow new users to sign up".
 - **Authentication → Users → Invite user**: invite your own email.
 
-## 4. URLs
+## 4. URLs ✅ done 2026-10-15 (Site URL `http://localhost:3100`, redirect `http://localhost:3100/**`)
 **Authentication → URL Configuration**
 - Site URL: `http://localhost:3100` (change it to the production URL at launch)
 - Redirect URLs: `http://localhost:3100/auth/callback` (add the production URL later)
@@ -29,12 +29,16 @@ Or use the CLI: `npx supabase login`, then `npx supabase link --project-ref <ref
 ```
 This lets you request a link on your laptop and open it on your phone. The default template only works in the same browser that requested it.
 
-## 6. Google sign-in
+## 6. Google sign-in ✅ done 2026-10-15 (Google Cloud project `designkit-511717`, app in **Testing**: only listed test users can sign in)
 1. In Google Cloud Console → **APIs & Services → Credentials**, create an **OAuth client ID** (Web application).
 2. Authorized redirect URI: `https://<ref>.supabase.co/auth/v1/callback`
 3. In Supabase → **Authentication → Sign In / Providers → Google**: enable it, and paste the client ID and secret.
 
 Your invited email and your Google account email must match. Supabase links the two automatically.
+
+**Testing mode:** add each person you invite under Google Cloud → Google Auth Platform → **Audience → Test users** too, until the app is published.
+
+**Rotate the secret:** the current client secret was pasted into a chat. In Google Cloud → Clients → *DesignKit web (Supabase)* → **Add secret**, paste the new one into Supabase → Google → Client Secret, save, then disable and delete the old one.
 
 ## Check it worked
 - `npm run dev -- -p 3100`, open `/login`, and request a magic link. It should arrive, and the link should land on `/app` showing your email.

@@ -20,7 +20,9 @@ Each phase is one PR (or a few small ones) against `main`.
 - [x] SQL migration: `items`, `tags`, `item_tags`, `item_links`, `waitlist` + RLS + `thumbs` bucket → `supabase/migrations/`
 - [x] Sign-in page: Google + magic link (invite-only, no account probing); proxy-protected `/app`; `/auth/callback` handles `code` + `token_hash`
 - [x] `waitlist` table with insert-only RLS
-- [ ] Dashboard setup (you): `docs/SUPABASE_SETUP.md`: apply migration, disable sign-ups, invite yourself, Google provider, magic-link template
+- [x] Dashboard setup: migration applied, sign-ups off, owner invited, URLs, Google provider (`docs/SUPABASE_SETUP.md`)
+- [ ] Magic-link email template (step 5), then verify a cross-device magic link
+- [x] Verified: Google sign-in → `/app`, sign-out, RLS isolation between two users (rolled-back SQL test)
 - [x] Landing page shell with waitlist form (gradient + ASCII hero comes in Phase 5)
 - [x] Contrast check (all text tokens ≥ 6:1) + keyboard focus ring, covered by an e2e test
 
