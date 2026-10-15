@@ -49,7 +49,7 @@ A dark, content-first **visual graph of your design inspirations** — save a li
 
 ### 6.3 Items
 - FR-7 An item = URL + title + description + thumbnail + favicon + site name + note + tags + manual links + created date.
-- FR-8 Edit / delete (soft-delete with 10 s undo toast).
+- FR-8 Edit / delete. Delete hides the item at once and only sends the delete after a 10 s undo toast expires (D-28).
 - FR-9 **Thumbnail:** og:image if available, copied into our storage (avoids link-rot and CORS). If none → **generated ASCII placeholder** from domain + favicon. Zero paid services.
 - FR-10 Clicking "Open" goes to the original URL in a new tab (`rel="noopener noreferrer"`).
 

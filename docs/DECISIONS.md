@@ -32,6 +32,11 @@ Status: `Accepted` · `Pending` (needs user input) · `Superseded by D-xx`
 | D-25 | 2026-10-15 | v1 is **invite-only (you first)**, with a **waitlist** on the landing page and open sign-up later | User choice. Done with Supabase "disable sign-ups" plus users invited from the dashboard, so no allowlist code. The waitlist is one table | Accepted |
 | D-26 | 2026-10-15 | **Destructive** actions/errors use one muted red (`oklch(0.7 0.13 25)`), always paired with an icon and text | Exception to D-15: error states need a signal, and colour alone isn't accessible anyway | Accepted, please confirm |
 | D-27 | 2026-10-15 | Middleware is `proxy.ts` (Next 16 rename); it refreshes the Supabase session on every navigation | Required by `@supabase/ssr` cookie sessions | Accepted |
+| D-28 | 2026-10-15 | Undo-delete = **delay the delete** client-side for 10 s, with no `deleted_at` column | No soft-delete filtering in every query, and no unique-URL clash with deleted rows. If the tab closes mid-undo, the item simply survives (the safe direction) | Accepted |
+| D-29 | 2026-10-15 | `/auth/callback` accepts both `code` (OAuth/PKCE) and `token_hash` (email). The magic-link template sends `token_hash` | A magic link requested on the laptop must open on the phone; PKCE alone breaks that | Accepted |
+| D-30 | 2026-10-15 | Keep Next 16 **Cache Components** on (scaffold default). Anything that reads cookies or searchParams sits in `<Suspense>` | Static shells prerender, and only the user-specific part streams | Accepted |
+| D-31 | 2026-10-15 | The login form gives the **same reply** for invited and unknown emails | Stops the form being used to check who has an account | Accepted |
+| D-32 | 2026-10-15 | Focus ring is an **unlayered** `:focus-visible` outline (2 px cream, 2 px offset) that overrides shadcn's ring | shadcn's 50 % ring was invisible against cream buttons | Accepted |
 
 ## Open questions
 

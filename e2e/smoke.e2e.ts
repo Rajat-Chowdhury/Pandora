@@ -1,10 +1,38 @@
 import { expect, test } from "@playwright/test";
 
-test("home and tokens pages render in dark mode", async ({ page }) => {
+test("landing renders in dark mode with the waitlist", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "DesignKit" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Find it again.");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(18, 18, 17)");
+  await expect(page.getByRole("button", { name: "Join waitlist" })).toBeVisible();
+});
 
-  await page.getByRole("link", { name: "View tokens" }).click();
+test("signed-out visitors are sent from /app to sign-in", async ({ page }) => {
+  await page.goto("/app");
+  await expect(page).toHaveURL(/\/login\?next=%2Fapp$/);
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+  await expect(page.getByLabel("Email")).toBeVisible();
+});
+
+test("keyboard focus shows the D-21 ring, even on cream buttons", async ({ page }) => {
+  await page.goto("/login");
+  const google = page.getByRole("button", { name: "Continue with Google" });
+  await expect(google).toBeVisible();
+  for (let i = 0; i < 5 && !(await google.evaluate((el) => el === document.activeElement)); i++) {
+    await page.keyboard.press("Tab");
+  }
+  await expect(google).toBeFocused();
+  await expect(google).toHaveCSS("outline-style", "solid");
+  await expect(google).toHaveCSS("outline-offset", "2px");
+
+  await page.keyboard.press("Tab"); // email
+  await page.keyboard.press("Tab"); // cream submit button
+  const submit = page.getByRole("button", { name: "Email me a sign-in link" });
+  await expect(submit).toBeFocused();
+  await expect(submit).toHaveCSS("outline-style", "solid");
+});
+
+test("tokens page renders", async ({ page }) => {
+  await page.goto("/tokens");
   await expect(page.getByRole("heading", { name: "Tokens" })).toBeVisible();
 });

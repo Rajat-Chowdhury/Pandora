@@ -1,0 +1,42 @@
+# Supabase setup (one-time, in the dashboard)
+
+The code can't do these steps for you. Do them in order; each one takes about a minute.
+
+## 1. Env vars
+Copy `.env.example` to **`.env.local` in the project root**, then fill in the values from **Project Settings → API**:
+```
+NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_…
+```
+
+## 2. Database schema
+**SQL Editor → New query**: paste `supabase/migrations/20261015000000_init.sql` and click **Run**.
+Or use the CLI: `npx supabase login`, then `npx supabase link --project-ref <ref>`, then `npx supabase db push`.
+
+## 3. Invite-only (D-25)
+- **Authentication → Sign In / Providers**: turn **off** "Allow new users to sign up".
+- **Authentication → Users → Invite user**: invite your own email.
+
+## 4. URLs
+**Authentication → URL Configuration**
+- Site URL: `http://localhost:3100` (change it to the production URL at launch)
+- Redirect URLs: `http://localhost:3100/auth/callback` (add the production URL later)
+
+## 5. Magic link that works across devices
+**Authentication → Emails → Magic Link**: replace the link in the template with:
+```html
+<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email">Sign in to DesignKit</a>
+```
+This lets you request a link on your laptop and open it on your phone. The default template only works in the same browser that requested it.
+
+## 6. Google sign-in
+1. In Google Cloud Console → **APIs & Services → Credentials**, create an **OAuth client ID** (Web application).
+2. Authorized redirect URI: `https://<ref>.supabase.co/auth/v1/callback`
+3. In Supabase → **Authentication → Sign In / Providers → Google**: enable it, and paste the client ID and secret.
+
+Your invited email and your Google account email must match. Supabase links the two automatically.
+
+## Check it worked
+- `npm run dev -- -p 3100`, open `/login`, and request a magic link. It should arrive, and the link should land on `/app` showing your email.
+- Try an email that wasn't invited. You get the same "If … has an invite" message, but no email arrives.
+- Join the waitlist from `/`, then check **Table Editor → waitlist**.

@@ -1,11 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// Refreshes the Supabase session cookie on every navigation. Route protection comes in Phase 1.
+// Refreshes the Supabase session cookie on every navigation and does the optimistic auth redirects.
+// Pages still verify the user themselves; this only saves a render.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
-  // shortcut: lets the app boot before .env.local exists; drop once Supabase is set up in Phase 1
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return response;
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -23,10 +22,23 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+  const { pathname, search } = request.nextUrl;
+
+  const redirectTo = (path: string) => {
+    const redirect = NextResponse.redirect(new URL(path, request.url));
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie)); // keep refreshed session
+    return redirect;
+  };
+
+  if (!data && (pathname === "/app" || pathname.startsWith("/app/"))) {
+    return redirectTo(`/login?next=${encodeURIComponent(pathname + search)}`);
+  }
+  if (data && pathname === "/login") return redirectTo("/app");
+
   return response;
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };

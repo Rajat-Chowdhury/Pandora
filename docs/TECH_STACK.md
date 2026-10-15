@@ -33,22 +33,23 @@ items (
   title text, description text, note text,
   site_name text, favicon_url text,
   thumb_path text,                         -- Supabase Storage path; null => generated placeholder
-  created_at timestamptz, updated_at timestamptz, deleted_at timestamptz
+  created_at timestamptz
 )
 
 tags (
   id uuid pk, user_id uuid,
-  path text,                               -- 'components/buttons/animated'; unique (user_id, path)
+  path text,                               -- 'components/buttons/animated'; unique (user_id, path); lowercase slug segments (DB check)
   color text                               -- only set on root tags; children derive shade
 )
 
 item_tags (item_id fk, tag_id fk, position int, pk (item_id, tag_id))   -- position 0 = primary colour
-item_links (source_id fk, target_id fk, user_id, pk (source_id, target_id))
+item_links (source_id fk, target_id fk, pk (source_id, target_id), check source_id < target_id)   -- undirected, stored once
 waitlist (email text pk, created_at timestamptz)   -- insert-only for anon, no select
 ```
 
 - Parent tags are **derived from `path`** — inserting `a/b/c` upserts `a`, `a/b`, `a/b/c`. No `parent_id` column to keep in sync.
-- RLS: `user_id = auth.uid()` on every table.
+- RLS: `user_id = auth.uid()` on items/tags; join tables check that **both** sides belong to the caller.
+- Source of truth: `supabase/migrations/`.
 - Storage bucket `thumbs/` — public read, path `{user_id}/{item_id}.webp`.
 
 ## Graph shape (client)

@@ -17,10 +17,12 @@ Each phase is one PR (or a few small ones) against `main`.
 **Checkpoint 0:** blank dark app runs locally and on a Vercel preview; token page shows every colour and type style.
 
 ## Phase 1: Auth + data model *(≈ 1 day)*
-- [ ] SQL migration: `items`, `tags`, `item_tags`, `item_links` + RLS + storage bucket (`TECH_STACK.md`)
-- [ ] Sign-in page: Google + magic link; middleware-protected `/app`
-- [ ] Disable sign-ups in Supabase, invite yourself (D-25); `waitlist` table with insert-only RLS
-- [ ] Landing page shell (gradient + ASCII hero comes in Phase 5)
+- [x] SQL migration: `items`, `tags`, `item_tags`, `item_links`, `waitlist` + RLS + `thumbs` bucket → `supabase/migrations/`
+- [x] Sign-in page: Google + magic link (invite-only, no account probing); proxy-protected `/app`; `/auth/callback` handles `code` + `token_hash`
+- [x] `waitlist` table with insert-only RLS
+- [ ] Dashboard setup (you): `docs/SUPABASE_SETUP.md`: apply migration, disable sign-ups, invite yourself, Google provider, magic-link template
+- [x] Landing page shell with waitlist form (gradient + ASCII hero comes in Phase 5)
+- [x] Contrast check (all text tokens ≥ 6:1) + keyboard focus ring, covered by an e2e test
 
 **Checkpoint 1:** sign in on phone and laptop; RLS verified (user B can't read user A).
 

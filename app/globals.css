@@ -56,6 +56,14 @@
   --destructive: oklch(0.7 0.13 25);
 }
 
+/* D-21 focus ring: solid cream, 2px gap so it reads on cream buttons too.
+   Deliberately unlayered so it beats shadcn's `outline-none` / ring utilities everywhere. */
+:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+  --tw-ring-shadow: 0 0 #0000;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
