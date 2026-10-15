@@ -2,14 +2,14 @@
 
 The code can't do these steps for you. Do them in order; each one takes about a minute.
 
-## 1. Env vars
+## 1. Env vars ✅ done (2026-10-15, written from the Supabase MCP)
 Copy `.env.example` to **`.env.local` in the project root**, then fill in the values from **Project Settings → API**:
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_…
 ```
 
-## 2. Database schema
+## 2. Database schema ✅ applied (2026-10-15, via the Supabase MCP; RLS and advisors checked)
 **SQL Editor → New query**: paste `supabase/migrations/20261015000000_init.sql` and click **Run**.
 Or use the CLI: `npx supabase login`, then `npx supabase link --project-ref <ref>`, then `npx supabase db push`.
 

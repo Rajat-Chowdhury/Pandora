@@ -5,11 +5,7 @@
       "name": "designkit",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["next", "dev", "-p", "3100"],
-      "port": 3100,
-      "env": {
-        "NEXT_PUBLIC_SUPABASE_URL": "http://127.0.0.1:54321",
-        "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_test"
-      }
+      "port": 3100
     }
   ]
 }
