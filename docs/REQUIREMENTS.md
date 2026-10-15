@@ -29,7 +29,7 @@ A dark, content-first **visual graph of your design inspirations** — save a li
 
 - Sharing, public boards, collaboration, comments
 - Browser extension (v2)
-- AI/LLM tagging (v2 — v1 uses heuristics only)
+- AI/LLM tagging (planned as Phase 7, `docs/LLM_TAGGING.md`; v1 tags are manual, D-47)
 - Paid screenshot services
 - Light mode
 - Native mobile app (PWA covers it)
@@ -58,7 +58,8 @@ A dark, content-first **visual graph of your design inspirations** — save a li
 - FR-12 Tags are **nested paths** — `components/buttons/animated` creates the chain `components → buttons → animated`, each a node in the graph (branching tree).
 - FR-13 Each **root tag** gets a colour from a curated palette; child tags inherit the root hue in lighter/darker steps. Colours are editable.
 - FR-14 An item's node colour = colour of its **first (primary) tag**; reorderable.
-- FR-15 **Auto-tag suggestions (heuristic, no LLM):** known-domain dictionary (e.g. `magicui.design → components/react`), `meta keywords` / `article:tag`, and matches between page title/description and your existing tags. Suggestions are chips; nothing is applied without a click.
+- FR-15 **Manual tagging** with autocomplete from existing tags (D-47). **LLM auto-tagging** is planned in `docs/LLM_TAGGING.md` (D-48).
+- FR-15a **Duplicate-tag guardrails** apply to every new tag, typed or AI: plurals and casing normalised, aliases map synonyms to one canonical tag, near-identical spellings offer the existing tag, and merging two tags records an alias (Q-15).
 - FR-16 Rename/merge tags (rename a parent → children move with it).
 
 ### 6.5 Manual links
@@ -90,7 +91,19 @@ A dark, content-first **visual graph of your design inspirations** — save a li
 - FR-27 The graph occupies the full workspace canvas. A floating bottom toolbar holds Add new, search, Filters and one Reset view button. Wheel/scroll zooms; no +/− buttons or percentage display (D-39). Reset fits all nodes when search/filter is inactive, or centres and fits matching nodes when active. Fit respects viewport padding and floating controls; empty results show a no-results state without invalid camera movement.
 - FR-28 A profile icon at the top right opens a keyboard-accessible dropdown: Profile, Settings and Sign out. Profile and Settings open simple panels; Sign out uses the existing auth action.
 - FR-29 App iconography uses `lucide-react`. The initial workspace shell may precede the graph/capture implementation, with pending controls clearly labelled or disabled.
-- FR-30 The workspace uses the supplied Lovable reference for soft blue, pink and coral background washes, dark floating controls and a pastel Add action (D-40). Colour is permitted beyond content. A populated graph reduces the wash intensity to protect node readability; gradients stay static and all colours use shared CSS tokens.
+- FR-30 The workspace uses the supplied Lovable reference for soft blue, pink and coral background washes, dark floating controls and a pastel Add action (D-43). Colour is permitted beyond content. A populated graph reduces the wash intensity to protect node readability; gradients stay static and all colours use shared CSS tokens.
+- FR-31 Workspace components have rounder squircle corners (D-44), with a rounded fallback in browsers without native corner-shape support.
+- FR-32 Search is a labelled toolbar button. Add, Search and Filters open a single non-modal panel above the dock, never a centred blocking modal (D-45). The graph remains reachable. Panels stay within the viewport and scroll internally; search text survives closing and reopening.
+- FR-33 Follow the GSAPify-inspired motion plan in `docs/MOTION.md` (D-46). Animate transform/opacity, clean up on unmount and show static final states with reduced motion.
+- FR-34 Use the supplied SVG as the temporary brand mark. The graph header is icon-only with an accessible name (D-49).
+- FR-35 Use a library mesh gradient: vibrant for an empty workspace and a faint 10% glow with saved items. Keep a safe CSS fallback if WebGL is unavailable (D-50).
+- FR-36 Only Add traces its border with coral/pink colour; other workspace/tool buttons use simple hover with a subtle coral glow. Remove Add’s double inset edge, preserve visible keyboard focus, and disable tracing motion with reduced motion (D-51/D-53).
+- FR-37 Add’s hover trail covers the entire border once over 800ms, holds while hovered/focused, and resets on leave. It never loops. The 44px-high profile trigger is a fully rounded pill containing an account avatar and a chevron on the right; show UserRound if no photo is available (D-52/D-53).
+- FR-38 A centred Popular / Your tags selector toggles curated resources versus the personal graph. Popular has a clear pending state until curated data is connected (D-55).
+- FR-39 Dark chrome has a frosted blur with a solid fallback. Dock tool panels match the dock’s width; profile menu has uniform inset spacing, stable hover bounds and red Sign out (D-56).
+- FR-40 Add’s fill stays stable on hover; non-Add hover glows are subdued. Checked controls and keyboard focus use coral, with a visible focus glow that remains legible on light controls (D-57/D-59).
+- FR-41 The mesh gently drifts, with a Background motion setting to pause it and automatic reduced-motion handling (D-58).
+- FR-42 The graph header has no brand icon/text. Popular / Your tags sits at the left, profile at the right; the selected segment matches Add’s pastel gradient (D-60).
 
 ## 7. Non-functional requirements
 

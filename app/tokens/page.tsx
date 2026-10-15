@@ -37,7 +37,7 @@ export default function TokensPage() {
     <main className="mx-auto w-full max-w-5xl space-y-14 px-4 py-12 sm:px-8">
       <header className="space-y-2">
         <h1 className="text-4xl">Tokens</h1>
-        <p className="text-sm text-muted-foreground">Dark Lovable inversion. The UI is colourless; colour belongs to content.</p>
+        <p className="text-sm text-muted-foreground">Dark Lovable-inspired surfaces, cream typography and soft workspace colour.</p>
       </header>
 
       <section>

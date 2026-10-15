@@ -8,15 +8,15 @@ Read before coding: `docs/REQUIREMENTS.md` → `docs/DECISIONS.md` → the relev
 
 ## Hard rules
 1. **Don't drift.** If a task needs something not in REQUIREMENTS or DECISIONS, stop and ask. Record the answer as a new `D-xx` entry in `docs/DECISIONS.md`.
-2. **Dark neutral UI with deliberate workspace colour (D-40).** Lovable-inspired blue/pink/coral washes, a tinted brand mark and a pastel Add action are approved. Content retains its tag/thumbnail colours. Use tokens in `docs/DESIGN_SYSTEM.md` and `app/globals.css`, never raw hex in components. D-40 supersedes the original colourless-canvas restriction.
+2. **Dark neutral UI with deliberate workspace colour (D-43/D-49–D-51).** Paper’s static blue/pink/coral mesh, the supplied SVG mark and a pastel Add action are approved. Populated graphs keep only a faint 10% glow. Content retains its tag/thumbnail colours. Use tokens in `docs/DESIGN_SYSTEM.md`, `app/globals.css` and `lib/workspace-palette.ts`, never raw hex in components. These decisions supersede the original colourless-canvas restriction.
 3. **Dark mode only.** Don't add theme switching.
 4. **Lean code (ponytail).** Do the smallest complete change. Prefer public, maintained libraries over custom code, and an installed dependency over a new one. Add no abstraction "for later". Mark a known limit with `// shortcut: <limit>, <when to upgrade>`.
 5. **Accessibility isn't optional.** Every interactive element is keyboard reachable with a visible focus ring. Respect `prefers-reduced-motion`. The grid view must stay feature-equivalent to the graph.
 6. **Security.** RLS on every table. The metadata fetcher keeps its SSRF guard, timeout and size cap. No service-role key in client code.
-7. **Test what can break.** Pure logic in `lib/` (url, autotag, graph, ascii) gets Vitest tests. UI gets the Playwright smoke test.
+7. **Test what can break.** Pure logic in `lib/` (url, tags, safe-fetch, graph, ascii) gets Vitest tests. UI gets the Playwright smoke test.
 
 ## Stack
-Next.js (App Router) · React 19 · TypeScript · Tailwind v4 · shadcn/ui (Radix) · Supabase (Postgres, Auth, Storage) · react-force-graph-2d · Fuse.js · nuqs · motion · @paper-design/shaders-react · Vitest · Playwright · Vercel.
+Next.js (App Router) · React 19 · TypeScript · Tailwind v4 · shadcn/ui (Radix) · Supabase (Postgres, Auth, Storage) · react-force-graph-2d · Fuse.js · nuqs · GSAP · @paper-design/shaders-react · Vitest · Playwright · Vercel.
 Details and the reason for each choice: `docs/TECH_STACK.md`.
 
 ## Layout (target)
@@ -29,7 +29,7 @@ app/
   manifest.ts
 components/ui/               shadcn (generated, edit freely)
 components/                  app components
-lib/  url.ts tags.ts autotag.ts safe-fetch.ts link-preview.ts graph.ts ascii.ts supabase/
+lib/  url.ts tags.ts safe-fetch.ts link-preview.ts graph.ts ascii.ts supabase/
 supabase/migrations/
 docs/
 ```

@@ -1,13 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, type RefObject } from "react";
 import { toast } from "sonner";
 import { previewLink, saveItem, type LinkPreview } from "@/app/app/actions";
 import { LinkThumb } from "@/components/link-thumb";
 import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DialogFooter } from "@/components/ui/dialog";
+import { DockPanel } from "@/components/dock-panel";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { parseUrl } from "@/lib/url";
@@ -20,11 +21,12 @@ type Props = {
   rootColors?: [string, string][];
   /** A link from /share or ?add= — the dialog opens on it pre-filled (FR-4). */
   initialUrl?: string;
+  anchorRef: RefObject<HTMLDivElement | null>;
 };
 type Failure = { url: string; reason: string };
 
 /** The workspace's Add inspiration dialog: save one link with a preview, or import a list (FR-3, FR-5). */
-export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, existingTags = [], rootColors: roots = [], initialUrl }: Props) {
+export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, existingTags = [], rootColors: roots = [], initialUrl, anchorRef }: Props) {
   const router = useRouter();
   const rootColors = new Map(roots);
   const shared = initialUrl;
@@ -125,14 +127,10 @@ export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, exist
   const host = preview ? new URL(preview.url).hostname : "";
 
   return (
-      <Dialog open={open} onOpenChange={(o) => (setOpen(o), !o && !importing && (reset(), setProgress(null)))}>
-        <DialogContent className="workspace-dialog max-h-[85dvh] overflow-y-auto overscroll-contain sm:max-w-lg" onCloseAutoFocus={onCloseAutoFocus}>
-          <DialogHeader>
-            <DialogTitle className="text-2xl">{mode === "link" ? "Add inspiration" : "Import links"}</DialogTitle>
-            <DialogDescription>
-              {mode === "link" ? "Paste anything you found: a component library, a post, a site." : "One link per line. Titles and thumbnails are fetched for you."}
-            </DialogDescription>
-          </DialogHeader>
+      <DockPanel open={open} onOpenChange={(o) => (setOpen(o), !o && !importing && (reset(), setProgress(null)))}
+        anchorRef={anchorRef} onCloseAutoFocus={onCloseAutoFocus}
+        title={mode === "link" ? "Add inspiration" : "Import links"}
+        description={mode === "link" ? "Paste anything you found: a component library, a post, a site." : "One link per line. Titles and thumbnails are fetched for you."}>
 
           {mode === "link" ? (
             <div className="space-y-4">
@@ -170,7 +168,7 @@ export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, exist
                   </div>
                   <div className="space-y-1.5">
                     <label htmlFor="tags" className="text-sm">Tags</label>
-                    <TagInput value={tags} onChange={setTags} existing={existingTags} rootColors={rootColors} suggestions={preview.suggestions} />
+                    <TagInput value={tags} onChange={setTags} existing={existingTags} rootColors={rootColors} />
                   </div>
                   <div className="space-y-1.5">
                     <label htmlFor="add-note" className="text-sm">Note</label>
@@ -226,7 +224,6 @@ export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, exist
               </Button>
             )}
           </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      </DockPanel>
   );
 }

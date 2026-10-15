@@ -14,7 +14,7 @@ test("signed-out visitors are sent from /app to sign-in", async ({ page }) => {
   await expect(page.getByLabel("Email")).toBeVisible();
 });
 
-test("keyboard focus shows the D-21 ring, even on cream buttons", async ({ page }) => {
+test("keyboard focus has a subtle neutral outline without glow", async ({ page }) => {
   await page.goto("/login");
   const google = page.getByRole("button", { name: "Continue with Google" });
   await expect(google).toBeVisible();
@@ -23,13 +23,16 @@ test("keyboard focus shows the D-21 ring, even on cream buttons", async ({ page 
   }
   await expect(google).toBeFocused();
   await expect(google).toHaveCSS("outline-style", "solid");
-  await expect(google).toHaveCSS("outline-offset", "2px");
+  await expect(google).toHaveCSS("outline-width", "1px");
+  await expect(google).toHaveCSS("outline-color", "rgba(255, 255, 255, 0.65)");
+  await expect(google).toHaveCSS("box-shadow", "none");
 
   await page.keyboard.press("Tab"); // email
   await page.keyboard.press("Tab"); // cream submit button
   const submit = page.getByRole("button", { name: "Email me a sign-in link" });
   await expect(submit).toBeFocused();
   await expect(submit).toHaveCSS("outline-style", "solid");
+  await expect(submit).toHaveCSS("box-shadow", "none");
 });
 
 test("PWA manifest registers the share target", async ({ request }) => {

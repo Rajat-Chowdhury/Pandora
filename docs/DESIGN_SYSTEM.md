@@ -4,7 +4,7 @@ Base: **[Lovable DESIGN.md](https://github.com/VoltAgent/awesome-design-md/tree/
 Mood: **[meetduet.in](https://meetduet.in/)** (soft mesh gradient + film grain, mono labels).
 Texture: **ASCII cards** ([@praveenisomer](https://x.com/praveenisomer/status/2092222962153697540)): images re-drawn as colour-sampled ASCII characters that slowly animate.
 
-**Current direction (D-40):** dark neutral surfaces with Lovable-inspired colour. The workspace can use soft blue/pink/coral washes, a tinted brand mark and a pale peach/lilac Add button. Graph nodes, tag chips and thumbnails retain their own content colours. This supersedes the original colourless-UI rule for the workspace; neutral surface/text tokens stay unchanged.
+**Current direction (D-43):** dark neutral surfaces with Lovable-inspired colour. The workspace can use soft blue/pink/coral washes, a tinted brand mark and a pale peach/lilac Add button. Graph nodes, tag chips and thumbnails retain their own content colours. This supersedes the original colourless-UI rule for the workspace; neutral surface/text tokens stay unchanged.
 
 ## 1. What we keep from Lovable
 
@@ -113,7 +113,13 @@ Only nodes inside the viewport paint thumbnails; bitmaps load lazily and are cac
 
 ## 7. Mesh gradient + grain
 
-**Workspace update, D-40:** use static layered CSS radial gradients from `--workspace-blue`, `--workspace-pink` and `--workspace-coral` in `app/globals.css`. The reference has a dark upper field, blue side glows, and a warm pink/coral lower wash. Preserve dark, high-contrast chrome and cream text. A populated workspace reduces the wash to 25% opacity. Brand and Add colours use `--workspace-lilac`/`--workspace-peach`. No animation or extra package is needed for this treatment. This is a new exception to the earlier working-canvas restriction below; the shader-based landing treatment remains a separate Phase 5 task.
+**Current implementation, D-49–D-51:** the supplied mark is stored unchanged in `public/brand.svg` and tinted via `.brand-icon` CSS masking. Show only this icon at the graph’s top left, no label/badge. Landing/sign-in keep their text labels and use the same silhouette.
+
+Workspace mesh now uses lazy-loaded `@paper-design/shaders-react` **StaticMeshGradient** in `components/workspace-mesh.tsx`, with palette tokens in `lib/workspace-palette.ts` (Paper’s parser does not accept OKLCH). Soft distortion, subtle grain and the CSS dark upper mask protect text contrast. The shader is stationary, also for reduced motion, with 1× minimum pixel ratio and a 1.5M pixel cap. Without WebGL, keep the CSS backdrop and all controls working. When `library.itemCount > 0`, `.workspace-aura` drops to **10%** opacity. This supersedes the CSS-only treatment and 25% level described historically below.
+
+Only **Add** uses a masked coral/pink conic-gradient border on hover (D-51–D-53). The trail grows to cover the full perimeter once over 800ms, then holds until leave/focus loss. It never loops, captures pointer input or affects layout. Other workspace/tool buttons have normal hover feedback with a faint coral glow, no border-trace pseudo-element. Animate only on hover-capable devices with motion allowed. Keyboard focus retains the cream outline; reduced motion immediately shows Add’s complete stationary accent. Add has no inset box shadow/double edge; its pale fill stays.
+
+**Workspace update, D-43:** use static layered CSS radial gradients from `--workspace-blue`, `--workspace-pink` and `--workspace-coral` in `app/globals.css`. The reference has a dark upper field, blue side glows, and a warm pink/coral lower wash. Preserve dark, high-contrast chrome and cream text. A populated workspace reduces the wash to 25% opacity. Brand and Add colours use `--workspace-lilac`/`--workspace-peach`. No animation or extra package is needed for this treatment. This is a new exception to the earlier working-canvas restriction below; the shader-based landing treatment remains a separate Phase 5 task.
 
 - `@paper-design/shaders-react` `MeshGradient` with grain, **lazy-loaded** and used only on the landing page, onboarding and empty states.
 - Palette: **vivid, Duet-style** (D-24). Hue to be picked in Phase 5 (Q-07). This is the one place the UI is allowed colour.
@@ -121,6 +127,24 @@ Only nodes inside the viewport paint thumbnails; bitmaps load lazily and are cac
 - It never appears behind the working graph or grid.
 
 ## 8. Layout
+
+**Current interaction states (D-62):** common controls use a soft white 8% hover fill over the existing surface, without glow. Selected tabs, open/pressed buttons, checked switch tracks and slider ranges use white; white controls use dark text/thumbs. Add keeps its pastel fill and one-pass border trace on hover only. Keyboard focus uses a thin white 65% outline, 3px offset, with no shadow or orange border. These rules supersede the state colours described in the earlier revisions below. Tokens live in `globals.css` (`--control-hover`, `--control-active`, `--control-focus`).
+
+**D-60 header revision:** no brand icon or wordmark in the graph header. Left-align Popular / Your tags; profile stays right. Active segment uses exactly Add’s peach-to-lilac gradient and dark text. This supersedes the centred layout and brown/coral segment described below; switch and focus accents remain coral. Landing/sign-in keep the supplied brand SVG.
+
+**Current polish, D-55–D-61:** a left-aligned, keyboard-operable Popular / Your tags selector sits opposite the profile. Your tags is the default; Popular is curated resources, presently an explicit coming-soon state. Radix exposes it as a single-selection radio group.
+
+Dock, top selector, profile pill, dock panels and profile menu use `card` at 76% opacity and `backdrop-filter: blur(20px) saturate(1.1)`; unsupported browsers get a solid card fill. All dock panels use `--radix-popover-trigger-width`, so they share the measured dock width at every breakpoint; prior 384/480px widths below are superseded. Profile menu padding is 8px all around, with 4px gaps and fixed row padding/min-height; hover must not shift rows. Sign out uses the destructive token with its LogOut icon.
+
+Add retains the exact same pastel gradient on hover (no gradient-to-solid swap), and limits transitions to opacity/box-shadow to avoid the reported flash. Its one-pass border trace remains. Other buttons get only a subtle 10% coral edge and 6% soft halo. Checked switches and slider ranges use coral; selected top tabs use Add’s pastel gradient (D-60). Shared switches follow the official shadcn Radix implementation with `data-state` selectors, standard sizing and a light foreground thumb (D-61). Disabled switches retain shadcn’s 50% opacity. The global focus treatment is now a coral glow with a dark 2px gap, thin 1px coral core and 16px halo, overriding the older cream outline. Keep it visible on light buttons as well as dark surfaces.
+
+The mesh field is still static-rendered, but its wrapper gently drifts/scales via GSAP over 16 seconds with yoyo repetition. Settings → Background motion pauses it, and system reduced motion always overrides it. The populated 10% intensity remains. See MOTION.md for cleanup and validation.
+
+**D-53 clarification:** the top-right profile control is a 44px-high rounded pill with a circular avatar and chevron to its right. Radix Avatar displays the authenticated account photo (`avatar_url`/`picture`), with Lucide UserRound fallback. The container uses `border-radius: 9999px; corner-shape: round`, an exception to the squircle scale. Only Add fills its border once over 800ms; no continuous looping. Reduced motion immediately shows its complete stationary border.
+
+**Latest interaction update (D-44–D-46):** bottom dock order is **Add new → Search → Filters → Reset view**. Search is a labelled button, not a permanently visible field. Add/Search/Filters open non-modal Radix Popover panels centred 12px above the dock; there is no backdrop and the graph remains interactive. Only one tool panel is open. Panels are at most 65dvh and also capped to available space, with internal scrolling; widths are at most 480px for Add and 384px for Search/Filters, always leaving 12px viewport margins. Profile/Settings keep their existing dialogs. Escape and Close return focus to the original trigger.
+
+Workspace shape tokens override the original radius scale: `--workspace-control-radius: 20px` and `--workspace-panel-radius: 32px`. Apply native `corner-shape: squircle` behind `@supports`, with the same rounded radii as fallback. This includes the dock, tool panels, workspace buttons/inputs, brand mark and profile panels/menu; avatars and switch tracks stay circular. Motion follows [MOTION.md](MOTION.md).
 
 **Current layout: D-35/D-39 supersede the original top-bar sketch below.** The graph owns the full viewport with no persistent toolbar row or sidebar taking canvas space. Brand sits at top left, profile icon at top right. A bordered `bg-card` dock floats at bottom centre, above the mobile safe area: **Add new → search → Filters → Reset view**. Add becomes icon-only on mobile and search contracts to keep the dock inside the viewport. Filters open from the dock; future item detail behaviour remains as specified in FR-20.
 

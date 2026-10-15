@@ -1,6 +1,5 @@
 "use server";
 
-import { suggestTags } from "@/lib/autotag";
 import { getPreview, storeThumbnail, type Preview } from "@/lib/link-preview";
 import { rateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
@@ -8,7 +7,7 @@ import { rootColor, slugifyTagPath, tagAncestors } from "@/lib/tags";
 import { normalizeUrl, parseUrl } from "@/lib/url";
 
 type Fail = { error: string };
-export type LinkPreview = Preview & { url: string; suggestions: string[]; duplicate: { id: string; title: string | null } | null };
+export type LinkPreview = Preview & { url: string; duplicate: { id: string; title: string | null } | null };
 export type SaveInput = { url: string; title?: string; description?: string; note?: string; image?: string | null; favicon?: string | null; siteName?: string; tags: string[] };
 
 async function session() {
@@ -24,13 +23,12 @@ export async function previewLink(raw: string): Promise<LinkPreview | Fail> {
   const url = parseUrl(raw);
   if (!url) return { error: "That doesn't look like a web link." };
 
-  const [{ data: dup }, { data: tags }, preview] = await Promise.all([
+  // Tagging is manual for now (D-47); LLM tagging plugs in here later (docs/LLM_TAGGING.md).
+  const [{ data: dup }, preview] = await Promise.all([
     supabase.from("items").select("id,title").eq("url_normalized", normalizeUrl(url)).maybeSingle(),
-    supabase.from("tags").select("path"),
     getPreview(url),
   ]);
-  const suggestions = suggestTags({ host: url.hostname, ...preview }, (tags ?? []).map((t) => t.path));
-  return { ...preview, url: url.href, suggestions, duplicate: dup };
+  return { ...preview, url: url.href, duplicate: dup };
 }
 
 export async function saveItem(input: SaveInput): Promise<{ id: string } | (Fail & { duplicateId?: string })> {
@@ -70,6 +68,20 @@ export async function saveItem(input: SaveInput): Promise<{ id: string } | (Fail
   if (thumb) await supabase.from("items").update({ thumb_path: thumb }).eq("id", item.id);
 
   return tagError ? { error: `Saved, but tags failed: ${tagError}` } : { id: item.id };
+}
+
+/** Replaces an item's tags, e.g. tagging an orphan from the graph. RLS limits this to the caller's own items. */
+export async function setItemTags(itemId: string, tags: string[]): Promise<{ ok: true } | Fail> {
+  const { supabase, userId } = await session();
+  if (!userId) return { error: "Your session expired. Sign in again." };
+  if (!rateLimit(`save:${userId}`, 120, 60_000)) return { error: "Too many changes at once. Wait a minute." };
+
+  const { data: item } = await supabase.from("items").select("id").eq("id", itemId).maybeSingle();
+  if (!item) return { error: "That link no longer exists." };
+  const { error } = await supabase.from("item_tags").delete().eq("item_id", itemId);
+  if (error) return { error: "Couldn't update tags. Try again." };
+  const tagError = await attachTags(supabase, itemId, tags);
+  return tagError ? { error: `Couldn't save tags: ${tagError}` } : { ok: true };
 }
 
 /** Creates every node of each nested tag (D-07/D-08) and links the item to its leaf tags, in order (D-11). */

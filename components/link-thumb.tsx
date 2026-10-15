@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 
 const STORAGE = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/thumbs/`;
+export const thumbSrc = (path: string) => STORAGE + path;
 
 /** Stored thumbnail, a remote preview image, or the generated placeholder (D-12). */
 export function LinkThumb({ path, src, host, className }: { path?: string | null; src?: string | null; host: string; className?: string }) {

@@ -13,15 +13,16 @@ Rule: **public, maintained libraries over custom code; nothing added "for later"
 | Graph | **react-force-graph-2d** (d3-force on canvas) | Closest to Obsidian's look/feel; custom node painting; handles thousands of nodes | sigma.js (WebGL, heavier API), React Flow (not force-directed), cytoscape |
 | Fuzzy search | **Fuse.js** (client-side) | All nodes are already in memory for the graph | Postgres FTS — `shortcut:` revisit past ~10k items |
 | Metadata fetch | **open-graph-scraper** on HTML fetched by `lib/safe-fetch.ts` (undici + SSRF guard), in server actions (D-40/D-41) | Maintained, handles og/twitter/meta tags | Hand-rolled regex |
-| Mesh gradient + grain | **@paper-design/shaders-react** (`MeshGradient` + grain) | Ready-made WebGL mesh + noise; only on landing/empty | Hand-written shader |
+| Mesh gradient + grain | **@paper-design/shaders-react 0.0.81** (`StaticMeshGradient`) | D-50: library mesh in workspace, full colour when empty, faint 10% with items; lazy-loaded, static, pixel-capped, CSS fallback. Future landing treatment remains separate | Hand-written shader; CSS-only workspace approximation superseded |
 | ASCII renderer | **Custom ~60-line canvas util** | Tiny: sample image → luminance → char ramp. No good maintained lib | aalib.js (abandoned) |
-| Motion | **motion** (Framer Motion) | Panel/sheet/toast transitions; respects reduced motion | GSAP |
+| Motion | **GSAP 3.15.0** + CSS for simple states | D-46; user chose GSAPify as reference. Dock entrances use GSAP core + matchMedia cleanup; see `MOTION.md` | Previously planned `motion`; do not add it for these interactions |
+| LLM tagging (Phase 7) | Any **OpenAI-compatible** chat endpoint via plain `fetch`, chosen by env (D-48) | Free providers come and go; swapping is config, not code | Provider SDKs |
 | Image processing | **sharp** (already shipped with Next) | og:image → 640px WebP thumbnails | |
 | URL state | **nuqs** | Type-safe search-param state for filters | hand-rolled `useSearchParams` |
 | Toasts | **sonner** (shadcn) | Undo-delete, import progress | |
 | PWA | `app/manifest.ts` (built-in) + minimal service worker | Web Share Target needs manifest; keep SW tiny | next-pwa (unmaintained) |
 | Fonts | **Geist Sans + Geist Mono** (`next/font/google`), **AV Estiana** (`next/font/local`, licence pending Q-08; fallback Fraunces) | D-23 | Camera Plain (paid) |
-| Tests | **Vitest** for pure logic (tag tree, URL normalise, auto-tag, ASCII mapping); **Playwright** one smoke test of add → find | Test what can break, not everything | Jest |
+| Tests | **Vitest** for pure logic (tag tree, URL normalise, tag guardrails, ASCII mapping); **Playwright** one smoke test of add → find | Test what can break, not everything | Jest |
 | Lint/format | ESLint (next config) + Prettier | | Biome (fine, but default is simpler) |
 | Hosting | **Vercel** | Native Next.js; Analytics | |
 

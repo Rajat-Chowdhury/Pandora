@@ -9,11 +9,10 @@ type Props = {
   onChange: (tags: string[]) => void;
   existing: string[];
   rootColors: Map<string, string>;
-  suggestions?: string[];
 };
 
 /** Nested tag entry: type `components/buttons`, press Enter or comma. The first tag sets the node colour (D-11). */
-export function TagInput({ value, onChange, existing, rootColors, suggestions = [] }: Props) {
+export function TagInput({ value, onChange, existing, rootColors }: Props) {
   const [draft, setDraft] = useState("");
   const listId = useId();
   const add = (raw: string) => {
@@ -21,7 +20,6 @@ export function TagInput({ value, onChange, existing, rootColors, suggestions = 
     if (tag && !value.includes(tag) && value.length < 10) onChange([...value, tag]);
     setDraft("");
   };
-  const open = suggestions.filter((s) => !value.includes(s));
 
   return (
     <div className="space-y-2">
@@ -64,21 +62,6 @@ export function TagInput({ value, onChange, existing, rootColors, suggestions = 
           ))}
         </datalist>
       </div>
-      {open.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-muted-foreground">Suggested</span>
-          {open.map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => add(s)}
-              className="rounded-full border border-dashed border-foreground/30 px-2 py-0.5 text-foreground/82 hover:border-foreground/60 hover:text-foreground"
-            >
-              + {s}
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

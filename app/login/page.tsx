@@ -10,8 +10,8 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
     <main className="flex flex-1 items-center justify-center px-4 py-16">
       <div className="w-full max-w-sm space-y-8">
         <header className="space-y-2">
-          <Link href="/" className="font-mono text-[11px] uppercase tracking-[0.04em] text-muted-foreground">
-            ◇ DesignKit
+          <Link href="/" className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.04em] text-muted-foreground">
+            <span aria-hidden="true" className="brand-icon block size-5" />DesignKit
           </Link>
           <h1 className="text-4xl">Sign in</h1>
           <p className="text-sm text-muted-foreground">DesignKit is invite-only for now.</p>

@@ -1,0 +1,42 @@
+import { expect, test } from "vitest";
+import { buildGraph, neighbours, searchItems, tagNodeId, type GraphItem } from "./graph";
+
+const roots = new Map([["motion", "oklch(0.74 0.14 25)"], ["components", "oklch(0.74 0.14 210)"]]);
+const item = (id: string, tags: string[], title = id): GraphItem => ({ id, title, url: `https://x.dev/${id}`, host: "x.dev", thumb: null, tags });
+const items = [item("a", ["motion/scroll", "components/card"], "Scroll slider"), item("b", ["motion/scroll"], "Peak scroll"), item("c", [], "Loose link")];
+
+test("builds the tag tree, membership links and item colours", () => {
+  const { nodes, links } = buildGraph(items, roots);
+  const ids = nodes.map((n) => n.id);
+  expect(ids).toEqual(expect.arrayContaining([tagNodeId("motion"), tagNodeId("motion/scroll"), tagNodeId("components"), tagNodeId("components/card")]));
+  expect(links).toContainEqual({ source: tagNodeId("motion"), target: tagNodeId("motion/scroll"), kind: "tree" });
+  expect(links.filter((l) => l.kind === "tag")).toHaveLength(3);
+  expect(nodes.find((n) => n.id === "a")!.color).toBe("oklch(0.68 0.14 25)"); // primary tag is a depth-1 child of motion
+  expect(nodes.find((n) => n.id === "c")!.color).toBe("rgb(247 244 237 / 0.4)"); // untagged = muted
+});
+
+test("tags off and orphans off behave like Obsidian's toggles", () => {
+  const noTags = buildGraph(items, roots, [{ source: "a", target: "b" }], { showTags: false });
+  expect(noTags.nodes.every((n) => n.kind === "item")).toBe(true);
+  expect(noTags.links).toEqual([{ source: "a", target: "b", kind: "manual" }]);
+
+  const noOrphans = buildGraph(items, roots, [], { showOrphans: false });
+  expect(noOrphans.nodes.map((n) => n.id)).not.toContain("c");
+});
+
+test("manual links to unknown nodes are ignored", () => {
+  expect(buildGraph(items, roots, [{ source: "a", target: "zzz" }]).links.some((l) => l.kind === "manual")).toBe(false);
+});
+
+test("neighbours works on raw ids and on force-graph's resolved node objects", () => {
+  const map = neighbours([{ source: "a", target: "b" }, { source: { id: "b" }, target: { id: "c" } }]);
+  expect([...map.get("b")!]).toEqual(["a", "c"]);
+});
+
+test("search is fuzzy across title and tags, and empty means no filter", () => {
+  expect(searchItems(items, "")).toBeNull();
+  expect([...searchItems(items, "scrol")!].sort()).toEqual(["a", "b"]);
+  expect([...searchItems(items, "components/card")!]).toEqual(["a"]);
+  const noisy = [...items, { ...item("d", [], "Pricing plans"), note: "found on CollectUI [seed:collectui]" }];
+  expect(searchItems(noisy, "scroll")!.has("d")).toBe(false); // near-miss words in notes don't count
+});

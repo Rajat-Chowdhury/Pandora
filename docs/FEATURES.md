@@ -23,11 +23,12 @@ Priorities: **P0** = v1 must ship · **P1** = v1 if time, else v1.1 · **P2** = 
 | Nested tags (`a/b/c`) → branching tree nodes | P0 | |
 | Tag colour palette, child shades inherit root hue | P0 | |
 | Item colour = primary (first) tag | P0 | Drag to reorder tags |
-| Heuristic auto-tag suggestions | P0 | Domain dictionary + meta keywords + existing-tag match |
+| Manual tagging with autocomplete | P0 | Heuristic suggestions removed (D-47) |
+| Duplicate-tag guardrails: plurals, aliases, typo match, merge → alias | P1 | Phase 4, `docs/LLM_TAGGING.md` §4 G1–G3, G7 |
 | Manual item ↔ item links | P0 | |
 | Notes on items | P0 | Plain text, v1 |
 | Rename / merge tags | P1 | |
-| LLM auto-tagging (Claude Haiku) | P2 | |
+| LLM auto-tagging (free, OpenAI-compatible provider) | P1 | Phase 7, `docs/LLM_TAGGING.md`, D-48 |
 | Collections / boards | P2 | Tags may be enough — revisit |
 
 ## Find
@@ -55,7 +56,18 @@ Priorities: **P0** = v1 must ship · **P1** = v1 if time, else v1.1 · **P2** = 
 | Reset view fits the current graph results | P0 | Entire graph without search/filter; centres and fits matching nodes when active. Empty matches keep camera stable |
 | Top-right profile dropdown + simple Profile/Settings panels | P0 | D-36; existing Sign out action; no profile editing or theme toggle in this pass |
 | Lucide app iconography | P0 | D-37; use installed `lucide-react` |
-| Lovable-inspired workspace colour | P0 | D-40; static blue/pink/coral wash, tinted mark, pastel Add action; subdued behind populated graphs |
+| Lovable-inspired workspace colour | P0 | D-43; static blue/pink/coral wash, tinted mark, pastel Add action; subdued behind populated graphs |
+| Squircle workspace controls and panels | P0 | D-44; native corner-shape with rounded fallback |
+| Dock-anchored Add/Search/Filters | P0 | D-45; Search button opens input, non-modal panels above toolbar, no backdrop |
+| GSAP motion direction | P0 | D-46; GSAPify reference catalogue; implementation and future plan in `MOTION.md` |
+| Temporary supplied brand icon | P0 | D-49; graph header icon-only; shared SVG on landing/sign-in |
+| Library mesh with populated-state glow | P0 | D-50; Paper StaticMeshGradient; 10% with saved items, CSS fallback without WebGL |
+| Add-only coral border trace | P0 | D-51–D-53; one growing sweep, holds fully covered; other buttons use a faint coral hover glow |
+| Rounded profile pill | P0 | D-53; 44px high, account avatar with UserRound fallback, chevron on right; round instead of squircle |
+| Popular / Your tags selector | P0 | D-55; curated resources versus personal graph; curated collection pending |
+| Frosted chrome and dock-width panels | P0 | D-56; blur with solid fallback, evenly padded profile menu, red Sign out |
+| Shared control interaction states | P0 | D-62; soft translucent hover, white active controls, neutral keyboard outline; Add keeps its pastel fill and hover trace |
+| Pausable mesh drift | P0 | D-58; subtle GSAP motion, Settings switch, automatic reduced-motion override |
 | Dark Lovable-derived token system | P0 | See `DESIGN_SYSTEM.md` |
 | Vivid mesh gradient + grain on landing / empty / onboarding | P0 | D-24 |
 | ASCII empty / loading / success / error states | P0 | |
