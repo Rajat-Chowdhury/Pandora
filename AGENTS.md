@@ -1,0 +1,50 @@
+# AGENTS.md — DesignKit
+
+Instructions for any AI agent (Claude Code, Cursor, Codex…) working in this repo.
+
+## What this is
+A dark, Obsidian-style **graph of design inspirations**. Save a link, tag it with nested tags, and find it again visually.
+Read before coding: `docs/REQUIREMENTS.md` → `docs/DECISIONS.md` → the relevant phase in `docs/IMPLEMENTATION_PLAN.md`.
+
+## Hard rules
+1. **Don't drift.** If a task needs something not in REQUIREMENTS or DECISIONS, stop and ask. Record the answer as a new `D-xx` entry in `docs/DECISIONS.md`.
+2. **The UI is colourless.** Colour comes only from content (graph nodes, tags, thumbnails). Use the tokens in `docs/DESIGN_SYSTEM.md`, never raw hex in components.
+3. **Dark mode only.** Don't add theme switching.
+4. **Lean code (ponytail).** Do the smallest complete change. Prefer public, maintained libraries over custom code, and an installed dependency over a new one. Add no abstraction "for later". Mark a known limit with `// shortcut: <limit>, <when to upgrade>`.
+5. **Accessibility isn't optional.** Every interactive element is keyboard reachable with a visible focus ring. Respect `prefers-reduced-motion`. The grid view must stay feature-equivalent to the graph.
+6. **Security.** RLS on every table. The metadata fetcher keeps its SSRF guard, timeout and size cap. No service-role key in client code.
+7. **Test what can break.** Pure logic in `lib/` (url, autotag, graph, ascii) gets Vitest tests. UI gets the Playwright smoke test.
+
+## Stack
+Next.js (App Router) · React 19 · TypeScript · Tailwind v4 · shadcn/ui (Radix) · Supabase (Postgres, Auth, Storage) · react-force-graph-2d · Fuse.js · nuqs · motion · @paper-design/shaders-react · Vitest · Playwright · Vercel.
+Details and the reason for each choice: `docs/TECH_STACK.md`.
+
+## Layout (target)
+```
+app/
+  (marketing)/page.tsx       landing
+  (app)/app/page.tsx         graph + grid (view in URL)
+  share/page.tsx             PWA share-target landing
+  api/metadata/route.ts      SSRF-safe og fetch
+  manifest.ts
+components/ui/               shadcn (generated, edit freely)
+components/                  app components
+lib/  url.ts autotag.ts graph.ts ascii.ts supabase/
+supabase/migrations/
+docs/
+```
+
+## Commands
+```
+npm run dev       # local
+npm test          # vitest + playwright smoke
+npm run lint
+```
+
+## Skills to use
+- `frontend-design` and the **taste** skill for UI work, to avoid a generic AI look
+- **web-design-guidelines** as a review gate before merging UI
+- `ponytail` for all code
+
+## Definition of done
+Lint and tests pass. Keyboard path works. Reduced motion is checked. Docs are updated if a decision changed.

@@ -1,0 +1,70 @@
+# DesignKit — Tech Stack
+
+Rule: **public, maintained libraries over custom code; nothing added "for later".** Pin exact versions at scaffold time.
+
+| Layer | Choice | Why | Rejected |
+|---|---|---|---|
+| Framework | **Next.js (App Router, latest stable) + React 19 + TypeScript** | Your requirement; server routes for metadata fetching; Vercel deploy | — |
+| Styling | **Tailwind CSS v4** | Lovable system is Tailwind-based; CSS-first tokens via `@theme` | CSS modules |
+| Components | **shadcn/ui (Radix primitives)** | Same foundation as Lovable; we own the code; accessible by default | MUI, Chakra |
+| Icons | **lucide-react** | shadcn default | |
+| Backend | **Supabase** — Postgres, Auth, Storage | Cloud + login with one service; RLS for per-user data; free tier fits | Firebase, custom API |
+| Auth | Supabase Auth — **Google OAuth + email magic link** via `@supabase/ssr` | Your choice; cookie sessions work with App Router | NextAuth |
+| Graph | **react-force-graph-2d** (d3-force on canvas) | Closest to Obsidian's look/feel; custom node painting; handles thousands of nodes | sigma.js (WebGL, heavier API), React Flow (not force-directed), cytoscape |
+| Fuzzy search | **Fuse.js** (client-side) | All nodes are already in memory for the graph | Postgres FTS — `shortcut:` revisit past ~10k items |
+| Metadata fetch | **open-graph-scraper** in a Route Handler | Maintained, handles og/twitter/meta tags | Hand-rolled regex |
+| Mesh gradient + grain | **@paper-design/shaders-react** (`MeshGradient` + grain) | Ready-made WebGL mesh + noise; only on landing/empty | Hand-written shader |
+| ASCII renderer | **Custom ~60-line canvas util** | Tiny: sample image → luminance → char ramp. No good maintained lib | aalib.js (abandoned) |
+| Motion | **motion** (Framer Motion) | Panel/sheet/toast transitions; respects reduced motion | GSAP |
+| URL state | **nuqs** | Type-safe search-param state for filters | hand-rolled `useSearchParams` |
+| Toasts | **sonner** (shadcn) | Undo-delete, import progress | |
+| PWA | `app/manifest.ts` (built-in) + minimal service worker | Web Share Target needs manifest; keep SW tiny | next-pwa (unmaintained) |
+| Fonts | **Geist Sans + Geist Mono** (`next/font/google`), **AV Estiana** (`next/font/local`, licence pending Q-08; fallback Fraunces) | D-23 | Camera Plain (paid) |
+| Tests | **Vitest** for pure logic (tag tree, URL normalise, auto-tag, ASCII mapping); **Playwright** one smoke test of add → find | Test what can break, not everything | Jest |
+| Lint/format | ESLint (next config) + Prettier | | Biome (fine, but default is simpler) |
+| Hosting | **Vercel** | Native Next.js; Analytics | |
+
+## Data model (Supabase / Postgres)
+
+```sql
+items (
+  id uuid pk, user_id uuid fk auth.users,
+  url text, url_normalized text,          -- unique (user_id, url_normalized)
+  title text, description text, note text,
+  site_name text, favicon_url text,
+  thumb_path text,                         -- Supabase Storage path; null => generated placeholder
+  created_at timestamptz, updated_at timestamptz, deleted_at timestamptz
+)
+
+tags (
+  id uuid pk, user_id uuid,
+  path text,                               -- 'components/buttons/animated'; unique (user_id, path)
+  color text                               -- only set on root tags; children derive shade
+)
+
+item_tags (item_id fk, tag_id fk, position int, pk (item_id, tag_id))   -- position 0 = primary colour
+item_links (source_id fk, target_id fk, user_id, pk (source_id, target_id))
+waitlist (email text pk, created_at timestamptz)   -- insert-only for anon, no select
+```
+
+- Parent tags are **derived from `path`** — inserting `a/b/c` upserts `a`, `a/b`, `a/b/c`. No `parent_id` column to keep in sync.
+- RLS: `user_id = auth.uid()` on every table.
+- Storage bucket `thumbs/` — public read, path `{user_id}/{item_id}.webp`.
+
+## Graph shape (client)
+
+```
+nodes: items ∪ tag paths
+edges: tag-parent → tag-child   (tree)
+       leaf-tag    → item        (membership)
+       item        ↔ item        (manual link, dashed)
+```
+
+## Skills / agent tooling
+
+| Skill | Status on this machine | Use |
+|---|---|---|
+| `frontend-design` | ✅ installed | Distinctive UI, avoid templated look |
+| `ponytail` | ✅ installed | Lean code |
+| taste skill | ❌ **not installed** | Install before Phase 2 |
+| web-design-guidelines (Vercel Web Interface Guidelines) | ❌ **not installed** | Install before Phase 2; run as review gate |
