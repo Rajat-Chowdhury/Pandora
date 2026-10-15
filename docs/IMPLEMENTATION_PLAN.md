@@ -6,11 +6,12 @@ Each phase is one PR (or a few small ones) against `main`.
 ---
 
 ## Phase 0: Foundations *(≈ 0.5 day)*
-- [ ] Scaffold Next.js (TS, App Router, Tailwind v4, ESLint) with `create-next-app`
-- [ ] `shadcn init`; add button, input, dialog, sheet, popover, switch, slider, tooltip, sonner, command
-- [ ] Tokens from `DESIGN_SYSTEM.md §3` in `globals.css`; Geist fonts via `next/font`
-- [ ] Supabase project and `.env.local.example`; `@supabase/ssr` client and server helpers
-- [ ] Vitest + one Playwright smoke test wired into `npm test`
+- [x] Scaffold Next.js 16.4 (TS, App Router, Tailwind v4, ESLint) with `create-next-app`
+- [x] `shadcn init` (radix-nova); add button, input, dialog, sheet, popover, switch, slider, tooltip, sonner, command
+- [x] Tokens from `DESIGN_SYSTEM.md §3` in `globals.css`; Geist, Geist Mono, Fraunces via `next/font`; `/tokens` review page
+- [x] `.env.example`; `@supabase/ssr` browser/server clients + session-refresh `proxy.ts`
+- [ ] Create the Supabase project and fill `.env.local` (you)
+- [x] Vitest + one Playwright smoke test wired into `npm test` (e2e runs on port 3100)
 - [ ] Install skills: taste, web-design-guidelines (Q-06)
 
 **Checkpoint 0:** blank dark app runs locally and on a Vercel preview; token page shows every colour and type style.

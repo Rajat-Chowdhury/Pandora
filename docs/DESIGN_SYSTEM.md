@@ -44,6 +44,8 @@ Texture: **ASCII cards** ([@praveenisomer](https://x.com/praveenisomer/status/20
 --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--fg);
 ```
 
+In code these map onto shadcn's variable names in `app/globals.css`. Opacity steps are Tailwind modifiers (`text-foreground/60`, `border-foreground/40`), not extra tokens. `muted-foreground` is set to 66 %, already bumped for contrast.
+
 Contrast checks to run in Phase 1: `--fg-60` on `--surface` must be ≥ 4.5:1 for body-size text. If it fails, bump to `.66`.
 
 ### Buttons

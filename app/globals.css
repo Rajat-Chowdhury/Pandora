@@ -1,0 +1,76 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Dark-only Lovable inversion — see docs/DESIGN_SYSTEM.md §3.
+   Neutrals are one cream hue at different alphas: use `text-foreground/60`, `border-foreground/40` etc. */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--foreground);
+  --color-primary-foreground: var(--card);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--foreground);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  /* shortcut: Fraunces stands in for AV Estiana until it's licensed (Q-08) */
+  --font-heading: var(--font-fraunces), Georgia, serif;
+
+  /* Lovable radius scale: 4 / 6 / 8 / 12 / 16 */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+
+  /* Lovable's signature inset button, inverted for dark */
+  --shadow-inset: inset 0 0.5px 0 rgb(255 255 255 / 0.25), inset 0 0 0 0.5px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.3);
+}
+
+:root {
+  color-scheme: dark;
+  --radius: 8px;
+  --background: #121211;
+  --card: #1c1c1c;
+  --popover: #232322;
+  --foreground: #f7f4ed;
+  --muted: rgb(247 244 237 / 0.06);
+  --muted-foreground: rgb(247 244 237 / 0.66);
+  --border: rgb(247 244 237 / 0.1);
+  --input: rgb(247 244 237 / 0.4);
+  /* Only non-neutral UI colour; errors always pair it with an icon and text */
+  --destructive: oklch(0.7 0.13 25);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  html {
+    @apply font-sans;
+  }
+  h1, h2, h3 {
+    @apply font-heading font-normal tracking-[-0.02em];
+  }
+}

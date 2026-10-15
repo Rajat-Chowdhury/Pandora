@@ -30,6 +30,8 @@ Status: `Accepted` · `Pending` (needs user input) · `Superseded by D-xx`
 | D-23 | 2026-10-15 | Fonts: **Geist** (UI), **Geist Mono** (ASCII, labels), **AV Estiana** (landing accent + headings), with Fraunces as the fallback | User choice. AV Estiana appears to be commercial, so we need the licence + woff2 files before Phase 5 | Accepted |
 | D-24 | 2026-10-15 | **Vivid, Duet-style mesh gradient** on landing, empty and onboarding states. This is a deliberate exception to D-15, limited to those surfaces | User choice. The working canvas stays flat and colourless | Accepted |
 | D-25 | 2026-10-15 | v1 is **invite-only (you first)**, with a **waitlist** on the landing page and open sign-up later | User choice. Done with Supabase "disable sign-ups" plus users invited from the dashboard, so no allowlist code. The waitlist is one table | Accepted |
+| D-26 | 2026-10-15 | **Destructive** actions/errors use one muted red (`oklch(0.7 0.13 25)`), always paired with an icon and text | Exception to D-15: error states need a signal, and colour alone isn't accessible anyway | Accepted, please confirm |
+| D-27 | 2026-10-15 | Middleware is `proxy.ts` (Next 16 rename); it refreshes the Supabase session on every navigation | Required by `@supabase/ssr` cookie sessions | Accepted |
 
 ## Open questions
 
