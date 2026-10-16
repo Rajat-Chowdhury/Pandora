@@ -1,5 +1,5 @@
 import Fuse from "fuse.js";
-import { tagAncestors, tagColor } from "./tags";
+import { synonymsOf, tagAncestors, tagColor } from "./tags";
 
 /** A saved link as the graph needs it. `tags` are leaf paths in order; the first one sets the colour (D-11). */
 export type GraphItem = { id: string; title: string; url: string; host: string; thumb: string | null; tags: string[]; note?: string | null; description?: string | null };
@@ -60,15 +60,48 @@ export function neighbours(links: { source: string | { id?: string | number }; t
   return map;
 }
 
-/** Fuzzy search over title, tags, site and note (FR-21); returns matching item ids, or null when the query is empty. */
+const KEYS = [
+  { name: "title", weight: 3 },
+  { name: "tags", weight: 2 },
+  { name: "host", weight: 1 },
+  { name: "description", weight: 1 },
+  { name: "note", weight: 0.5 },
+];
+// Words that carry no meaning in "a card with an ascii bg"; dropping them lets sentences work as queries.
+const STOP = new Set("a an the and or of for in on to with without my me i that this these those some any like from by at is are was it its show find look looking want something thing things which where".split(" "));
+
+/** Meaningful words of a query: lowercase, split on anything that isn't a letter or digit, stop words dropped. */
+export const queryWords = (query: string) => query.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !STOP.has(w));
+
+/**
+ * Fuzzy search over title, tags, site, description and note (FR-21). Each meaningful word is matched on its own,
+ * forgiving typos and expanded with synonyms ("movement" → motion, animated…); items matching the most words win,
+ * along with those matching at least half as many (and at least two, when any match two). Null when the query is empty, an empty set when nothing matches.
+ */
 export function searchItems(items: GraphItem[], query: string): Set<string> | null {
-  const q = query.trim();
-  if (!q) return null;
-  // Strict enough that "scroll" doesn't match every note mentioning "Collect UI"; still forgives a typo.
-  const fuse = new Fuse(items, {
-    keys: [{ name: "title", weight: 3 }, { name: "tags", weight: 2 }, { name: "host", weight: 1 }, { name: "description", weight: 1 }, { name: "note", weight: 0.5 }],
-    threshold: 0.2,
-    ignoreLocation: true,
-  });
-  return new Set(fuse.search(q).map((r) => r.item.id));
+  const words = queryWords(query);
+  if (!words.length) return null;
+  // Short words must be nearly exact ("ui" ≠ "ai"); longer ones forgive a typo or two.
+  const strict = new Fuse(items, { keys: KEYS, threshold: 0.1, ignoreLocation: true });
+  const loose = new Fuse(items, { keys: KEYS, threshold: 0.3, ignoreLocation: true });
+  const hits = new Map<string, number>();
+  for (const word of words) {
+    const found = new Set<string>();
+    for (const v of synonymsOf(word)) for (const r of (v.length <= 4 ? strict : loose).search(v)) found.add(r.item.id);
+    for (const id of found) hits.set(id, (hits.get(id) ?? 0) + 1);
+  }
+  const best = Math.max(0, ...hits.values());
+  // Keep links matching at least half as many words as the best, and never just one word when others match two or more.
+  const floor = Math.max(Math.ceil(best / 2), Math.min(best, 2));
+  return new Set([...hits].filter(([, n]) => n >= floor).map(([id]) => id));
+}
+
+/** For a search with no results: the same query with each unknown word swapped for the closest word in the library, if that finds something. */
+export function didYouMean(items: GraphItem[], query: string): string | null {
+  const vocab = [...new Set(items.flatMap((i) => [...i.tags.flatMap((t) => t.split(/[/-]/)), ...queryWords(i.title)]).filter((w) => w.length > 2))];
+  const known = new Set(vocab);
+  const near = new Fuse(vocab, { threshold: 0.45, includeScore: true });
+  const words = queryWords(query);
+  const guess = words.map((w) => (known.has(w) ? w : (near.search(w)[0]?.item ?? w))).join(" ");
+  return guess !== words.join(" ") && searchItems(items, guess)?.size ? guess : null;
 }

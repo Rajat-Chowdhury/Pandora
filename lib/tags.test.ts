@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { rootColor, slugifyTagPath, tagAncestors, tagColor } from "./tags";
+import { canonicalTag, rootColor, slugifyTagPath, tagAncestors, tagColor } from "./tags";
 
 test("tagColor shades children of a root and greys out unknown roots", () => {
   const roots = new Map([["motion", "oklch(0.74 0.14 280)"]]);
@@ -29,4 +29,16 @@ test("tagAncestors lists the branch root-first", () => {
 test("rootColor cycles the palette", () => {
   expect(rootColor(0)).toBe("oklch(0.74 0.14 25)");
   expect(rootColor(10)).toBe(rootColor(0));
+});
+
+test("similar words land on one branch instead of growing new ones (G1–G3)", () => {
+  const mine = ["motion", "components", "components/button", "ai", "typography"];
+  expect(["animation", "Movement", "motions", "transitions", "motoin"].map((t) => canonicalTag(slugifyTagPath(t), mine))).toEqual(Array(5).fill("motion"));
+  expect(canonicalTag("buttons", mine)).toBe("components/button"); // a bare word finds it under any parent
+  expect(canonicalTag("components/btn", mine)).toBe("components/button");
+  expect(canonicalTag("animation/scroll", mine)).toBe("motion/scroll"); // parents fold too
+  expect(canonicalTag("fonts", mine)).toBe("typography");
+  expect(canonicalTag("ui", mine)).toBe("ui"); // short words never typo-match ("ai")
+  expect(canonicalTag("carousel", mine)).toBe("carousel");
+  expect(canonicalTag("movement", [])).toBe("motion"); // new branches still converge on the group name
 });

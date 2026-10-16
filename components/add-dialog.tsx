@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition, type RefObject } from "react";
+import { useEffect, useRef, useState, useTransition, type RefObject } from "react";
 import { toast } from "sonner";
 import { previewLink, saveItem, type LinkPreview } from "@/app/app/actions";
+import { suggestTags } from "@/app/app/ai-actions";
 import { LinkThumb } from "@/components/link-thumb";
 import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
@@ -22,11 +23,13 @@ type Props = {
   /** A link from /share or ?add= — the dialog opens on it pre-filled (FR-4). */
   initialUrl?: string;
   anchorRef: RefObject<HTMLDivElement | null>;
+  /** Called with the saved (or already-saved) link's id, so the graph can fly to it. */
+  onSaved?: (id: string) => void;
 };
 type Failure = { url: string; reason: string };
 
 /** The workspace's Add inspiration dialog: save one link with a preview, or import a list (FR-3, FR-5). */
-export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, existingTags = [], rootColors: roots = [], initialUrl, anchorRef }: Props) {
+export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, existingTags = [], rootColors: roots = [], initialUrl, anchorRef, onSaved }: Props) {
   const router = useRouter();
   const rootColors = new Map(roots);
   const shared = initialUrl;
@@ -41,6 +44,8 @@ export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, exist
   const [error, setError] = useState("");
   const [loading, startLoading] = useTransition();
   const [saving, startSaving] = useTransition();
+  const [ai, setAi] = useState<{ text: string; error?: boolean } | null>(null);
+  const latest = useRef(""); // the link AI tags belong to; a late answer for an older link is dropped
 
   // import
   const [list, setList] = useState("");
@@ -55,6 +60,24 @@ export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, exist
     setNote("");
     setTags([]);
     setError("");
+    setAi(null);
+    latest.current = "";
+  };
+
+  // D-74: AI tags arrive pre-filled for you to confirm; silent when no AI is connected (D-69).
+  const suggestFor = async (p: LinkPreview) => {
+    latest.current = p.url;
+    setAi({ text: "Your AI is suggesting tags…" });
+    try {
+      const res = await suggestTags({ url: p.url, title: p.title, description: p.description, siteName: p.siteName });
+      if (latest.current !== p.url) return;
+      if ("tags" in res && res.tags.length) {
+        setTags((typed) => (typed.length ? typed : res.tags));
+        setAi({ text: "✦ Suggested by your AI. Edit them before saving." });
+      } else setAi("reason" in res && res.reason !== "not_connected" ? { text: res.error, error: true } : null);
+    } catch {
+      if (latest.current === p.url) setAi({ text: "Couldn't reach your AI. You can still tag this link by hand.", error: true });
+    }
   };
 
   const loadPreview = (raw: string) =>
@@ -62,7 +85,10 @@ export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, exist
       const res = await previewLink(raw);
       setPreview("error" in res ? null : res);
       setError("error" in res ? res.error : "");
-      if (!("error" in res)) setTitle(res.title);
+      if (!("error" in res)) {
+        setTitle(res.title);
+        if (!res.duplicate) void suggestFor(res);
+      }
     });
   // Compare parsed hrefs so blur after paste (or "x.com" vs "https://x.com/") doesn't refetch and wipe the form.
   const fetchPreview = (raw: string) => raw.trim() && (parseUrl(raw)?.href ?? raw) !== preview?.url && loadPreview(raw);
@@ -101,11 +127,12 @@ export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, exist
         siteName: preview.siteName,
         tags,
       });
-      if ("error" in res && !("id" in res)) return setError(res.error);
+      if (!("id" in res)) return setError(res.error);
       toast.success(`Saved “${title}”`);
       reset();
       setOpen(false);
       router.refresh();
+      onSaved?.(res.id);
     });
 
   const runImport = async () => {
@@ -153,7 +180,14 @@ export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, exist
               </div>
 
               <p id="add-status" role="status" aria-live="polite" className="text-sm text-muted-foreground empty:hidden">
-                {loading ? "Fetching preview…" : error ? <span role="alert" className="text-destructive">✕ {error}</span> : preview?.duplicate ? `Already saved as “${preview.duplicate.title ?? host}”.` : ""}
+                {loading ? "Fetching preview…" : error ? <span role="alert" className="text-destructive">✕ {error}</span> : preview?.duplicate ? (
+                  <>
+                    Already saved as “{preview.duplicate.title ?? host}”.{" "}
+                    <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => (onSaved?.(preview.duplicate!.id), reset(), setOpen(false))}>
+                      Show it
+                    </button>
+                  </>
+                ) : ""}
               </p>
 
               {preview && !loading && (
@@ -169,6 +203,7 @@ export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, exist
                   <div className="space-y-1.5">
                     <label htmlFor="tags" className="text-sm">Tags</label>
                     <TagInput value={tags} onChange={setTags} existing={existingTags} rootColors={rootColors} />
+                    {ai && <p role="status" aria-live="polite" className={`text-xs ${ai.error ? "text-destructive" : "text-muted-foreground"}`}>{ai.text}</p>}
                   </div>
                   <div className="space-y-1.5">
                     <label htmlFor="add-note" className="text-sm">Note</label>

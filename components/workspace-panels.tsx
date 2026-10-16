@@ -3,6 +3,7 @@
 import { Check, Moon, UserRound } from "lucide-react";
 import type { RefObject } from "react";
 import { AiSettings } from "@/components/ai-settings";
+import { Button } from "@/components/ui/button";
 import { DockPanel } from "@/components/dock-panel";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -18,7 +19,7 @@ const descriptions = {
 };
 
 // shortcut: filter controls are previews until graph data lands (Phase 3).
-export function WorkspacePanels({ panel, onClose, email, onReturnFocus, anchorRef, query, onQueryChange, backgroundMotion, onBackgroundMotionChange }: {
+export function WorkspacePanels({ panel, onClose, email, onReturnFocus, anchorRef, query, onQueryChange, results = null, suggestion = null, backgroundMotion, onBackgroundMotionChange }: {
   panel: WorkspacePanel;
   onClose: () => void;
   email: string;
@@ -26,6 +27,9 @@ export function WorkspacePanels({ panel, onClose, email, onReturnFocus, anchorRe
   anchorRef: RefObject<HTMLDivElement | null>;
   query: string;
   onQueryChange: (query: string) => void;
+  /** Links matching the query; null when there is no query. */
+  results?: number | null;
+  suggestion?: string | null;
   backgroundMotion: boolean;
   onBackgroundMotionChange: (enabled: boolean) => void;
 }) {
@@ -36,7 +40,18 @@ export function WorkspacePanels({ panel, onClose, email, onReturnFocus, anchorRe
       onCloseAutoFocus={(event) => { event.preventDefault(); onReturnFocus(); }}>
       {panel === "search" ? <div className="space-y-3">
         <Input aria-label="Search inspirations" name="search" type="search" autoComplete="off" placeholder="Search inspirations…" value={query} onChange={(event) => onQueryChange(event.target.value)} className="h-11" />
-        <p role="status" className="text-xs leading-5 text-muted-foreground">Search will be available when your graph is connected.</p>
+        <p role="status" aria-live="polite" className="text-xs leading-5 text-muted-foreground">
+          {results === null
+            ? "Describe it in your own words: “a card with an ascii background”. Typos are fine."
+            : results > 0
+              ? `${results} ${results === 1 ? "link matches" : "links match"}. They stay lit on the graph; Reset view fits them.`
+              : `No links match “${query.trim()}”.`}
+        </p>
+        {results === 0 && suggestion && (
+          <Button variant="outline" size="sm" className="w-full justify-start" onClick={() => onQueryChange(suggestion)}>
+            Did you mean “{suggestion}”?
+          </Button>
+        )}
       </div> : <div className="space-y-4">
         <p className="text-xs leading-5 text-muted-foreground">Available when the graph is connected.</p>
         <fieldset disabled className="divide-y rounded-lg border px-4"><legend className="sr-only">Graph visibility</legend>

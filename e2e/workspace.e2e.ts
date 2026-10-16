@@ -136,7 +136,7 @@ test("source toggle, frosted profile menu and motion setting work", async ({ pag
   await expect(yourTags).toHaveCSS("background-color", /^(oklch\(1 0 0\)|lab\(100 0 0\)|rgb\(255, 255, 255\))$/);
   await popular.click();
   await expect(popular).toBeChecked();
-  await expect(workspace.getByRole("heading", { name: "Popular, picked for you." })).toBeVisible();
+  await expect(workspace.getByRole("region", { name: "Popular graph" })).toBeVisible(); // the curated CollectUI graph (D-73)
   await yourTags.click();
   await expect(workspace.getByRole("heading", { name: "Room for inspiration." })).toBeVisible();
   await workspace.getByRole("button", { name: "Open profile menu" }).click();

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { buildGraph, neighbours, searchItems, tagNodeId, type GraphItem } from "./graph";
+import { buildGraph, didYouMean, neighbours, searchItems, tagNodeId, type GraphItem } from "./graph";
 
 const roots = new Map([["motion", "oklch(0.74 0.14 25)"], ["components", "oklch(0.74 0.14 210)"]]);
 const item = (id: string, tags: string[], title = id): GraphItem => ({ id, title, url: `https://x.dev/${id}`, host: "x.dev", thumb: null, tags });
@@ -39,4 +39,23 @@ test("search is fuzzy across title and tags, and empty means no filter", () => {
   expect([...searchItems(items, "components/card")!]).toEqual(["a"]);
   const noisy = [...items, { ...item("d", [], "Pricing plans"), note: "found on CollectUI [seed:collectui]" }];
   expect(searchItems(noisy, "scroll")!.has("d")).toBe(false); // near-miss words in notes don't count
+});
+
+test("a whole sentence works: stop words dropped, each word fuzzy, synonyms expanded, best matches win", () => {
+  const lib = [
+    item("ascii", ["motion/text-effect", "components/card"], "ASCII card background"),
+    item("cardOnly", ["components/card"], "Pricing card"),
+    item("other", ["typography"], "Serif specimen"),
+  ];
+  const found = searchItems(lib, "a card with a ascii bg with movement")!;
+  expect(found.has("ascii")).toBe(true); // card + ascii + bg→background + movement→motion
+  expect(found.has("other")).toBe(false);
+  expect(found.has("cardOnly")).toBe(false); // 1 of 4 words is under half of the best match
+  expect(searchItems(lib, "a the with")).toBeNull(); // nothing meaningful = no filter
+  expect(searchItems(lib, "zzzz qqqq")!.size).toBe(0);
+});
+
+test("no results suggests the closest words that do find something", () => {
+  expect(didYouMean(items, "sliider scrolll")).toBe("slider scroll");
+  expect(didYouMean(items, "zzzz")).toBeNull();
 });

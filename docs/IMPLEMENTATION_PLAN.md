@@ -120,11 +120,12 @@ Slice 7a: connect an AI
 - [x] `lib/ai.ts`: `listModels` / `complete` / `runAi`; Anthropic SDK for Claude, REST for the rest (D-70); no Pandora key (D-69): returns "not connected" or a typed failure, **with tests** for routing and failure handling
 - [x] AI status: connection health in Settings (working / last error, Test, model picker); failed AI actions fall back to manual with a clear message
 
-Slice 7b: auto-tag
-- [ ] Page scrub (headings + main text) on top of the existing preview fetch
-- [ ] Prompt with tag tree, aliases and recent tagged links as examples; JSON output
-- [ ] Guardrails G4–G5 on every answer (prefer existing, justify new, no new roots, caps), **with tests**
-- [ ] AI-marked pre-fill in the Add dialog; auto-apply on share and import; `tag_suggestions` log
+Slice 7b: auto-tag (D-74)
+- [ ] Page scrub (headings + main text) on top of the existing preview fetch (shortcut: preview title/description for now)
+- [x] Prompt with the tag list; JSON output (`lib/ai-tags.ts`)
+- [x] Guardrails G1, G4, G5 on every answer (variants map to existing, reason required, no new roots, caps), **with tests**
+- [x] AI-marked pre-fill in the Add dialog (also covers the share sheet, which opens it)
+- [ ] Auto-apply on import; examples from recent tagged links; `tag_suggestions` log
 
 Slice 7c: smart search + re-tag
 - [ ] Smart search: plain-language query → `{tags, words, site, dates}` filter → existing graph search/dimming; falls back to Fuse when no AI

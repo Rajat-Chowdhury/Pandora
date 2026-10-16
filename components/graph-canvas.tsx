@@ -1,8 +1,9 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { toast } from "sonner";
 import ForceGraph2D, { type ForceGraphMethods, type NodeObject } from "react-force-graph-2d";
 import { setItemTags } from "@/app/app/actions";
 import { LinkThumb, thumbSrc } from "@/components/link-thumb";
@@ -39,7 +40,27 @@ const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const EMPTY = { nodes: [], links: [] };
 
 /** Obsidian-style force graph of items + tag tree (FR-18, FR-18a, FR-19, FR-21 search). */
-export default function GraphCanvas({ items, rootColors, existingTags = [], query, onApi }: { items: GraphItem[]; rootColors: [string, string][]; existingTags?: string[]; query: string; onApi?: (api: GraphApi | null) => void }) {
+export default function GraphCanvas({
+  items,
+  rootColors,
+  existingTags = [],
+  query,
+  onApi,
+  focusId,
+  onFocused,
+  onAdd,
+}: {
+  items: GraphItem[];
+  rootColors: [string, string][];
+  existingTags?: string[];
+  query: string;
+  onApi?: (api: GraphApi | null) => void;
+  /** Fly to this item and open its card once it's on the graph (e.g. just saved). */
+  focusId?: string | null;
+  onFocused?: () => void;
+  /** Read-only graph (Popular, D-73): cards offer "Add to mine" instead of tag editing. */
+  onAdd?: (item: GraphItem) => Promise<void>;
+}) {
   const fg = useRef<ForceGraphMethods<Node> | undefined>(undefined);
   const box = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
@@ -67,7 +88,8 @@ export default function GraphCanvas({ items, rootColors, existingTags = [], quer
   const fitted = useRef(false);
   const [minZoom, setMinZoom] = useState(0.3); // until the layout settles; then graph-relative (below)
   const pendingFit = useRef(false);
-  const follow = useRef<string | null>(null); // a just-tagged link: centre on it once it settles into its cluster
+  // A just-tagged or just-saved link: centre on it once it settles into its cluster; `open` also zooms in and pins its card.
+  const follow = useRef<{ id: string; open: boolean } | null>(null);
 
   // force-graph sleeps once the layout settles; re-applying the current zoom marks a redraw.
   const redraw = () => fg.current && fg.current.zoom(fg.current.zoom(), 0);
@@ -148,6 +170,29 @@ export default function GraphCanvas({ items, rootColors, existingTags = [], quer
     focus.current = node ? new Set([String(node.id), ...(adjacent.get(String(node.id)) ?? [])]) : null;
     redraw();
   };
+
+  const goTo = (node: Node, open: boolean) => {
+    const g = fg.current;
+    if (!g) return;
+    const ms = reduced ? 0 : 600;
+    g.centerAt(node.x, node.y, ms);
+    if (!open) return;
+    g.zoom(Math.max(g.zoom(), THUMB_ZOOM + 0.4), ms);
+    pinned.current = true;
+    setFocus(node);
+    setActive(node);
+  };
+
+  useEffect(() => {
+    if (!focusId || !armed) return;
+    const node = (data.nodes as Node[]).find((n) => n.id === focusId);
+    if (!node) return; // not in the refreshed library yet; runs again when it arrives
+    // A node with a settled position can be reached now; a new one first has to find its place.
+    if (positions.has(focusId)) requestAnimationFrame(() => goTo(node, true)); // after this commit, not inside it
+    else follow.current = { id: focusId, open: true };
+    onFocused?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per requested focus
+  }, [focusId, data, armed]);
 
   const showCard = (node: Node | null) => {
     window.clearTimeout(hideTimer.current);
@@ -264,10 +309,11 @@ export default function GraphCanvas({ items, rootColors, existingTags = [], quer
             // but never shrunk to a speck. Recomputed whenever the layout settles (new links, drags).
             const fit = fitScale();
             const floor = fit ? Math.min(fit / 2, 1) : minZoom;
-            const followed = follow.current && (data.nodes as Node[]).find((n) => n.id === follow.current);
-            if (followed) fg.current.centerAt(followed.x, followed.y, reduced ? 0 : 600);
+            const want = follow.current;
+            const followed = want && (data.nodes as Node[]).find((n) => n.id === want.id);
+            if (followed) goTo(followed, want.open);
             follow.current = null;
-            if (fitted.current) return setMinZoom(floor); // fit once; later drags shouldn't move the camera
+            if (fitted.current || followed) return setMinZoom(floor); // fit once; later drags shouldn't move the camera
             fitted.current = true;
             // The first fit must wait for the new floor to apply, or a big graph's fit is clamped by the old one.
             if (floor === minZoom) return fitTo();
@@ -312,29 +358,25 @@ export default function GraphCanvas({ items, rootColors, existingTags = [], quer
             <p className="line-clamp-2 text-sm leading-snug">{item.title}</p>
             <p className="text-xs text-muted-foreground">{item.host}</p>
           </div>
-          {item.tags.length === 0 && (
-            <OrphanTagger
+          {onAdd ? (
+            <>
+              <TagList tags={item.tags} roots={roots} />
+              <AddToMine onAdd={() => onAdd(item)} />
+            </>
+          ) : (
+            <TagEditor
               key={item.id}
               itemId={item.id}
+              current={item.tags}
               existing={existingTags}
               roots={roots}
               onSaved={() => {
-                follow.current = item.id;
+                follow.current = { id: item.id, open: false };
                 pinned.current = false;
                 setFocus(null);
                 setActive(null);
               }}
             />
-          )}
-          {item.tags.length > 0 && (
-            <ul aria-label="Tags" className="flex flex-wrap gap-1 px-1">
-              {item.tags.map((t) => (
-                <li key={t} className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[11px]">
-                  <span aria-hidden className="size-1.5 rounded-full" style={{ background: tagColor(t, roots) }} />
-                  {t}
-                </li>
-              ))}
-            </ul>
           )}
           <a href={item.url} target="_blank" rel="noopener noreferrer" className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-foreground text-sm text-background shadow-inset">
             Open <ExternalLink aria-hidden className="size-3.5" />
@@ -343,7 +385,7 @@ export default function GraphCanvas({ items, rootColors, existingTags = [], quer
       )}
 
       {/* The canvas isn't navigable by screen readers; the same links as a list (AGENTS rule 5). */}
-      <ul className="sr-only" aria-label="Saved inspirations">
+      <ul className="sr-only" aria-label={onAdd ? "Popular inspirations" : "Saved inspirations"}>
         {items.filter((i) => !matches || matches.has(i.id)).map((i) => (
           <li key={i.id}>
             <a href={i.url} target="_blank" rel="noopener noreferrer">{i.title}</a> — {i.tags.join(", ") || "untagged"}
@@ -354,29 +396,84 @@ export default function GraphCanvas({ items, rootColors, existingTags = [], quer
   );
 }
 
-/** Tag an orphan link from its card so it joins the tree (orphans have no edges to follow). */
-function OrphanTagger({ itemId, existing, roots, onSaved }: { itemId: string; existing: string[]; roots: Map<string, string>; onSaved: () => void }) {
+function TagList({ tags, roots }: { tags: string[]; roots: Map<string, string> }) {
+  if (!tags.length) return null;
+  return (
+    <ul aria-label="Tags" className="flex flex-wrap gap-1 px-1">
+      {tags.map((t) => (
+        <li key={t} className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[11px]">
+          <span aria-hidden className="size-1.5 rounded-full" style={{ background: tagColor(t, roots) }} />
+          {t}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Add or change a link's tags from its card. Orphans open straight into the editor, since tags are what link them in. */
+function TagEditor({ itemId, current, existing, roots, onSaved }: { itemId: string; current: string[]; existing: string[]; roots: Map<string, string>; onSaved: () => void }) {
   const router = useRouter();
-  const [tags, setTags] = useState<string[]>([]);
+  const [editing, setEditing] = useState(current.length === 0);
+  const [tags, setTags] = useState(current);
   const [error, setError] = useState("");
   const [saving, startSaving] = useTransition();
+  const changed = tags.join() !== current.join();
   const save = () =>
     startSaving(async () => {
       const res = await setItemTags(itemId, tags);
       if ("error" in res) return setError(res.error);
       onSaved();
       router.refresh();
+      // Quick undo: put the exact previous tags back (order included, so the colour returns too).
+      toast.success(tags.length ? "Tags updated" : "Tags removed", {
+        duration: 10_000,
+        action: {
+          label: "Undo",
+          onClick: async () => {
+            const undo = await setItemTags(itemId, current);
+            if ("error" in undo) return void toast.error(undo.error);
+            toast("Tags restored");
+            router.refresh();
+          },
+        },
+      });
     });
+  if (!editing)
+    return (
+      <div className="space-y-2">
+        <TagList tags={current} roots={roots} />
+        <Button variant="ghost" size="sm" className="h-7 w-full text-xs" onClick={() => setEditing(true)}>
+          Edit tags
+        </Button>
+      </div>
+    );
   return (
     <div className="space-y-2 px-1">
       <label htmlFor="tags" className="block text-xs text-muted-foreground">
-        Not connected yet. Add tags to link it into your graph.
+        {current.length ? "Edit tags" : "Not connected yet. Add tags to link it into your graph."}
       </label>
       <TagInput value={tags} onChange={setTags} existing={existing} rootColors={roots} />
       {error && <p role="alert" className="text-xs text-destructive">✕ {error}</p>}
-      <Button size="sm" className="w-full" disabled={!tags.length || saving} onClick={save}>
-        {saving ? "Saving…" : "Save tags"}
-      </Button>
+      <div className="flex gap-2">
+        {current.length > 0 && (
+          <Button variant="ghost" size="sm" className="flex-1" onClick={() => (setTags(current), setEditing(false), setError(""))}>
+            Cancel
+          </Button>
+        )}
+        <Button size="sm" className="flex-1" disabled={!changed || (!tags.length && !current.length) || saving} onClick={save}>
+          {saving ? "Saving…" : "Save tags"}
+        </Button>
+      </div>
     </div>
+  );
+}
+
+function AddToMine({ onAdd }: { onAdd: () => Promise<void> }) {
+  const [adding, startAdding] = useTransition();
+  return (
+    <Button variant="outline" size="sm" className="w-full gap-1.5" disabled={adding} onClick={() => startAdding(onAdd)}>
+      <Plus aria-hidden className="size-3.5" />
+      {adding ? "Adding…" : "Add to mine"}
+    </Button>
   );
 }

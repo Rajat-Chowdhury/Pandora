@@ -1,7 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { saveItem } from "@/app/app/actions";
 import { Maximize, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { ToggleGroup } from "radix-ui";
 import { Button } from "@/components/ui/button";
@@ -9,7 +12,8 @@ import { AddDialog } from "@/components/add-dialog";
 import { WorkspacePanels, type WorkspacePanel } from "@/components/workspace-panels";
 import { ProfileMenu } from "@/components/profile-menu";
 import type { GraphApi } from "@/components/graph-canvas";
-import type { GraphItem } from "@/lib/graph";
+import { didYouMean, searchItems, type GraphItem } from "@/lib/graph";
+import { toPopular, type PopularSeed } from "@/lib/popular";
 
 const WorkspaceMesh = dynamic(() => import("@/components/workspace-mesh"), { ssr: false });
 const GraphCanvas = dynamic(() => import("@/components/graph-canvas"), { ssr: false }); // canvas + d3 need the browser
@@ -28,6 +32,30 @@ export function Workspace({ email, avatarUrl, signOutAction, library }: { email:
   const [tagView, setTagView] = useState("your-tags");
   const [backgroundMotion, setBackgroundMotion] = useState(true);
   const [graph, setGraph] = useState<GraphApi | null>(null);
+  const [focusId, setFocusId] = useState<string | null>(null); // a link to fly to once it's on the graph
+  const [popular, setPopular] = useState<(ReturnType<typeof toPopular> & { seed: PopularSeed[] }) | null>(null);
+  const router = useRouter();
+  useEffect(() => {
+    // Loaded on first visit to Popular, so it stays out of the /app bundle.
+    if (tagView === "popular" && !popular) import("@/supabase/seed/collectui.json").then(({ default: seed }) => setPopular({ ...toPopular(seed), seed }));
+  }, [tagView, popular]);
+  // The Search panel's result count and "did you mean" use the same search the graph dims by.
+  const searched = tagView === "popular" ? popular?.items : library?.items;
+  const found = useMemo(() => searchItems(searched ?? [], query), [searched, query]);
+  const suggestion = useMemo(() => (found?.size === 0 ? didYouMean(searched ?? [], query) : null), [found, searched, query]);
+  const showMine = (id: string) => {
+    setTagView("your-tags");
+    setFocusId(id);
+  };
+  const addFromPopular = async (item: GraphItem) => {
+    const seed = popular?.seed.find((s) => s.url === item.url);
+    if (!seed) return;
+    const res = await saveItem({ ...seed, note: item.note ?? undefined });
+    if (!("id" in res) && !res.duplicateId) return void toast.error(res.error);
+    const id = "id" in res ? res.id : res.duplicateId!;
+    toast.success("id" in res ? `Added “${item.title}” to your library` : "Already in your library", { action: { label: "Show", onClick: () => showMine(id) } });
+    router.refresh();
+  };
   const profileTrigger = useRef<HTMLButtonElement>(null);
   const dock = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -45,16 +73,20 @@ export function Workspace({ email, avatarUrl, signOutAction, library }: { email:
         </ToggleGroup.Root>
         <ProfileMenu email={email} avatarUrl={avatarUrl} signOutAction={signOutAction} onPanel={(next) => { returnFocus.current = profileTrigger.current; setPanel(next); }} triggerRef={profileTrigger} />
       </header>
-      {tagView === "your-tags" && library?.items?.length ? (
+      {tagView === "popular" && popular ? (
+        <section aria-label="Popular graph" className="relative flex-1">
+          <GraphCanvas key="popular" items={popular.items} rootColors={popular.rootColors} query={query} onApi={setGraph} onAdd={addFromPopular} />
+        </section>
+      ) : tagView === "your-tags" && library?.items?.length ? (
         <section aria-label="Graph canvas" className="relative flex-1">
-          <GraphCanvas items={library.items} rootColors={library.rootColors} existingTags={library.existingTags} query={query} onApi={setGraph} />
+          <GraphCanvas key="mine" items={library.items} rootColors={library.rootColors} existingTags={library.existingTags} query={query} onApi={setGraph} focusId={focusId} onFocused={() => setFocusId(null)} />
         </section>
       ) : (
       <section aria-label="Graph canvas" className="flex flex-1 items-center justify-center px-6 pb-40 pt-28 sm:pb-28">
         <div className="max-w-xs text-center">
           <pre aria-hidden="true" className="mb-7 font-mono text-sm leading-6 text-muted-foreground">{constellation}</pre>
           <h1 className="text-2xl sm:text-3xl">{tagView === "popular" ? "Popular, picked for you." : "Room for inspiration."}</h1>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">{tagView === "popular" ? "A curated collection of design resources is coming soon." : <>Your links, ideas and discoveries.<br />A little more connected.</>}</p>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">{tagView === "popular" ? "Loading a curated collection of design inspiration…" : <>Your links, ideas and discoveries.<br />A little more connected.</>}</p>
           <p className="mt-5 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
             Graph view · UI preview
           </p>
@@ -78,8 +110,9 @@ export function Workspace({ email, avatarUrl, signOutAction, library }: { email:
         existingTags={library?.existingTags}
         rootColors={library?.rootColors}
         initialUrl={library?.sharedUrl}
+        onSaved={showMine}
       />
-      <WorkspacePanels panel={panel} onClose={() => setPanel(null)} email={email} onReturnFocus={() => returnFocus.current?.focus()} anchorRef={dock} query={query} onQueryChange={setQuery} backgroundMotion={backgroundMotion} onBackgroundMotionChange={setBackgroundMotion} />
+      <WorkspacePanels panel={panel} onClose={() => setPanel(null)} email={email} onReturnFocus={() => returnFocus.current?.focus()} anchorRef={dock} query={query} onQueryChange={setQuery} results={found?.size ?? null} suggestion={suggestion} backgroundMotion={backgroundMotion} onBackgroundMotionChange={setBackgroundMotion} />
     </div>
   );
 }

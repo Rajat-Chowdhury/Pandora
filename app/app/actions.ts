@@ -3,7 +3,7 @@
 import { getPreview, storeThumbnail, type Preview } from "@/lib/link-preview";
 import { rateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
-import { rootColor, slugifyTagPath, tagAncestors } from "@/lib/tags";
+import { canonicalTag, rootColor, slugifyTagPath, tagAncestors } from "@/lib/tags";
 import { normalizeUrl, parseUrl } from "@/lib/url";
 
 type Fail = { error: string };
@@ -86,8 +86,12 @@ export async function setItemTags(itemId: string, tags: string[]): Promise<{ ok:
 
 /** Creates every node of each nested tag (D-07/D-08) and links the item to its leaf tags, in order (D-11). */
 async function attachTags(supabase: Awaited<ReturnType<typeof createClient>>, itemId: string, raw: string[]) {
-  const leaves = [...new Set(raw.map(slugifyTagPath).filter(Boolean))].slice(0, 10);
-  if (!leaves.length) return null;
+  const slugs = raw.map(slugifyTagPath).filter(Boolean);
+  if (!slugs.length) return null;
+  // Every save path (typed, AI, import, Popular) folds similar words onto one branch (D-75).
+  const { data: mine } = await supabase.from("tags").select("path");
+  const existing = (mine ?? []).map((t) => t.path);
+  const leaves = [...new Set(slugs.map((s) => canonicalTag(s, existing)))].slice(0, 10);
   const paths = [...new Set(leaves.flatMap(tagAncestors))];
 
   const [{ data: known }, { count: roots }] = await Promise.all([

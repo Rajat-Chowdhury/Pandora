@@ -1,6 +1,7 @@
 "use server";
 
-import { AI_MESSAGES, AiError, listModels, PROVIDERS, runAi, type Provider } from "@/lib/ai";
+import { AI_MESSAGES, AiError, listModels, PROVIDERS, runAi, type AiReason, type Provider } from "@/lib/ai";
+import { pickTags, TAG_SYSTEM, tagPrompt } from "@/lib/ai-tags";
 import { rateLimit } from "@/lib/rate-limit";
 import { open, seal } from "@/lib/secret-box";
 import { createClient } from "@/lib/supabase/server";
@@ -100,4 +101,25 @@ export async function disconnectAi(): Promise<{ ok: true } | Fail> {
   if (!userId) return { error: "Your session expired. Sign in again." };
   const { error } = await supabase.from("ai_connections").delete().eq("user_id", userId);
   return error ? { error: "Couldn't disconnect. Try again." } : { ok: true };
+}
+
+/**
+ * Auto-tag (7b, D-74): the user's own AI proposes tags for a previewed link; guardrails decide. Never blocks saving:
+ * any failure comes back as a reason, and the Add dialog stays manual.
+ * shortcut: uses the preview's title/description only, no page-text scrub yet; add the scrub if accuracy is short of §8.
+ */
+export async function suggestTags(page: { url: string; title: string; description?: string; siteName?: string }): Promise<{ tags: string[] } | { reason: AiReason; error: string }> {
+  const { supabase, userId } = await session();
+  if (!userId) return { reason: "not_connected", error: "Your session expired. Sign in again." };
+  if (!rateLimit(`ai-tag:${userId}`, 30, 60_000)) return { reason: "quota", error: "Too many AI requests at once. Tag this one by hand." };
+
+  const { data: rows } = await supabase.from("tags").select("path").order("path").limit(400);
+  const existing = (rows ?? []).map((r) => r.path);
+  const clip = (s: string | undefined, n: number) => (s ?? "").slice(0, n);
+  const prompt = tagPrompt({ url: clip(page.url, 500), title: clip(page.title, 300), description: clip(page.description, 600), siteName: clip(page.siteName, 120) }, existing);
+
+  const res = await runAi(supabase, TAG_SYSTEM, prompt);
+  if (!res.ok) return { reason: res.reason, error: res.message };
+  const tags = pickTags(res.text, existing);
+  return tags ? { tags } : { reason: "unavailable", error: "Your AI's answer couldn't be used. Tag this one by hand." };
 }

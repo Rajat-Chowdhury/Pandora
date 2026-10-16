@@ -41,7 +41,7 @@ log suggested vs final (§7): learns your corrections, measures accuracy
 
 ## 4. Guardrails against duplicates (the core of this plan)
 
-Every tag, **from the LLM or typed by you**, goes through the same pipeline before it can exist. The first layers (G1–G3) are plain code and are worth shipping *before* the LLM, because they stop duplicates in manual tagging too.
+Every tag, **from the LLM or typed by you**, goes through the same pipeline before it can exist. **Built (D-75):** G1, G2 (starter synonym list) and G3 in `canonicalTag`, plus G4–G5 in `lib/ai-tags.ts`. The first layers (G1–G3) are plain code and are worth shipping *before* the LLM, because they stop duplicates in manual tagging too.
 
 | # | Guardrail | What it catches | Result |
 |---|---|---|---|

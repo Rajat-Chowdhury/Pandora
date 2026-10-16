@@ -2,7 +2,7 @@
 
 import { XIcon } from "lucide-react";
 import { useId, useState } from "react";
-import { slugifyTagPath, tagColor } from "@/lib/tags";
+import { canonicalTag, slugifyTagPath, tagColor } from "@/lib/tags";
 
 type Props = {
   value: string[];
@@ -14,10 +14,13 @@ type Props = {
 /** Nested tag entry: type `components/buttons`, press Enter or comma. The first tag sets the node colour (D-11). */
 export function TagInput({ value, onChange, existing, rootColors }: Props) {
   const [draft, setDraft] = useState("");
+  const [folded, setFolded] = useState(""); // says out loud when a word was folded onto an existing branch
   const listId = useId();
   const add = (raw: string) => {
-    const tag = slugifyTagPath(raw);
+    const typed = slugifyTagPath(raw);
+    const tag = typed && canonicalTag(typed, [...existing, ...value]);
     if (tag && !value.includes(tag) && value.length < 10) onChange([...value, tag]);
+    setFolded(tag && tag !== typed ? `“${typed}” is filed under ${tag}, so similar tags stay one branch.` : "");
     setDraft("");
   };
 
@@ -62,6 +65,7 @@ export function TagInput({ value, onChange, existing, rootColors }: Props) {
           ))}
         </datalist>
       </div>
+      {folded && <p role="status" aria-live="polite" className="text-xs text-muted-foreground">{folded}</p>}
     </div>
   );
 }
