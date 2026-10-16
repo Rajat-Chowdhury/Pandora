@@ -7,6 +7,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_connections: {
+        Row: { checked_at: string | null; created_at: string; key_ciphertext: string; key_hint: string | null; last_error: string | null; model: string | null; provider: string; status: string; user_id: string }
+        Insert: { checked_at?: string | null; created_at?: string; key_ciphertext: string; key_hint?: string | null; last_error?: string | null; model?: string | null; provider: string; status?: string; user_id?: string }
+        Update: { checked_at?: string | null; created_at?: string; key_ciphertext?: string; key_hint?: string | null; last_error?: string | null; model?: string | null; provider?: string; status?: string; user_id?: string }
+        Relationships: []
+      }
       item_links: {
         Row: { created_at: string; source_id: string; target_id: string }
         Insert: { created_at?: string; source_id: string; target_id: string }

@@ -55,27 +55,21 @@ Every tag, **from the LLM or typed by you**, goes through the same pipeline befo
 
 Validation on every LLM answer: valid JSON, tags must match the slug format, unknown fields ignored. Anything malformed means the call is treated as failed and you fall back to manual tags.
 
-## 5. Provider strategy: free, and swappable
+## 5. Providers: users bring their own AI (D-64, D-69)
 
-Every candidate below offers an **OpenAI-compatible chat API**, so the code makes one `fetch` to a configurable endpoint:
+| Path | How the user connects | Who pays | Implementation |
+|---|---|---|---|
+| **Connect AI (main)** | One button → OpenRouter sign-in → approve. OpenRouter's OAuth PKCE flow returns a key the user owns and can cap | The user (OpenRouter free models, or their credits) | One API reaching Claude, GPT, Gemini and free models |
+| **Paste your own key** | Settings → Gemini, OpenAI or Anthropic key | The user (Gemini's key has a free tier) | One small adapter per provider, each on its official SDK (Anthropic SDK for Claude) |
+| **Nothing connected** | — | Nobody | Manual tagging and the existing Fuse search, exactly as today (D-69). Pandora holds no AI key |
 
-```
-LLM_BASE_URL   e.g. https://generativelanguage.googleapis.com/v1beta/openai
-LLM_API_KEY    server-only (never NEXT_PUBLIC_)
-LLM_MODEL      e.g. a "flash"/"instant"-class model
-```
+**Not possible:** using people's ChatGPT/Claude/Gemini *chat subscriptions*. Anthropic restricts Pro/Max sign-in tokens to its own apps; OpenAI's in-app allowance scope is new and gated; Gemini is reportedly similar. Revisit if that changes.
 
-Switching provider means changing these three values, with no code changes. ⚠️ default: decide later.
+**Key handling:** sealed per user with AES-256-GCM under `AI_KEY_SECRET` (D-70), decrypted only on the server, never sent to the browser, deletable from Settings ("Disconnect"). Same SSRF and rate-limit rules as today.
 
-| Candidate | Why | Watch out for |
-|---|---|---|
-| Google Gemini (AI Studio free tier) | Strong at classification; can also look at the thumbnail | Free-tier content may be used by Google to improve products |
-| Groq (free tier) | Very fast open models (Llama class) | Daily request/token limits; text only |
-| OpenRouter `:free` models | Many models behind one key | Small daily caps; availability varies |
-| Cloudflare Workers AI | Free daily allowance; embeddings for G6 too | Smaller models |
-| Mistral (free plan) | Good small models | Free-plan data terms |
+**When the connected AI fails** (bad or expired key, quota, outage, timeout): the action falls back to manual and the user sees why, with a link to Settings. The connection shows a status there (working / last error), so problems are visible before the next save.
 
-Free limits change often. **Check current limits and data-use terms when we build this.** Usage is small anyway: 1 call per link, roughly 1–2k tokens in and about 100 out. 20 links a day is far inside every free tier listed.
+**What a connected AI does in v1 (D-66):** auto-tag new links (this document), **smart search** (turn "that blue glassy button from last week" into tag, word, site and date filters over the user's own library, no embeddings yet), and **re-tag library** (suggestions for untagged or older links, reviewed before applying).
 
 ## 6. Prompt shape (sketch)
 
@@ -124,5 +118,5 @@ Your hand-tagged links from Checkpoint 2 onwards become the **test set**. Before
 |---|---|---|
 | Q-12 | Pre-fill (you confirm) vs fully automatic vs suggest-only in the Add dialog | Pre-fill ⚠️ |
 | Q-13 | How many new tags may the LLM create per link | Existing tags + up to 2 new ⚠️ |
-| Q-14 | Which free provider | Decide at build time; stay swappable ⚠️ |
+| Q-14 | ~~Which free provider~~ **Resolved (D-64/D-69):** the user's own AI via OpenRouter or a pasted key; manual when nothing is connected | — |
 | Q-15 | Ship G1–G3 (plurals, aliases, typo matching) with Phase 4, before the LLM | Yes ⚠️ |

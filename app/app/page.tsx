@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { AiConnectNotice } from "@/components/ai-connect-notice";
 import { Workspace } from "@/components/workspace";
 import type { GraphItem } from "@/lib/graph";
 import { createClient } from "@/lib/supabase/server";
@@ -16,7 +17,7 @@ async function SignedInWorkspace({ searchParams }: Pick<PageProps<"/app">, "sear
   const { data } = await supabase.auth.getClaims();
   if (!data) redirect("/login?next=/app");
 
-  const [{ add }, { data: tags }, { data: rows }] = await Promise.all([
+  const [{ add, ai }, { data: tags }, { data: rows }] = await Promise.all([
     searchParams,
     supabase.from("tags").select("path,color").order("path"),
     // shortcut: loads the whole library for the graph; paginate or cluster past a few thousand links
@@ -40,5 +41,5 @@ async function SignedInWorkspace({ searchParams }: Pick<PageProps<"/app">, "sear
     sharedUrl: typeof add === "string" ? add : undefined,
   };
   const avatar = data.claims.user_metadata?.avatar_url ?? data.claims.user_metadata?.picture;
-  return <Workspace email={String(data.claims.email ?? "Your account")} avatarUrl={typeof avatar === "string" && avatar.startsWith("https://") ? avatar : undefined} signOutAction={signOut} library={library} />;
+  return <><AiConnectNotice result={typeof ai === "string" ? ai : undefined} /><Workspace email={String(data.claims.email ?? "Your account")} avatarUrl={typeof avatar === "string" && avatar.startsWith("https://") ? avatar : undefined} signOutAction={signOut} library={library} /></>;
 }

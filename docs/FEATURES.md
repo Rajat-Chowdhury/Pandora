@@ -28,7 +28,11 @@ Priorities: **P0** = v1 must ship · **P1** = v1 if time, else v1.1 · **P2** = 
 | Manual item ↔ item links | P0 | |
 | Notes on items | P0 | Plain text, v1 |
 | Rename / merge tags | P1 | |
-| LLM auto-tagging (free, OpenAI-compatible provider) | P1 | Phase 7, `docs/LLM_TAGGING.md`, D-48 |
+| Connect your own AI (OpenRouter button or pasted Gemini/OpenAI/Anthropic key) | P1 | Phase 7a, D-64 |
+| Manual mode + clear "AI unavailable" status when nothing is connected or the AI fails | P1 | Phase 7a, D-69; no Pandora-paid AI |
+| LLM auto-tagging with duplicate guardrails | P1 | Phase 7b, `docs/LLM_TAGGING.md`, D-48/D-66 |
+| Re-tag library (reviewed suggestions) | P1 | Phase 7c, D-66 |
+| Monthly dead-link check + review list | P1 | Phase 7d, D-67, no AI |
 | Collections / boards | P2 | Tags may be enough — revisit |
 
 ## Find
@@ -48,6 +52,7 @@ Priorities: **P0** = v1 must ship · **P1** = v1 if time, else v1.1 · **P2** = 
 | Keyboard shortcuts (`/` search, `G` graph, `L` grid, `F` focus, `0` reset, `Esc`) | P0 | `?` shows cheatsheet |
 | Local graph (show only N hops around a node) | P1 | Obsidian's "local graph" |
 | Saved filter presets | P2 | |
+| Smart search (plain-language → tags, words, site, dates) | P1 | Phase 7c, D-66; Fuse fallback without AI |
 
 ## Look & feel
 | Feature | Priority | Notes |

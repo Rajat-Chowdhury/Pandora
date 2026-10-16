@@ -1,0 +1,146 @@
+import "server-only";
+import Anthropic from "@anthropic-ai/sdk";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "./database.types";
+import { open } from "./secret-box";
+
+// Users bring their own AI (D-64); Pandora holds no key and pays for nothing (D-69).
+// Any failure means "do it by hand" plus a message saying why.
+
+export const PROVIDERS = ["openrouter", "gemini", "openai", "anthropic"] as const;
+export type Provider = (typeof PROVIDERS)[number];
+export type AiReason = "not_connected" | "auth" | "quota" | "model" | "unavailable";
+export type AiResult = { ok: true; text: string } | { ok: false; reason: AiReason; message: string };
+
+export const AI_MESSAGES: Record<AiReason, string> = {
+  not_connected: "No AI connected. Tag this one by hand, or connect an AI in Settings.",
+  auth: "Your AI key was rejected. Reconnect it in Settings.",
+  quota: "Your AI account is out of credits or rate-limited. Tag this one by hand for now.",
+  model: "The selected AI model isn't available. Pick another in Settings.",
+  unavailable: "Your AI isn't responding right now. Tag this one by hand.",
+};
+
+export class AiError extends Error {
+  constructor(readonly reason: AiReason) {
+    super(AI_MESSAGES[reason]);
+  }
+}
+
+/** HTTP status from any provider → what the user should do about it. */
+export function classify(status: number | undefined): AiReason {
+  if (status === 401 || status === 403) return "auth";
+  if (status === 402 || status === 429) return "quota";
+  if (status === 400 || status === 404) return "model";
+  return "unavailable";
+}
+
+const TIMEOUT = 20_000;
+
+async function call(url: string, init: RequestInit) {
+  let res: Response;
+  try {
+    res = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT) });
+  } catch {
+    throw new AiError("unavailable"); // network error or timeout
+  }
+  if (!res.ok) throw new AiError(classify(res.status));
+  return res.json();
+}
+
+const bearer = (key: string) => ({ authorization: `Bearer ${key}`, "content-type": "application/json" });
+const anthropic = (key: string) => new Anthropic({ apiKey: key, timeout: TIMEOUT, maxRetries: 1 });
+const anthropicFail = (err: unknown): never => {
+  throw new AiError(err instanceof Anthropic.APIError ? classify(err.status) : "unavailable");
+};
+
+/**
+ * Models this key can use, best default first. Listing is free on every provider, so it doubles as key validation.
+ * Defaults favour free/cheap models: the user pays for every call (D-69).
+ */
+export async function listModels(provider: Provider, key: string): Promise<string[]> {
+  if (provider === "openrouter") {
+    await call("https://openrouter.ai/api/v1/key", { headers: bearer(key) }); // validates the key
+    const { data } = (await call("https://openrouter.ai/api/v1/models", {})) as { data: { id: string; pricing?: { prompt?: string } }[] };
+    const free = (m: { id: string; pricing?: { prompt?: string } }) => m.id.endsWith(":free") || m.pricing?.prompt === "0";
+    return [...data.filter(free), ...data.filter((m) => !free(m))].map((m) => m.id);
+  }
+  if (provider === "openai") {
+    const { data } = (await call("https://api.openai.com/v1/models", { headers: bearer(key) })) as { data: { id: string }[] };
+    const chat = data.map((m) => m.id).filter((id) => /^(gpt-|o\d)/.test(id) && !/(audio|realtime|tts|transcribe|image|embed|search|instruct)/.test(id));
+    return chat.sort((a, b) => Number(b.includes("mini")) - Number(a.includes("mini")));
+  }
+  if (provider === "gemini") {
+    // Gemini answers a bad key with 400 (API_KEY_INVALID); listing involves no model, so 400 here means the key.
+    const badKey = (e: unknown) => {
+      throw e instanceof AiError && e.reason === "model" ? new AiError("auth") : e;
+    };
+    const { models } = (await call("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000", { headers: { "x-goog-api-key": key } }).catch(badKey)) as {
+      models: { name: string; supportedGenerationMethods?: string[] }[];
+    };
+    const ids = models.filter((m) => m.supportedGenerationMethods?.includes("generateContent")).map((m) => m.name.replace(/^models\//, ""));
+    return ids.sort((a, b) => Number(b.includes("flash")) - Number(a.includes("flash")));
+  }
+  const ids: string[] = [];
+  try {
+    for await (const m of anthropic(key).models.list()) ids.push(m.id);
+  } catch (err) {
+    anthropicFail(err);
+  }
+  return ids.sort((a, b) => Number(b === "claude-opus-5-5") - Number(a === "claude-opus-5-5"));
+}
+
+// Claude models that take the server-side refusal fallback (`fallbacks: "default"`).
+const FALLBACK_MODELS = new Set(["claude-opus-5-5", "claude-opus-5", "claude-fable-5-1", "claude-sonnet-5-5"]);
+
+/** One plain-text completion with the user's own key. Throws AiError. */
+export async function complete(provider: Provider, key: string, model: string, system: string, prompt: string): Promise<string> {
+  if (provider === "openrouter" || provider === "openai") {
+    const url = provider === "openrouter" ? "https://openrouter.ai/api/v1/chat/completions" : "https://api.openai.com/v1/chat/completions";
+    const headers = provider === "openrouter" ? { ...bearer(key), "X-OpenRouter-Title": "Pandora" } : bearer(key);
+    const body = { model, messages: [{ role: "system", content: system }, { role: "user", content: prompt }] };
+    const res = (await call(url, { method: "POST", headers, body: JSON.stringify(body) })) as { choices?: { message?: { content?: string } }[] };
+    return res.choices?.[0]?.message?.content ?? "";
+  }
+  if (provider === "gemini") {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    const body = { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: prompt }] }] };
+    const res = (await call(url, { method: "POST", headers: { "x-goog-api-key": key, "content-type": "application/json" }, body: JSON.stringify(body) })) as {
+      candidates?: { content?: { parts?: { text?: string }[] } }[];
+    };
+    return res.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+  }
+  try {
+    const res = await anthropic(key).beta.messages.create({
+      model,
+      max_tokens: 1024,
+      system,
+      messages: [{ role: "user", content: prompt }],
+      ...(FALLBACK_MODELS.has(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
+    });
+    if (res.stop_reason === "refusal") throw new AiError("unavailable");
+    return res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+  } catch (err) {
+    if (err instanceof AiError) throw err;
+    return anthropicFail(err);
+  }
+}
+
+/**
+ * Runs a prompt on the signed-in user's connected AI and records the outcome on the connection,
+ * so Settings shows "working" or the last error. Never throws: failure = manual fallback (D-69).
+ */
+export async function runAi(supabase: SupabaseClient<Database>, system: string, prompt: string): Promise<AiResult> {
+  const { data: conn } = await supabase.from("ai_connections").select("user_id,provider,model,key_ciphertext").maybeSingle();
+  if (!conn?.model) return { ok: false, reason: "not_connected", message: AI_MESSAGES.not_connected };
+
+  const checked_at = new Date().toISOString();
+  try {
+    const text = await complete(conn.provider as Provider, open(conn.key_ciphertext), conn.model, system, prompt);
+    await supabase.from("ai_connections").update({ status: "ok", last_error: null, checked_at }).eq("user_id", conn.user_id);
+    return { ok: true, text };
+  } catch (err) {
+    const reason = err instanceof AiError ? err.reason : "unavailable";
+    await supabase.from("ai_connections").update({ status: "error", last_error: AI_MESSAGES[reason], checked_at }).eq("user_id", conn.user_id);
+    return { ok: false, reason, message: AI_MESSAGES[reason] };
+  }
+}

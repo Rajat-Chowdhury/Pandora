@@ -111,16 +111,31 @@ Tag guardrails (Q-15, `docs/LLM_TAGGING.md` §4): ship with rename/merge.
 
 **Checkpoint 6:** v1 shipped.
 
-## Phase 7: LLM auto-tagging *(≈ 2 days; plan: `docs/LLM_TAGGING.md`, D-48)*
-- [ ] Pick a free provider (Q-14); `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` server env
-- [ ] Page scrub (headings + main text) on top of the existing preview fetch
-- [ ] Prompt with tag tree, aliases and your recent tagged links as examples; JSON output; temperature 0
-- [ ] Guardrails G4–G5 on every answer (prefer existing, justify new, no new roots, caps), **with tests**
-- [ ] AI-marked pre-fill in the Add dialog (Q-12); auto-apply on share and import
-- [ ] `tag_suggestions` log; daily cap; "Tag links with AI" switch in Settings
-- [ ] Measure against your hand-tagged links (≥ 80 % kept, ≤ 2 % near-duplicates) before defaulting on
+## Phase 7: AI (bring your own) + link health *(plan: `docs/LLM_TAGGING.md`, D-64–D-69)*
 
-**Checkpoint 7:** tag 20 new links with AI on; review kept vs changed.
+Slice 7a: connect an AI
+- [x] `ai_connections` table (provider, AES-GCM-sealed key, key hint, model, status, last error; D-70) + RLS; Settings → "Connect with OpenRouter" / "Disconnect"
+- [x] OpenRouter OAuth PKCE: `/ai/connect` → `/ai/callback` (state checked) → exchange code → store key
+- [x] Paste-a-key for Gemini, OpenAI, Anthropic (validated by listing models, which is free, before saving)
+- [x] `lib/ai.ts`: `listModels` / `complete` / `runAi`; Anthropic SDK for Claude, REST for the rest (D-70); no Pandora key (D-69): returns "not connected" or a typed failure, **with tests** for routing and failure handling
+- [x] AI status: connection health in Settings (working / last error, Test, model picker); failed AI actions fall back to manual with a clear message
+
+Slice 7b: auto-tag
+- [ ] Page scrub (headings + main text) on top of the existing preview fetch
+- [ ] Prompt with tag tree, aliases and recent tagged links as examples; JSON output
+- [ ] Guardrails G4–G5 on every answer (prefer existing, justify new, no new roots, caps), **with tests**
+- [ ] AI-marked pre-fill in the Add dialog; auto-apply on share and import; `tag_suggestions` log
+
+Slice 7c: smart search + re-tag
+- [ ] Smart search: plain-language query → `{tags, words, site, dates}` filter → existing graph search/dimming; falls back to Fuse when no AI
+- [ ] Re-tag library: batch suggestions for untagged/older links, review screen, apply selected
+
+Slice 7d: monthly dead-link check (no AI, D-67)
+- [ ] `items.health` (`ok` / `dead` / `unknown`) + `checked_at`; scheduled job (Vercel Cron → route with a secret) checks links monthly through `safe-fetch`, re-checks failures after a day
+- [ ] Dead only on 404/410 or DNS failure; 401/403/429/timeouts = unknown; **with tests** for the classifier
+- [ ] "Dead links" review list with one-click removal (Q-16)
+
+**Checkpoint 7:** connect your AI; tag 20 new links (≥ 80 % kept, ≤ 2 % near-duplicates); find 5 things with smart search; review one month's dead-link list.
 
 ---
 

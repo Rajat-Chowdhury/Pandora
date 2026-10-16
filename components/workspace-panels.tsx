@@ -2,6 +2,7 @@
 
 import { Check, Moon, UserRound } from "lucide-react";
 import type { RefObject } from "react";
+import { AiSettings } from "@/components/ai-settings";
 import { DockPanel } from "@/components/dock-panel";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -58,6 +59,7 @@ export function WorkspacePanels({ panel, onClose, email, onReturnFocus, anchorRe
         {panel === "settings" && <div className="space-y-4 pt-2">
           <div className="flex items-center justify-between rounded-lg border p-4"><span className="flex items-center gap-3 text-sm"><Moon aria-hidden="true" className="size-4 text-muted-foreground" />Appearance</span><span className="text-sm text-muted-foreground">Dark</span></div>
           <label className="flex min-h-12 items-center justify-between gap-4 rounded-lg border p-4 text-sm"><span>Background motion</span><Switch checked={backgroundMotion} onCheckedChange={onBackgroundMotionChange} aria-label="Background motion" /></label>
+          <AiSettings />
           <p className="text-xs leading-5 text-muted-foreground">Motion follows your device’s reduced-motion preference. More settings will appear as the workspace grows.</p>
         </div>}
       </DialogContent>

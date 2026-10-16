@@ -16,7 +16,7 @@ Rule: **public, maintained libraries over custom code; nothing added "for later"
 | Mesh gradient + grain | **@paper-design/shaders-react 0.0.81** (`StaticMeshGradient`) | D-50: library mesh in workspace, full colour when empty, faint 10% with items; lazy-loaded, static, pixel-capped, CSS fallback. Future landing treatment remains separate | Hand-written shader; CSS-only workspace approximation superseded |
 | ASCII renderer | **Custom ~60-line canvas util** | Tiny: sample image → luminance → char ramp. No good maintained lib | aalib.js (abandoned) |
 | Motion | **GSAP 3.15.0** + CSS for simple states | D-46; user chose GSAPify as reference. Dock entrances use GSAP core + matchMedia cleanup; see `MOTION.md` | Previously planned `motion`; do not add it for these interactions |
-| LLM tagging (Phase 7) | Any **OpenAI-compatible** chat endpoint via plain `fetch`, chosen by env (D-48) | Free providers come and go; swapping is config, not code | Provider SDKs |
+| LLM tagging (Phase 7) | **The user's own AI** (D-64): OpenRouter via OAuth PKCE, or a pasted Gemini/OpenAI/Anthropic key. `@anthropic-ai/sdk` for Claude; plain `fetch` for the others. Keys sealed with AES-256-GCM under `AI_KEY_SECRET` (D-70) | Pandora pays for no AI (D-69); one SDK only where it earns its place | Pandora-held key, Supabase Vault, OpenAI/Gemini SDKs |
 | Image processing | **sharp** (already shipped with Next) | og:image → 640px WebP thumbnails | |
 | URL state | **nuqs** | Type-safe search-param state for filters | hand-rolled `useSearchParams` |
 | Toasts | **sonner** (shadcn) | Undo-delete, import progress | |
