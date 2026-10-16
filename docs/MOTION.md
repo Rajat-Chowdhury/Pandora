@@ -1,4 +1,4 @@
-# DesignKit — Motion
+# Pandora — Motion
 
 Decision: D-46. User reference: [GSAPify animation collection](https://gsapify.com/gsap-animations/). This is a reference catalogue; the app uses the installed `gsap` package, not remote scripts or a GSAPify service.
 

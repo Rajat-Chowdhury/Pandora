@@ -4,7 +4,7 @@ test("workspace dock and profile panels work with a keyboard", async ({ page }) 
   await page.goto("/tokens#workspace");
   const workspace = page.getByRole("region", { name: "Workspace preview" });
   await expect(workspace.getByRole("toolbar", { name: "Canvas tools" })).toBeVisible();
-  await expect(workspace.getByRole("img", { name: "DesignKit", exact: true })).toHaveCount(0);
+  await expect(workspace.getByRole("img", { name: "Pandora", exact: true })).toHaveCount(0);
   await expect(workspace.locator("header").getByText("Your inspirations", { exact: true })).toHaveCount(0);
   await expect(workspace.getByRole("button", { name: "Reset view", exact: true })).toBeVisible();
   await expect(workspace.getByRole("button", { name: /^Zoom (in|out)$/ })).toHaveCount(0);

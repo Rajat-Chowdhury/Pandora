@@ -51,7 +51,7 @@ export async function safeFetch(input: string, { maxBytes = 2_000_000, timeoutMs
       dispatcher: agent,
       redirect: "manual",
       signal,
-      headers: { accept, "user-agent": "Mozilla/5.0 (compatible; DesignKit/1.0; +link preview)" },
+      headers: { accept, "user-agent": "Mozilla/5.0 (compatible; Pandora/1.0; +link preview)" },
     });
 
     const location = res.headers.get("location");

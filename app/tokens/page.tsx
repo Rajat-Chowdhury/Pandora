@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Workspace } from "@/components/workspace";
 
-export const metadata = { title: "Tokens · DesignKit" };
+export const metadata = { title: "Tokens · Pandora" };
 
 // Design-review page for Checkpoint 0 and later UI reviews. Mirrors docs/DESIGN_SYSTEM.md.
 const surfaces = [

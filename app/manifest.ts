@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 
-// Installable PWA + Web Share Target (FR-4, D-05/D-06): on Android, "Share → DesignKit" opens /share.
+// Installable PWA + Web Share Target (FR-4, D-05/D-06): on Android, "Share → Pandora" opens /share.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "DesignKit",
-    short_name: "DesignKit",
+    name: "Pandora",
+    short_name: "Pandora",
     description: "A graph of your design inspirations.",
     start_url: "/app",
     display: "standalone",

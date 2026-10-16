@@ -1,4 +1,4 @@
-# DesignKit — Implementation Plan
+# Pandora — Implementation Plan
 
 Each phase ends with a **checkpoint**: a demo, then you approve before the next phase starts. That approval is how we avoid drifting.
 Each phase is one PR (or a few small ones) against `main`.
@@ -55,7 +55,7 @@ Handoff: `components/workspace.tsx` owns layout/panel state; `profile-menu.tsx` 
 - [x] `lib/autotag.ts` heuristics + domain dictionary (47 design sources), **with tests**
 - [x] Bulk import: pasted URL list, sequential with progress bar, failures listed, optional tags for all
 - [x] PWA manifest + icons + `share_target` → `/share` (route, D-42) → `/app?add=…` opens the dialog pre-filled; link survives sign-in. **e2e**
-- [ ] Verify install + "Share → DesignKit" on your Android phone (Q-11)
+- [ ] Verify install + "Share → Pandora" on your Android phone (Q-11)
 - [ ] Bookmarks HTML / CSV import (P1, Phase 6)
 
 **Checkpoint 2:** save 20 real links from your phone and laptop. Review the tag suggestions together, then tune the dictionary.

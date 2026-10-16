@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { LoginForm } from "./login-form";
 
-export const metadata = { title: "Sign in · DesignKit" };
+export const metadata = { title: "Sign in · Pandora" };
 
 // Static shell prerenders; only the part that reads ?next / ?error streams in.
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
@@ -11,10 +11,10 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <div className="w-full max-w-sm space-y-8">
         <header className="space-y-2">
           <Link href="/" className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.04em] text-muted-foreground">
-            <span aria-hidden="true" className="brand-icon block size-5" />DesignKit
+            <span aria-hidden="true" className="brand-icon block size-5" />Pandora
           </Link>
           <h1 className="text-4xl">Sign in</h1>
-          <p className="text-sm text-muted-foreground">DesignKit is invite-only for now.</p>
+          <p className="text-sm text-muted-foreground">Pandora is invite-only for now.</p>
         </header>
         <Suspense fallback={<LoginForm />}>
           <LoginContent searchParams={searchParams} />

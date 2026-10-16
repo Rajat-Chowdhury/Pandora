@@ -1,4 +1,4 @@
--- DesignKit initial schema. See docs/TECH_STACK.md → Data model.
+-- Pandora initial schema. See docs/TECH_STACK.md → Data model.
 -- Every table is per-user and locked down with RLS.
 
 create table public.items (

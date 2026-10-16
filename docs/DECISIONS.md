@@ -1,4 +1,4 @@
-# DesignKit — Decision Log
+# Pandora — Decision Log
 
 Format: one entry per decision. **Never edit a past decision.** Supersede it with a new entry that links back.
 Status: `Accepted` · `Pending` (needs user input) · `Superseded by D-xx`
@@ -53,7 +53,7 @@ Status: `Accepted` · `Pending` (needs user input) · `Superseded by D-xx`
 | D-46 | 2026-10-15 | **Use GSAP for coordinated UI motion**, with https://gsapify.com/gsap-animations/ as the animation reference catalogue. Dock panels start with a 180ms upward entrance/fade; future sequences follow `docs/MOTION.md` | Explicit user request. GSAP core installed at 3.15.0; `matchMedia` and teardown stop/revert motion for reduced-motion users and unmounts. Supersedes the planned Motion library for these interactions; do not run two engines on the same element | Accepted |
 | D-47 | 2026-10-15 | **Tagging is manual for now.** The built-in suggestions (known-sites list + keyword matching, `lib/autotag.ts`) are removed | User: "lets do it manual for now". Manual tags also become the LLM's test set and examples later | Accepted |
 | D-48 | 2026-10-15 | **LLM auto-tagging later, with duplicate guardrails** per `docs/LLM_TAGGING.md`: every tag (AI or typed) passes normalise → aliases → typo match. The LLM must prefer existing tags, justify new ones, can't create roots, ≤ 2 new per link. Provider via an OpenAI-compatible endpoint (3 env vars) | User asked for guardrails that bundle similar words to avoid duplicates, and a free LLM later | Accepted |
-| D-49 | 2026-10-15 | Use the **user-supplied four-lobed SVG as the temporary brand icon**. The graph header shows only the icon, with an accessible name; no DesignKit/Your inspirations text | User’s brand request and browser annotation. Original SVG is `public/brand.svg`; CSS masking tints its unchanged silhouette cream on dark surfaces. Landing/sign-in use the same icon alongside their labels. Lucide remains the UI icon family | Accepted |
+| D-49 | 2026-10-15 | Use the **user-supplied four-lobed SVG as the temporary brand icon**. The graph header shows only the icon, with an accessible name; no Pandora/Your inspirations text | User’s brand request and browser annotation. Original SVG is `public/brand.svg`; CSS masking tints its unchanged silhouette cream on dark surfaces. Landing/sign-in use the same icon alongside their labels. Lucide remains the UI icon family | Accepted |
 | D-50 | 2026-10-15 | Replace the CSS-only workspace wash with **Paper Shaders StaticMeshGradient**, lazy-loaded and stationary. Empty state uses full colour; a populated workspace uses **10% opacity**, a faint background glow | User’s gradient annotations. Supersedes D-43’s CSS-only choice and 25% intensity. Palette lives in `lib/workspace-palette.ts` because Paper accepts hex/RGB/HSL; CSS fallback remains for missing WebGL. Cap rendering at 1.5M pixels and keep a dark upper field for readability | Accepted |
 | D-51 | 2026-10-15 | Remove Add’s inset double edge; on hover, workspace/tool buttons show a **coral/pink gradient tracing around their border** | User’s browser annotation. A masked conic-gradient ring traces over 1.6s on hover-capable devices. Disabled controls do not animate. Reduced motion gets a static accent, and the cream keyboard focus outline remains | Accepted |
 | D-52 | 2026-10-15 | **Hover border grows around the edge once**, covering the full perimeter in 800ms and holding while hovered/focused; pointer leave resets it. Profile control is a **44px circle with only the user icon** | User clarified the snake-like trail and explicitly rejected continuous looping. Supersedes D-51’s looping trace; reduced motion immediately shows the complete accent. Profile circle is an explicit exception to D-44’s squircle controls | Accepted |
@@ -71,12 +71,13 @@ Status: `Accepted` · `Pending` (needs user input) · `Superseded by D-xx`
 | D-61 | 2026-10-16 | **Use official shadcn Radix Switch state styles for shared switches**, with the existing coral checked track and light foreground thumb for our dark-only tokens | User requests standard shadcn common controls. Replace incompatible state selectors with Radix `data-state` selectors and native disabled styling. Keep standard shadcn sizing; no new dependency or custom switch. Filters stay disabled until connected | Accepted |
 
 | D-62 | 2026-10-16 | **Soft translucent hover fills, white active controls, subtle neutral keyboard focus** | User supplied Search hover reference. Use white at 8% over frosted surfaces, no hover glow; selected tabs, open/pressed controls, checked switches and slider ranges use white. Add retains its pastel fill and hover-only one-pass trace. Replace orange focus border/glow with a 1px neutral outline at 3px offset. Supersedes D-57/D-59 hover/focus, D-60 selected fill and D-61 coral switch track | Accepted |
+| D-63 | 2026-10-16 | **Product renamed to Pandora** everywhere: app name, install manifest, package, docs, GitHub repo, local folder, Google sign-in branding, OAuth client and Google Cloud project display name. The Google Cloud **project ID stays `designkit-511717`** (Google never allows changing it); the Supabase project was already named Pandora | User asked for the rename across every system (resolves Q-05) | Accepted |
 
 ## Open questions
 
 | ID | Question | Default if you don't answer |
 |---|---|---|
-| Q-05 | Product **name**: keep "DesignKit"? | DesignKit |
+| Q-05 | ~~Product name~~ **Resolved (D-63):** renamed to **Pandora** | Pandora |
 | Q-06 | Install the **taste** and **web-design-guidelines** skills? Neither is on this machine yet | Install before Phase 2 |
 | Q-07 | **Gradient hue** for D-24: Duet's orange, or our own brand hue? | Pick in Phase 5 with 3 options side by side |
 | Q-08 | Do you have an **AV Estiana licence** (web embedding)? | Fraunces until licensed |
@@ -84,6 +85,6 @@ Status: `Accepted` · `Pending` (needs user input) · `Superseded by D-xx`
 | Q-13 | How many new tags may the LLM create per link? | Existing tags + up to 2 new |
 | Q-14 | Which free LLM provider? | Decide at build time; stay swappable |
 | Q-15 | Ship the code guardrails (plurals, aliases, typo match, merge) with Phase 4, before the LLM? | Yes |
-| Q-11 | Does Android Chrome offer **Install** and list DesignKit in the share sheet without a service worker? Needs a real device on a deployed (HTTPS) URL | Test at Checkpoint 2; add a minimal service worker only if install is missing |
+| Q-11 | Does Android Chrome offer **Install** and list Pandora in the share sheet without a service worker? Needs a real device on a deployed (HTTPS) URL | Test at Checkpoint 2; add a minimal service worker only if install is missing |
 | Q-10 | **Email sender:** Supabase's built-in email is for testing only (a few emails an hour, templates locked). Set up custom SMTP (e.g. Resend, free tier) so the magic-link template can be changed? | Defer; use Google sign-in across devices |
 | Q-09 | ~~Semantic zoom threshold~~ **Resolved:** dots become thumbnails at zoom ≥ 2.4 (`THUMB_ZOOM` in `graph-canvas.tsx`); retune at Checkpoint 3 if it feels late or early | 2.4 |

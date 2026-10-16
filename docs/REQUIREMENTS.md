@@ -1,4 +1,4 @@
-# DesignKit — Requirements (Draft v0.1)
+# Pandora — Requirements (Draft v0.1)
 
 > Status: **Draft** · Last updated 2026-10-15> Every change to scope goes through `docs/DECISIONS.md` first.
 

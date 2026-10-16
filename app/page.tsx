@@ -6,7 +6,7 @@ export default function Home() {
   return (
     <div className="flex flex-1 flex-col">
       <header className="flex h-14 items-center justify-between px-4 sm:px-8">
-        <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.04em]"><span aria-hidden="true" className="brand-icon block size-5" />DesignKit</span>
+        <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.04em]"><span aria-hidden="true" className="brand-icon block size-5" />Pandora</span>
         <Link href="/login" className="text-sm underline-offset-4 hover:underline">
           Sign in
         </Link>

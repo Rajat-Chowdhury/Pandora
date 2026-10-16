@@ -5,7 +5,7 @@ import type { GraphItem } from "@/lib/graph";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../login/actions";
 
-export const metadata = { title: "Graph · DesignKit" };
+export const metadata = { title: "Graph · Pandora" };
 
 export default function AppPage({ searchParams }: PageProps<"/app">) {
   return <main className="h-dvh"><Suspense fallback={<p role="status" className="p-6 text-sm text-muted-foreground">Loading workspace…</p>}><SignedInWorkspace searchParams={searchParams} /></Suspense></main>;

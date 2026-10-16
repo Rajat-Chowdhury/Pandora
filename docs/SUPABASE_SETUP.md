@@ -25,7 +25,7 @@ Or use the CLI: `npx supabase login`, then `npx supabase link --project-ref <ref
 ## 5. Magic link that works across devices ⏸ blocked: needs custom SMTP first (Q-10)
 **Authentication → Emails → Magic Link**: replace the link in the template with:
 ```html
-<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email">Sign in to DesignKit</a>
+<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email">Sign in to Pandora</a>
 ```
 This lets you request a link on your laptop and open it on your phone. The default template only works in the same browser that requested it.
 
@@ -38,7 +38,7 @@ Your invited email and your Google account email must match. Supabase links the 
 
 **Testing mode:** add each person you invite under Google Cloud → Google Auth Platform → **Audience → Test users** too, until the app is published.
 
-**Rotate the secret:** the current client secret was pasted into a chat. In Google Cloud → Clients → *DesignKit web (Supabase)* → **Add secret**, paste the new one into Supabase → Google → Client Secret, save, then disable and delete the old one.
+**Rotate the secret:** the current client secret was pasted into a chat. In Google Cloud → Clients → *Pandora web (Supabase)* → **Add secret**, paste the new one into Supabase → Google → Client Secret, save, then disable and delete the old one.
 
 ## Check it worked
 - `npm run dev -- -p 3100`, open `/login`, and request a magic link. It should arrive, and the link should land on `/app` showing your email.

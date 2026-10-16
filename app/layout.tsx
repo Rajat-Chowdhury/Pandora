@@ -21,7 +21,7 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "DesignKit",
+  title: "Pandora",
   description: "A graph of your design inspirations.",
 };
 

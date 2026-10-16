@@ -1,4 +1,4 @@
-# DesignKit — Feature List
+# Pandora — Feature List
 
 Priorities: **P0** = v1 must ship · **P1** = v1 if time, else v1.1 · **P2** = v2+
 

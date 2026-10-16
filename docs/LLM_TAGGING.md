@@ -5,7 +5,7 @@
 
 ## 1. Goal
 
-When you paste or share a link, DesignKit reads the page and tags it the way **you** would, without growing near-duplicate tags. Consistency beats cleverness: one `motion` tag with 40 links is worth far more in the graph than `motion`, `animation` and `animations` with 13 each.
+When you paste or share a link, Pandora reads the page and tags it the way **you** would, without growing near-duplicate tags. Consistency beats cleverness: one `motion` tag with 40 links is worth far more in the graph than `motion`, `animation` and `animations` with 13 each.
 
 ## 2. Behaviour
 
@@ -14,7 +14,7 @@ When you paste or share a link, DesignKit reads the page and tags it the way **y
 | Add dialog | Tags arrive **pre-filled and marked AI**; you edit, then Save ⚠️ |
 | Share sheet / bulk import | AI tags are applied on save (no dialog to review in) ⚠️ |
 | LLM down / out of free quota | Nothing breaks: the tag field stays empty and you tag by hand |
-| Settings | One switch: "Tag links with AI" (off = manual, and no page text leaves DesignKit) |
+| Settings | One switch: "Tag links with AI" (off = manual, and no page text leaves Pandora) |
 
 ## 3. Flow
 

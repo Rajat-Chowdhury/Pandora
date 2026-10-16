@@ -1,4 +1,4 @@
-# DesignKit — Design System
+# Pandora — Design System
 
 Base: **[Lovable DESIGN.md](https://github.com/VoltAgent/awesome-design-md/tree/main/design-md/lovable)**, **inverted to dark mode**.
 Mood: **[meetduet.in](https://meetduet.in/)** (soft mesh gradient + film grain, mono labels).
@@ -18,7 +18,7 @@ Texture: **ASCII cards** ([@praveenisomer](https://x.com/praveenisomer/status/20
 
 ## 2. What we change
 
-| Lovable | DesignKit | Why |
+| Lovable | Pandora | Why |
 |---|---|---|
 | Cream bg `#f7f4ed` | Charcoal bg `#121211` | Dark mode |
 | Charcoal text | Cream text `#f7f4ed` | Inversion keeps the warmth |
@@ -158,7 +158,7 @@ The shell is reviewable at `/tokens#workspace` with a synthetic account and disa
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│ ◇ DesignKit    [ / Search… ]          Graph | Grid   + Add  ◯│  ← 48px top bar, --fg-10 bottom border
+│ ◇ Pandora    [ / Search… ]          Graph | Grid   + Add  ◯│  ← 48px top bar, --fg-10 bottom border
 ├──────────────────────────────────────────────┬───────────────┤
 │                                              │ ▾ Filters     │
 │                                              │  search       │

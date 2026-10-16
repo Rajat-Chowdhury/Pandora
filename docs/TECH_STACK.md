@@ -1,4 +1,4 @@
-# DesignKit — Tech Stack
+# Pandora — Tech Stack
 
 Rule: **public, maintained libraries over custom code; nothing added "for later".** Pin exact versions at scaffold time.
 

@@ -1,4 +1,4 @@
-# AGENTS.md — DesignKit
+# AGENTS.md — Pandora
 
 Instructions for any AI agent (Claude Code, Cursor, Codex…) working in this repo.
 
