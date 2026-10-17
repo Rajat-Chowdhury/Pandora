@@ -10,7 +10,7 @@ import { open } from "./secret-box";
 export const PROVIDERS = ["openrouter", "gemini", "openai", "anthropic"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 export type AiReason = "not_connected" | "auth" | "quota" | "model" | "unavailable";
-export type AiResult = { ok: true; text: string } | { ok: false; reason: AiReason; message: string };
+export type AiResult = { ok: true; text: string; model: string } | { ok: false; reason: AiReason; message: string };
 
 export const AI_MESSAGES: Record<AiReason, string> = {
   not_connected: "No AI connected. Tag this one by hand, or connect an AI in Settings.",
@@ -138,7 +138,7 @@ export async function runAi(supabase: SupabaseClient<Database>, system: string, 
   try {
     const text = await complete(conn.provider as Provider, open(conn.key_ciphertext), conn.model, system, prompt, maxTokens);
     await supabase.from("ai_connections").update({ status: "ok", last_error: null, checked_at }).eq("user_id", conn.user_id);
-    return { ok: true, text };
+    return { ok: true, text, model: conn.model };
   } catch (err) {
     const reason = err instanceof AiError ? err.reason : "unavailable";
     await supabase.from("ai_connections").update({ status: "error", last_error: AI_MESSAGES[reason], checked_at }).eq("user_id", conn.user_id);

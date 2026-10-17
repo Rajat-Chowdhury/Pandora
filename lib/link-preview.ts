@@ -3,9 +3,10 @@ import ogs from "open-graph-scraper";
 import sharp from "sharp";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
+import { pageScrub } from "./page-text";
 import { safeFetch } from "./safe-fetch";
 
-export type Preview = { title: string; description: string; image: string | null; favicon: string | null; siteName: string; keywords: string[] };
+export type Preview = { title: string; description: string; image: string | null; favicon: string | null; siteName: string; keywords: string[]; /** Headings + opening text, for AI tagging. */ text: string };
 
 const clip = (s: string | undefined, n: number) => (s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const absolute = (href: string | undefined, base: URL) => {
@@ -18,14 +19,15 @@ const absolute = (href: string | undefined, base: URL) => {
 
 /** Title, description, image and favicon for a page. Never throws — falls back to the hostname. */
 export async function getPreview(url: URL): Promise<Preview> {
-  const fallback: Preview = { title: url.hostname, description: "", image: null, favicon: null, siteName: url.hostname, keywords: [] };
+  const fallback: Preview = { title: url.hostname, description: "", image: null, favicon: null, siteName: url.hostname, keywords: [], text: "" };
   try {
     const page = await safeFetch(url.href, { accept: "text/html,application/xhtml+xml,image/*;q=0.8" });
     if (page.contentType.startsWith("image/")) return { ...fallback, title: url.pathname.split("/").pop() || url.hostname, image: page.url.href };
     if (!page.contentType.includes("html")) return fallback;
 
+    const html = page.body.toString("utf8");
     const { result } = await ogs({
-      html: page.body.toString("utf8"),
+      html,
       customMetaTags: [{ multiple: false, property: "keywords", fieldName: "keywords" }],
     });
     const keywords = String(result.customMetaTags?.keywords ?? "")
@@ -41,6 +43,7 @@ export async function getPreview(url: URL): Promise<Preview> {
       favicon: absolute(result.favicon, page.url),
       siteName: clip(result.ogSiteName, 120) || url.hostname.replace(/^www\./, ""),
       keywords,
+      text: pageScrub(html),
     };
   } catch {
     return fallback;

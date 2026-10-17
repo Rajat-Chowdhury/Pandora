@@ -66,14 +66,14 @@ Handoff: `components/workspace.tsx` owns layout/panel state; `profile-menu.tsx` 
 - [x] `react-force-graph-2d` (`components/graph-canvas.tsx`) with custom node painting (tag = ring, item = dot), label fade by zoom, forces set before warm-up
 - [x] Semantic zoom: dot → thumbnail above zoom 2.4 (Q-09), image cache, lazy load (D-22)
 - [x] Hover: neighbour highlight + DOM hover card (thumbnail, title, tags, Open ↗); click pins it
-- [ ] Detail panel, Details / Link actions on the card (slice 2)
+- [x] Detail panel, Details / Delete on the card (D-109)
 - [ ] Perf check at 2,000 nodes with thumbnails on
 - [x] Search (workspace Search panel → Fuse; matches stay bright, others dim; screen-reader list follows it)
-- [ ] Filters panel: toggles, groups, display, forces, all URL-synced via nuqs (slice 2)
+- [x] Filters panel: toggles, views, groups, forces, URL-synced via nuqs (D-109)
 - [x] D-39 (Reset view fits all, or the search matches; empty results fit all) — remaining: usable-viewport bounds clear of the dock
 - [ ] D-39 rest: wheel zoom; connect the dock’s Reset view to fit all nodes without active search/filter, or centre and fit matching nodes when active. Use usable viewport bounds clear of the dock; handle empty results safely. No +/− buttons or zoom percentage.
-- [ ] Keyboard shortcuts + `?` cheatsheet
-- [ ] Manual linking from the detail panel ("Link to…" command menu)
+- [x] Keyboard shortcuts + `?` cheatsheet
+- [x] Manual linking from the detail panel ("Link to…" command menu)
 
 **Checkpoint 3:** with your ~20+ real items, try to find 5 specific things in the time limits from G2.
 
@@ -121,23 +121,23 @@ Slice 7a: connect an AI
 - [x] AI status: connection health in Settings (working / last error, Test, model picker); failed AI actions fall back to manual with a clear message
 
 Slice 7b: auto-tag and auto-add (D-102, D-103, D-104, D-100)
-- [ ] Page scrub (headings + main text) on top of the existing preview fetch (shortcut: preview title/description for now)
+- [x] Page scrub (headings + main text) on top of the existing preview fetch (D-105)
 - [x] Batch prompt: one AI call tags up to 10 links (`lib/ai-tags.ts`)
 - [x] Guardrails G1–G5 on every answer, at most 3 new tags per batch, **with tests**
 - [x] Paste → tagged and added straight to the canvas, with Undo; manual dialog when no AI is connected
 - [x] Whole website → one node per component, linked to a website node (`lib/site-links.ts`, **with tests**)
 - [x] Lists: auto-tagged in chunks, one Undo for the batch, "1/20" review pager on the cards
 - [x] Offline queue on the device; AI-down links saved untagged and tagged later (`items.needs_tag`, `tagPending`)
-- [ ] Examples from recent tagged links in the prompt; `tag_suggestions` log
+- [x] Examples from recent tagged links in the prompt; `tag_suggestions` log (D-105)
 
 Slice 7c: smart search + re-tag
-- [ ] Smart search: plain-language query → `{tags, words, site, dates}` filter → existing graph search/dimming; falls back to Fuse when no AI
-- [ ] Re-tag library: batch suggestions for untagged/older links, review screen, apply selected
+- [x] Smart search on Enter / "Ask your AI": plain-language query → `{tags, words, site, dates}` filter → graph dimming; Fuse otherwise (D-107)
+- [x] Re-tag library: tag all untagged links, one Undo, review pager (D-108)
 
 Slice 7d: monthly dead-link check (no AI, D-67)
-- [ ] `items.health` (`ok` / `dead` / `unknown`) + `checked_at`; scheduled job (Vercel Cron → route with a secret) checks links monthly through `safe-fetch`, re-checks failures after a day
-- [ ] Dead only on 404/410 or DNS failure; 401/403/429/timeouts = unknown; **with tests** for the classifier
-- [ ] "Dead links" review list with one-click removal (Q-16)
+- [x] `items.health` (`ok` / `suspect` / `dead` / `unknown`) + `checked_at`; checked monthly when you open the app through `safe-fetch`, failures re-checked after a day (D-106)
+- [x] Dead only on 404/410 or DNS failure; 401/403/429/timeouts = unknown; **with tests** for the classifier
+- [x] "Dead links" view in Filters with Remove all (Q-16)
 
 **Checkpoint 7:** connect your AI; tag 20 new links (≥ 80 % kept, ≤ 2 % near-duplicates); find 5 things with smart search; review one month's dead-link list.
 

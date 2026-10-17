@@ -353,9 +353,13 @@ export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, exist
                 Stop after this batch
               </Button>
             ) : mode === "link" ? (
-              preview && (
+              preview ? (
                 <Button onClick={save} disabled={loading || saving || !!preview.duplicate}>
                   {saving ? "Saving…" : "Save"}
+                </Button>
+              ) : (
+                <Button onClick={() => submit(url)} disabled={!url.trim() || loading}>
+                  Add
                 </Button>
               )
             ) : (

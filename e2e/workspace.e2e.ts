@@ -165,6 +165,8 @@ test("source toggle, frosted profile menu and motion setting work", async ({ pag
   await expect(workspace.locator('.workspace-aura > div')).toHaveCSS("transform", "none");
   await workspace.getByRole("button", { name: "Filters", exact: true }).click();
   const tags = page.getByRole("dialog", { name: "Filters", exact: true }).getByRole("switch", { name: "Tags", exact: true });
-  await expect(tags).toBeDisabled();
-  await expect(tags).toHaveCSS("opacity", "0.5");
+  await expect(tags).toBeEnabled(); // live since D-109, and kept in the URL
+  await expect(tags).toBeChecked();
+  await tags.click();
+  await expect(page).toHaveURL(/tags=false/);
 });

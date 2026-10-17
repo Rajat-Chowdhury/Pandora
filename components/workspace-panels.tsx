@@ -1,10 +1,11 @@
 "use client";
 
-import { Check, Moon, UserRound } from "lucide-react";
+import { Check, Moon, Sparkles, UserRound } from "lucide-react";
 import type { RefObject } from "react";
 import { AiSettings } from "@/components/ai-settings";
 import { Button } from "@/components/ui/button";
 import { DockPanel } from "@/components/dock-panel";
+import { GraphFilters, type GraphFiltersProps } from "@/components/graph-filters";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
@@ -18,8 +19,7 @@ const descriptions = {
   settings: "A quiet workspace, by design.",
 };
 
-// shortcut: filter controls are previews until graph data lands (Phase 3).
-export function WorkspacePanels({ panel, onClose, email, onReturnFocus, anchorRef, query, onQueryChange, results = null, suggestion = null, backgroundMotion, onBackgroundMotionChange }: {
+export function WorkspacePanels({ panel, onClose, email, onReturnFocus, anchorRef, query, onQueryChange, results = null, suggestion = null, backgroundMotion, onBackgroundMotionChange, onAskAi, asking, reading, ...filters }: {
   panel: WorkspacePanel;
   onClose: () => void;
   email: string;
@@ -32,14 +32,19 @@ export function WorkspacePanels({ panel, onClose, email, onReturnFocus, anchorRe
   suggestion?: string | null;
   backgroundMotion: boolean;
   onBackgroundMotionChange: (enabled: boolean) => void;
-}) {
+  /** Smart search (D-107): present only while an AI is connected and answering. */
+  onAskAi?: () => void;
+  asking?: boolean;
+  /** What the AI looked for, after it answered. */
+  reading?: string | null;
+} & GraphFiltersProps) {
   if (panel === "search" || panel === "filters") return (
     <DockPanel key={panel} open onOpenChange={(open) => { if (!open) onClose(); }} anchorRef={anchorRef}
       title={panel === "search" ? "Search inspirations" : titles.filters}
       description={panel === "search" ? "Find a link, a thought, a connection." : descriptions.filters}
       onCloseAutoFocus={(event) => { event.preventDefault(); onReturnFocus(); }}>
       {panel === "search" ? <div className="space-y-3">
-        <Input aria-label="Search inspirations" name="search" type="search" autoComplete="off" placeholder="Search inspirations…" value={query} onChange={(event) => onQueryChange(event.target.value)} className="h-11" />
+        <Input aria-label="Search inspirations" name="search" type="search" autoComplete="off" placeholder="Search inspirations…" value={query} onChange={(event) => onQueryChange(event.target.value)} onKeyDown={(event) => event.key === "Enter" && onAskAi?.()} className="h-11" />
         <p role="status" aria-live="polite" className="text-xs leading-5 text-muted-foreground">
           {results === null
             ? "Describe it in your own words: “a card with an ascii background”. Typos are fine."
@@ -47,18 +52,19 @@ export function WorkspacePanels({ panel, onClose, email, onReturnFocus, anchorRe
               ? `${results} ${results === 1 ? "link matches" : "links match"}. They stay lit on the graph; Reset view fits them.`
               : `No links match “${query.trim()}”.`}
         </p>
+        {reading && <p className="text-xs leading-5 text-muted-foreground">{reading}</p>}
+        {onAskAi && (
+          <Button variant="outline" size="sm" className="w-full gap-1.5" disabled={asking || !query.trim()} onClick={onAskAi}>
+            <Sparkles aria-hidden className="size-3.5" />
+            {asking ? "Your AI is reading it…" : "Ask your AI (Enter)"}
+          </Button>
+        )}
         {results === 0 && suggestion && (
           <Button variant="outline" size="sm" className="w-full justify-start" onClick={() => onQueryChange(suggestion)}>
             Did you mean “{suggestion}”?
           </Button>
         )}
-      </div> : <div className="space-y-4">
-        <p className="text-xs leading-5 text-muted-foreground">Available when the graph is connected.</p>
-        <fieldset disabled className="divide-y rounded-lg border px-4"><legend className="sr-only">Graph visibility</legend>
-          {["Tags", "Orphans", "Manual links", "Arrows"].map((name) => <label key={name} className="flex min-h-12 items-center justify-between gap-6 text-sm"><span>{name}</span><Switch disabled defaultChecked={name !== "Arrows"} aria-label={name} /></label>)}
-        </fieldset>
-        <p className="text-xs text-muted-foreground">Groups · Display · Forces — coming next</p>
-      </div>}
+      </div> : <GraphFilters {...filters} />}
     </DockPanel>
   );
   return (

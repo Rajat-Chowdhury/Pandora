@@ -1,6 +1,6 @@
 # LLM auto-tagging: plan
 
-> Status: **Planned, not built.** Tagging is manual until this ships (D-47). Design decision: D-48.
+> Status: **Built** (D-102–D-108). Without a connected AI, tagging is manual (D-69). Design decision: D-48.
 > Defaults marked ⚠️ were not confirmed by you yet. Change them before implementation if they're wrong.
 
 ## 1. Goal

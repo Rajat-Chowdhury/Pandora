@@ -56,12 +56,13 @@ export function pickTags(raw: string, existing: string[], maxNew = 2): string[] 
 /** Links per auto-add call: one AI call tags the whole chunk. */
 export const ADD_CHUNK = 10;
 
-type Page = { url: string; title: string; description?: string; siteName?: string };
+type Page = { url: string; title: string; description?: string; siteName?: string; text?: string };
 
 /** Up to ~10 pages tagged in one call, so a bulk add costs one AI call per chunk, not per link. */
-export function tagBatchPrompt(pages: Page[], existing: string[]) {
+export function tagBatchPrompt(pages: Page[], existing: string[], examples: { title: string; tags: string[] }[] = []) {
   return [
     `Existing tags (nested with "/"): ${existing.length ? existing.join(", ") : "(none yet)"}`,
+    ...(examples.length ? [`How this designer tags (recent links, follow their style):\n${examples.map((e) => `- ${e.title} → ${e.tags.join(", ")}`).join("\n")}`] : []),
     `Pages:\n${pages.map((p, i) => `${i}: ${JSON.stringify(p)}`).join("\n")}`,
     'Answer exactly: {"pages": [{"i": 0, "existing": ["tag", ...], "new": [{"tag": "root/child", "closest_existing": "tag", "why_different": "short reason"}]}, ...]}',
     "Give every page 1 to 5 tags. Only add a new tag when no existing tag fits; it must sit under an existing root tag. Reuse the same new tag across pages instead of inventing near-synonyms.",

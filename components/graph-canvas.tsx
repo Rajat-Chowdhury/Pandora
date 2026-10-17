@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, ExternalLink, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, PanelRight, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -10,7 +10,8 @@ import { LinkThumb, thumbSrc } from "@/components/link-thumb";
 import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
 import { buildGraph, neighbours, searchItems, type GraphItem, type GraphNode } from "@/lib/graph";
-import { tagColor } from "@/lib/tags";
+import type { GraphView } from "@/lib/graph-view";
+import { rootColor, tagColor } from "@/lib/tags";
 
 type Node = NodeObject<GraphNode>;
 export type GraphApi = { fit: () => void };
@@ -53,6 +54,9 @@ export default function GraphCanvas({
   review,
   onReview,
   onDeleted,
+  matches: matchesProp,
+  display,
+  onDetails,
 }: {
   items: GraphItem[];
   rootColors: [string, string][];
@@ -70,6 +74,12 @@ export default function GraphCanvas({
   review?: { ids: string[]; index: number } | null;
   onReview?: (index: number) => void;
   onDeleted?: (id: string) => void;
+  /** Ids to keep lit, computed by the workspace (smart search, Dead / Untagged views); defaults to fuzzy search on `query`. */
+  matches?: Set<string> | null;
+  /** Filters panel settings (D-109): visibility, forces, colour groups. */
+  display?: Pick<GraphView, "tags" | "orphans" | "manual" | "arrows" | "repel" | "distance" | "pull" | "groups">;
+  /** Opens the detail panel for a link. */
+  onDetails?: (item: GraphItem) => void;
 }) {
   const fg = useRef<ForceGraphMethods<Node> | undefined>(undefined);
   const box = useRef<HTMLDivElement>(null);
@@ -82,12 +92,21 @@ export default function GraphCanvas({
   // Last settled positions, so re-tagging a link after a refresh doesn't reshuffle the whole layout.
   const [positions] = useState(() => new Map<string, { x: number; y: number }>());
   const data = useMemo(() => {
-    const graph = buildGraph(items, roots, links);
+    const graph = buildGraph(items, roots, display?.manual === false ? [] : links, { showTags: display?.tags ?? true, showOrphans: display?.orphans ?? true });
     for (const n of graph.nodes) Object.assign(n, positions.get(n.id));
     return graph;
-  }, [items, roots, links, positions]);
+  }, [items, roots, links, positions, display?.manual, display?.tags, display?.orphans]);
   const adjacent = useMemo(() => neighbours(data.links), [data]);
-  const matches = useMemo(() => searchItems(items, query), [items, query]);
+  const fuzzy = useMemo(() => (matchesProp === undefined ? searchItems(items, query) : null), [items, query, matchesProp]);
+  const matches = matchesProp === undefined ? fuzzy : matchesProp;
+  // Colour groups (D-109): items matching a group's query take its colour; the first matching group wins.
+  const groupKey = display?.groups.join("|") ?? "";
+  const groupColors = useMemo(() => {
+    const map = new Map<string, string>();
+    groupKey.split("|").filter(Boolean).forEach((q, i) => searchItems(items, q)?.forEach((id) => map.has(id) || map.set(id, rootColor(i + 2))));
+    return map;
+  }, [items, groupKey]);
+  const groupRef = useRef(groupColors);
 
   // Paint reads these refs; changing them only needs a repaint, not a React render of the canvas.
   const focus = useRef<Set<string> | null>(null);
@@ -162,13 +181,46 @@ export default function GraphCanvas({
     const frame = requestAnimationFrame(() => {
       const g = fg.current;
       if (!g) return;
-      (g.d3Force("charge") as unknown as { strength: (n: number) => void } | undefined)?.strength(-150);
-      (g.d3Force("link") as unknown as { distance: (fn: (l: { kind: string }) => number) => void } | undefined)?.distance((l) => (l.kind === "tree" ? 48 : 30));
-      g.d3Force("pull", centrePull(0.02, 0.12) as never);
+      applyForces(g);
       setArmed(true);
     });
     return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once; later slider changes go through the effect below
   }, [ready]);
+
+  const repel = display?.repel ?? 150;
+  const distance = display?.distance ?? 48;
+  const pull = display?.pull ?? 0.02;
+  function applyForces(g: ForceGraphMethods<Node>) {
+    (g.d3Force("charge") as unknown as { strength: (n: number) => void } | undefined)?.strength(-repel);
+    (g.d3Force("link") as unknown as { distance: (fn: (l: { kind: string }) => number) => void } | undefined)?.distance((l) => (l.kind === "tree" ? distance : distance * 0.625));
+    g.d3Force("pull", centrePull(pull, Math.max(pull * 6, 0.02)) as never); // orphans pulled harder so they stay near
+  }
+  // Forces sliders (D-109): re-apply and let the layout settle again.
+  useEffect(() => {
+    const g = fg.current;
+    if (!armed || !g) return;
+    applyForces(g);
+    g.d3ReheatSimulation();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- applyForces reads these values
+  }, [repel, distance, pull, armed]);
+
+  useEffect(() => {
+    groupRef.current = groupColors;
+    redraw();
+  }, [groupColors]);
+
+  // Esc closes a pinned card.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || !pinned.current) return;
+      pinned.current = false;
+      setFocus(null);
+      setActive(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   useEffect(() => {
     if (!pendingFit.current) return;
@@ -242,6 +294,7 @@ export default function GraphCanvas({
       return;
     }
 
+    const color = groupRef.current.get(id) ?? node.color;
     const img = scale >= THUMB_ZOOM && node.item ? thumb(node.item) : null;
     if (img) {
       const w = 22, h = 14;
@@ -253,7 +306,7 @@ export default function GraphCanvas({
       ctx.drawImage(img, x - (img.naturalWidth * s) / 2, y - (img.naturalHeight * s) / 2, img.naturalWidth * s, img.naturalHeight * s);
       ctx.restore();
       ctx.lineWidth = 0.6;
-      ctx.strokeStyle = node.color;
+      ctx.strokeStyle = color;
       ctx.beginPath();
       ctx.roundRect(x - w / 2, y - h / 2, w, h, 1.5);
       ctx.stroke();
@@ -261,7 +314,7 @@ export default function GraphCanvas({
     } else {
       ctx.beginPath();
       ctx.arc(x, y, 3.2, 0, Math.PI * 2);
-      ctx.fillStyle = node.color;
+      ctx.fillStyle = color;
       ctx.fill();
       label(ctx, node.label, x, y + 5, scale, clamp((scale - 2) / 0.6) * (dimmed ? DIM : 1));
     }
@@ -309,6 +362,8 @@ export default function GraphCanvas({
           }}
           linkLineDash={(l) => (l.kind === "manual" ? [2, 2] : null)}
           linkWidth={(l) => (l.kind === "tree" ? 1 : 0.6)}
+          linkDirectionalArrowLength={display?.arrows ? 3 : 0}
+          linkDirectionalArrowRelPos={1}
           warmupTicks={reduced ? 300 : 140}
           cooldownTicks={reduced ? 0 : 90}
           minZoom={minZoom}
@@ -392,6 +447,12 @@ export default function GraphCanvas({
               <AddToMine onAdd={() => onAdd(item)} />
             </>
           ) : (
+            <>
+            {item.health === "dead" || item.health === "suspect" ? (
+              <p className="px-1 text-xs text-destructive">
+                {item.health === "dead" ? "This link looks dead: it wasn't found on two checks a day apart." : "This link didn't answer the last check. It's re-checked tomorrow."}
+              </p>
+            ) : null}
             <TagEditor
               key={item.id}
               itemId={item.id}
@@ -406,11 +467,17 @@ export default function GraphCanvas({
                 setActive(null);
               }}
             />
+            </>
           )}
           <div className="flex gap-2">
             <a href={item.url} target="_blank" rel="noopener noreferrer" className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-foreground text-sm text-background shadow-inset">
               Open <ExternalLink aria-hidden className="size-3.5" />
             </a>
+            {!onAdd && onDetails && (
+              <Button variant="ghost" size="icon" className="size-8" aria-label={`Details for “${item.title}”`} title="Details" onClick={() => onDetails(item)}>
+                <PanelRight aria-hidden className="size-4" />
+              </Button>
+            )}
             {!onAdd && (
               <DeleteLink
                 key={item.id}

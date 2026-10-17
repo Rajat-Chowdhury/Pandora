@@ -35,6 +35,12 @@ Priorities: **P0** = v1 must ship · **P1** = v1 if time, else v1.1 · **P2** = 
 | Bulk adds: one Undo for the batch, "1/20" review pager on the cards, Delete on a card | P1 | D-104; built |
 | Offline: links wait on the device; AI down: saved untagged, tagged when it's back | P1 | D-103; built |
 | Search waits 1 s after typing | P1 | D-101; built |
+| AI smart search on Enter ("a blue glassy button from last week") | P1 | D-107; built |
+| Tag every untagged link with AI, with Undo | P1 | D-108; built |
+| Monthly dead-link check + Dead view with Remove all | P1 | D-106; built |
+| Filters panel: toggles, views, forces, colour groups (URL-synced) | P0 | D-109; built |
+| Detail panel: edit title/note/tags, manual "Link to…" | P0 | D-109; built |
+| Keyboard shortcuts + `?` cheatsheet | P1 | D-109; built |
 | Popular graph (curated CollectUI set) with Add to mine | P1 | D-73; built |
 | Edit tags on any node from its card; fly to a link right after saving it | P0 | Phase 3; built |
 | Re-tag library (reviewed suggestions) | P1 | Phase 7c, D-66 |

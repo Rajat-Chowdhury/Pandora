@@ -1,7 +1,9 @@
 "use server";
 
 import { getPreview, storeThumbnail, type Preview } from "@/lib/link-preview";
+import { classifyProbe, isDue, nextHealth, type Health } from "@/lib/link-health";
 import { rateLimit } from "@/lib/rate-limit";
+import { safeFetch } from "@/lib/safe-fetch";
 import { createClient } from "@/lib/supabase/server";
 import { canonicalTag, rootColor, slugifyTagPath, tagAncestors } from "@/lib/tags";
 import { normalizeUrl, parseUrl } from "@/lib/url";
@@ -83,6 +85,45 @@ export async function deleteItems(ids: string[]): Promise<{ deleted: number } | 
   return { deleted: data?.length ?? 0 };
 }
 
+/** Detail panel edits: title and note. RLS limits it to your own links. */
+export async function updateItem(id: string, fields: { title?: string; note?: string }): Promise<{ ok: true } | Fail> {
+  const { supabase, userId } = await session();
+  if (!userId) return { error: "Your session expired. Sign in again." };
+  if (!rateLimit(`save:${userId}`, 120, 60_000)) return { error: "Too many changes at once. Wait a minute." };
+  const patch: { title?: string | null; note?: string | null } = {};
+  if (fields.title !== undefined) patch.title = fields.title.trim().slice(0, 300) || null;
+  if (fields.note !== undefined) patch.note = fields.note.trim().slice(0, 5000) || null;
+  const { error } = await supabase.from("items").update(patch).eq("id", id);
+  return error ? { error: "Couldn't save that. Try again." } : { ok: true };
+}
+
+/** Manual link between two of your links ("Link to…" in the detail panel). Stored once per pair, smaller id first. */
+export async function linkItems(a: string, b: string): Promise<{ ok: true } | Fail> {
+  const { supabase, userId } = await session();
+  if (!userId) return { error: "Your session expired. Sign in again." };
+  if (a === b) return { error: "A link can't connect to itself." };
+  const [source_id, target_id] = [a, b].sort();
+  const { error } = await supabase.from("item_links").insert({ source_id, target_id });
+  return error && error.code !== "23505" ? { error: "Couldn't connect them. Try again." } : { ok: true };
+}
+
+export async function unlinkItems(a: string, b: string): Promise<{ ok: true } | Fail> {
+  const { supabase, userId } = await session();
+  if (!userId) return { error: "Your session expired. Sign in again." };
+  const [source_id, target_id] = [a, b].sort();
+  const { error } = await supabase.from("item_links").delete().eq("source_id", source_id).eq("target_id", target_id);
+  return error ? { error: "Couldn't disconnect them. Try again." } : { ok: true };
+}
+
+/** Undo for "Tag all untagged" (D-108): removes every tag from these links, so they're orphans again. */
+export async function clearTags(ids: string[]): Promise<{ ok: true } | Fail> {
+  const { supabase, userId } = await session();
+  if (!userId) return { error: "Your session expired. Sign in again." };
+  if (!ids.length || ids.length > 500) return { error: "Nothing to undo." };
+  const { error } = await supabase.from("item_tags").delete().in("item_id", ids); // RLS: only your own items' tags
+  return error ? { error: "Couldn't undo. Try again." } : { ok: true };
+}
+
 /** Replaces an item's tags, e.g. tagging an orphan from the graph. RLS limits this to the caller's own items. */
 export async function setItemTags(itemId: string, tags: string[]): Promise<{ ok: true } | Fail> {
   const { supabase, userId } = await session();
@@ -94,7 +135,10 @@ export async function setItemTags(itemId: string, tags: string[]): Promise<{ ok:
   const { error } = await supabase.from("item_tags").delete().eq("item_id", itemId);
   if (error) return { error: "Couldn't update tags. Try again." };
   const tagError = await attachTags(supabase, itemId, tags);
-  return tagError ? { error: `Couldn't save tags: ${tagError}` } : { ok: true };
+  if (tagError) return { error: `Couldn't save tags: ${tagError}` };
+  // If the AI tagged this link, record what you changed it to (LLM_TAGGING §8 accuracy). No row = nothing happens.
+  await supabase.from("tag_suggestions").update({ final: tags.map(slugifyTagPath).filter(Boolean) }).eq("item_id", itemId);
+  return { ok: true };
 }
 
 /** Creates every node of each nested tag (D-07/D-08) and links the item to its leaf tags, in order (D-11). */
@@ -123,4 +167,34 @@ async function attachTags(supabase: Awaited<ReturnType<typeof createClient>>, it
   const rows = (ids ?? []).map((t) => ({ item_id: itemId, tag_id: t.id, position: leaves.indexOf(t.path) }));
   const { error } = await supabase.from("item_tags").insert(rows);
   return error?.message ?? null;
+}
+
+/**
+ * Monthly dead-link check (D-106), 10 links per call, run from the workspace when you open it. No AI and no cron:
+ * each link is checked at most monthly, and a failure is re-checked a day later before the link counts as dead.
+ */
+export async function checkLinks(): Promise<{ checked: number; dead: number; remaining: boolean }> {
+  const { supabase, userId } = await session();
+  const none = { checked: 0, dead: 0, remaining: false };
+  if (!userId || !rateLimit(`health:${userId}`, 20, 60_000)) return none;
+  const { data } = await supabase.from("items").select("id,url,health,checked_at").order("checked_at", { ascending: true, nullsFirst: true }).limit(200);
+  const due = (data ?? []).filter((i) => isDue(i.health as Health, i.checked_at)).slice(0, 10);
+  if (!due.length) return none;
+
+  const now = Date.now();
+  const checked_at = new Date(now).toISOString();
+  const results = await Promise.all(
+    due.map(async (i) => {
+      let err: unknown = null;
+      try {
+        await safeFetch(i.url, { maxBytes: 65_536, timeoutMs: 8000, accept: "text/html,*/*;q=0.8" }); // the first 64 KB is proof enough
+      } catch (e) {
+        err = e;
+      }
+      const health = nextHealth(i.health as Health, classifyProbe(err), i.checked_at ? now - Date.parse(i.checked_at) : Infinity);
+      await supabase.from("items").update({ health, checked_at }).eq("id", i.id);
+      return health;
+    }),
+  );
+  return { checked: due.length, dead: results.filter((h) => h === "dead").length, remaining: due.length === 10 };
 }

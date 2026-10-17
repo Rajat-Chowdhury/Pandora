@@ -1,6 +1,7 @@
 "use server";
 
 import { AI_MESSAGES, AiError, listModels, PROVIDERS, runAi, type AiReason, type Provider } from "@/lib/ai";
+import { parseSmartFilter, SEARCH_SYSTEM, searchPrompt, type SmartFilter } from "@/lib/ai-search";
 import { ADD_CHUNK, pickBatch, TAG_SYSTEM, tagBatchPrompt } from "@/lib/ai-tags";
 import { getPreview } from "@/lib/link-preview";
 import { rateLimit } from "@/lib/rate-limit";
@@ -15,6 +16,15 @@ type Fail = { error: string };
 export type AiStatus =
   | { connected: false }
   | { connected: true; provider: Provider; model: string | null; keyHint: string | null; status: "ok" | "error"; lastError: string | null; checkedAt: string | null };
+
+/** Your 5 most recent hand-checked links and their tags: few-shot examples so the AI tags in your style (LLM_TAGGING §7). */
+async function recentExamples(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const { data } = await supabase.from("items").select("title,item_tags(position,tags(path))").eq("needs_tag", false).order("created_at", { ascending: false }).limit(25);
+  return (data ?? [])
+    .map((i) => ({ title: (i.title ?? "").slice(0, 120), tags: [...i.item_tags].sort((a, b) => a.position - b.position).flatMap((t) => (t.tags ? [t.tags.path] : [])) }))
+    .filter((e) => e.title && e.tags.length)
+    .slice(0, 5);
+}
 
 async function session() {
   const supabase = await createClient();
@@ -139,8 +149,8 @@ export async function addWithAi(rawUrls: string[], opts: { parentId?: string; ex
   const previews = await Promise.all(fresh.map(getPreview));
   const { data: rows } = await supabase.from("tags").select("path").order("path").limit(400);
   const existing = (rows ?? []).map((r) => r.path);
-  const pages = fresh.map((u, i) => ({ url: u.href, title: previews[i].title, description: previews[i].description.slice(0, 400), siteName: previews[i].siteName }));
-  const res = await runAi(supabase, TAG_SYSTEM, tagBatchPrompt(pages, existing));
+  const pages = fresh.map((u, i) => ({ url: u.href, title: previews[i].title, description: previews[i].description.slice(0, 400), siteName: previews[i].siteName, text: previews[i].text.slice(0, 600) }));
+  const res = await runAi(supabase, TAG_SYSTEM, tagBatchPrompt(pages, existing, await recentExamples(supabase)));
   const picked = res.ok ? pickBatch(res.text, fresh.length, existing) : null;
   const failure = !res.ok ? { reason: res.reason, error: res.message } : !picked ? { reason: "unavailable" as const, error: "Your AI's answer couldn't be used." } : null;
   if (failure && (!opts.orphanIfAiDown || failure.reason === "not_connected")) return { aiError: failure };
@@ -156,6 +166,7 @@ export async function addWithAi(rawUrls: string[], opts: { parentId?: string; ex
       continue;
     }
     added.push({ id: saved.id, url: u.href, title: p.title, tags });
+    if (res.ok && picked) await supabase.from("tag_suggestions").insert({ item_id: saved.id, suggested: picked[i], model: res.model }); // final is filled when you edit the tags
     if (opts.parentId && opts.parentId !== saved.id) {
       const [source_id, target_id] = [opts.parentId, saved.id].sort(); // the table stores each pair once, smaller id first
       await supabase.from("item_links").insert({ source_id, target_id });
@@ -196,6 +207,27 @@ export async function discoverComponents(raw: string): Promise<{ components: str
   return components ? { components: components.slice(0, MAX_COMPONENTS) } : { aiError: { reason: "unavailable", error: "Your AI's answer couldn't be used." } };
 }
 
+type Taggable = { id: string; url: string; title: string | null; description: string | null; site_name: string | null };
+
+/** Tags existing links with one AI call (guardrails in pickBatch) and logs the suggestion. Returns the ids it tagged. */
+async function tagExisting(supabase: Awaited<ReturnType<typeof createClient>>, items: Taggable[]): Promise<{ tagged: string[] } | { aiError: { reason: AiReason; error: string } }> {
+  if (!items.length) return { tagged: [] };
+  const { data: rows } = await supabase.from("tags").select("path").order("path").limit(400);
+  const existing = (rows ?? []).map((r) => r.path);
+  const pages = items.map((i) => ({ url: i.url, title: i.title ?? i.url, description: (i.description ?? "").slice(0, 400), siteName: i.site_name ?? undefined }));
+  const res = await runAi(supabase, TAG_SYSTEM, tagBatchPrompt(pages, existing, await recentExamples(supabase)));
+  if (!res.ok) return { aiError: { reason: res.reason, error: res.message } };
+  const picked = pickBatch(res.text, items.length, existing);
+  if (!picked) return { aiError: { reason: "unavailable", error: "Your AI's answer couldn't be used." } };
+  const tagged: string[] = [];
+  for (const [i, item] of items.entries()) {
+    if (!picked[i].length || !("ok" in (await setItemTags(item.id, picked[i])))) continue;
+    tagged.push(item.id);
+    await supabase.from("tag_suggestions").upsert({ item_id: item.id, suggested: picked[i], final: null, model: res.model });
+  }
+  return { tagged };
+}
+
 /**
  * Tags links saved while the AI was down (D-103), 10 at a time. Called when the workspace opens and when the device comes
  * back online; skips quietly while the AI has failed in the last 5 minutes, so a dead key isn't retried on every load.
@@ -211,18 +243,44 @@ export async function tagPending(): Promise<{ tagged: number; remaining: boolean
   if (!rateLimit(`ai-pending:${userId}`, 6, 60_000)) return { tagged: 0, remaining: true };
 
   // Links you tagged by hand in the meantime keep your tags.
-  const untagged = items.filter((i) => !i.item_tags.length);
-  const { data: rows } = await supabase.from("tags").select("path").order("path").limit(400);
-  const existing = (rows ?? []).map((r) => r.path);
-  const pages = untagged.map((i) => ({ url: i.url, title: i.title ?? i.url, description: (i.description ?? "").slice(0, 400), siteName: i.site_name ?? undefined }));
-  const res = untagged.length ? await runAi(supabase, TAG_SYSTEM, tagBatchPrompt(pages, existing)) : null;
-  if (res && !res.ok) return { tagged: 0, remaining: true };
-  const picked = res?.ok ? pickBatch(res.text, untagged.length, existing) : [];
-  if (!picked) return { tagged: 0, remaining: true };
-
-  let tagged = 0;
-  for (const [i, item] of untagged.entries()) if (picked[i].length && "ok" in (await setItemTags(item.id, picked[i]))) tagged++;
+  const res = await tagExisting(supabase, items.filter((i) => !i.item_tags.length));
+  if ("aiError" in res) return { tagged: 0, remaining: true };
   await supabase.from("items").update({ needs_tag: false }).in("id", items.map((i) => i.id));
-  return { tagged, remaining: items.length === ADD_CHUNK };
+  return { tagged: res.tagged.length, remaining: items.length === ADD_CHUNK };
 }
 
+/**
+ * Re-tag library (D-108): tags up to ADD_CHUNK untagged links per call; never touches links that have tags.
+ * `skip` holds ids the AI already passed over this run, so the client's loop ends instead of retrying them.
+ * shortcut: finds orphans by loading every item's tag ids; use a SQL view once libraries reach thousands of links.
+ */
+export async function tagOrphans(skip: string[] = []): Promise<{ tagged: string[]; tried: string[]; remaining: number } | { aiError: { reason: AiReason; error: string } } | Fail> {
+  const { supabase, userId } = await session();
+  if (!userId) return { error: "Your session expired. Sign in again." };
+  if (!rateLimit(`ai-orphans:${userId}`, 20, 60_000)) return { error: "Too many at once. Wait a minute." };
+  const { data } = await supabase.from("items").select("id,url,title,description,site_name,item_tags(tag_id)");
+  const orphans = (data ?? []).filter((i) => !i.item_tags.length && !skip.includes(i.id));
+  const batch = orphans.slice(0, ADD_CHUNK);
+  const res = await tagExisting(supabase, batch);
+  if ("aiError" in res) return res;
+  return { tagged: res.tagged, tried: batch.map((i) => i.id), remaining: Math.max(0, orphans.length - ADD_CHUNK) };
+}
+
+/** Smart search (D-107): your AI turns a plain-language query into tag, word, site and date filters over your library. */
+export async function smartSearch(query: string): Promise<{ filter: SmartFilter } | { error: string }> {
+  const { supabase, userId } = await session();
+  if (!userId) return { error: "Your session expired. Sign in again." };
+  if (!rateLimit(`ai-search:${userId}`, 10, 60_000)) return { error: "Too many AI searches at once. Wait a minute." };
+  const q = query.trim().slice(0, 300);
+  if (!q) return { error: "Type what you're looking for first." };
+  const [{ data: tags }, { data: sites }] = await Promise.all([
+    supabase.from("tags").select("path").order("path").limit(400),
+    supabase.from("items").select("site_name").not("site_name", "is", null).limit(1000),
+  ]);
+  const paths = (tags ?? []).map((t) => t.path);
+  const hosts = [...new Set((sites ?? []).map((s) => s.site_name!))].slice(0, 100);
+  const res = await runAi(supabase, SEARCH_SYSTEM, searchPrompt(q, paths, hosts, new Date().toISOString().slice(0, 10)));
+  if (!res.ok) return { error: res.message };
+  const filter = parseSmartFilter(res.text, paths);
+  return filter ? { filter } : { error: "Your AI's answer couldn't be used. The fuzzy search still works." };
+}

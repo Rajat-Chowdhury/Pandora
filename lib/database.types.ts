@@ -35,7 +35,9 @@ export type Database = {
         Row: {
           created_at: string
           description: string | null
+          checked_at: string | null
           favicon_url: string | null
+          health: string
           id: string
           needs_tag: boolean
           note: string | null
@@ -49,7 +51,9 @@ export type Database = {
         Insert: {
           created_at?: string
           description?: string | null
+          checked_at?: string | null
           favicon_url?: string | null
+          health?: string
           id?: string
           needs_tag?: boolean
           note?: string | null
@@ -63,7 +67,9 @@ export type Database = {
         Update: {
           created_at?: string
           description?: string | null
+          checked_at?: string | null
           favicon_url?: string | null
+          health?: string
           id?: string
           needs_tag?: boolean
           note?: string | null
@@ -74,6 +80,12 @@ export type Database = {
           url_normalized?: string
           user_id?: string
         }
+        Relationships: []
+      }
+      tag_suggestions: {
+        Row: { created_at: string; final: string[] | null; item_id: string; model: string | null; suggested: string[] }
+        Insert: { created_at?: string; final?: string[] | null; item_id: string; model?: string | null; suggested: string[] }
+        Update: { created_at?: string; final?: string[] | null; item_id?: string; model?: string | null; suggested?: string[] }
         Relationships: []
       }
       tags: {
