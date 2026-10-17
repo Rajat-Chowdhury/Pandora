@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { saveItem } from "@/app/app/actions";
+import { addWithAi, tagPending } from "@/app/app/ai-actions";
 import { Maximize, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { ToggleGroup } from "radix-ui";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import { WorkspacePanels, type WorkspacePanel } from "@/components/workspace-pan
 import { ProfileMenu } from "@/components/profile-menu";
 import type { GraphApi } from "@/components/graph-canvas";
 import { didYouMean, searchItems, type GraphItem } from "@/lib/graph";
+import { takeQueued, queueAdd } from "@/lib/pending-adds";
 import { toPopular, type PopularSeed } from "@/lib/popular";
 
 const WorkspaceMesh = dynamic(() => import("@/components/workspace-mesh"), { ssr: false });
@@ -24,11 +26,17 @@ const constellation = `       ·          ·
          ·   ·      ·
     ·           ·`;
 
-type Library = { existingTags: string[]; rootColors: [string, string][]; itemCount: number; items?: GraphItem[]; sharedUrl?: string };
+type Library = { existingTags: string[]; rootColors: [string, string][]; itemCount: number; items?: GraphItem[]; links?: { source: string; target: string }[]; sharedUrl?: string };
 
 export function Workspace({ email, avatarUrl, signOutAction, library }: { email: string; avatarUrl?: string; signOutAction?: () => Promise<void>; library?: Library }) {
   const [panel, setPanel] = useState<WorkspacePanel>(library?.sharedUrl ? "add" : null);
   const [query, setQuery] = useState("");
+  // Search runs once typing has paused for 1 s (D-101), not on every keystroke; clearing applies at once.
+  const [deferredQuery, setDeferredQuery] = useState(query);
+  useEffect(() => {
+    const wait = setTimeout(() => setDeferredQuery(query), query.trim() ? 1000 : 0);
+    return () => clearTimeout(wait);
+  }, [query]);
   const [tagView, setTagView] = useState("your-tags");
   const [backgroundMotion, setBackgroundMotion] = useState(true);
   const [graph, setGraph] = useState<GraphApi | null>(null);
@@ -41,12 +49,66 @@ export function Workspace({ email, avatarUrl, signOutAction, library }: { email:
   }, [tagView, popular]);
   // The Search panel's result count and "did you mean" use the same search the graph dims by.
   const searched = tagView === "popular" ? popular?.items : library?.items;
-  const found = useMemo(() => searchItems(searched ?? [], query), [searched, query]);
-  const suggestion = useMemo(() => (found?.size === 0 ? didYouMean(searched ?? [], query) : null), [found, searched, query]);
+  const found = useMemo(() => searchItems(searched ?? [], deferredQuery), [searched, deferredQuery]);
+  const suggestion = useMemo(() => (found?.size === 0 ? didYouMean(searched ?? [], deferredQuery) : null), [found, searched, deferredQuery]);
   const showMine = (id: string) => {
     setTagView("your-tags");
     setFocusId(id);
   };
+  // After a bulk add, the cards page through what was added: "3 / 20" with previous and next (D-104).
+  const [review, setReview] = useState<{ ids: string[]; index: number } | null>(null);
+  const reviewAdded = (ids: string[]) => {
+    if (!ids.length) return;
+    setReview({ ids, index: 0 });
+    showMine(ids[0]);
+  };
+  const reviewTo = (index: number) => {
+    if (!review) return;
+    setReview({ ...review, index });
+    setFocusId(review.ids[index]);
+  };
+  const reviewDeleted = (id: string) => {
+    if (!review?.ids.includes(id)) return;
+    const ids = review.ids.filter((x) => x !== id);
+    const index = Math.min(review.index, ids.length - 1);
+    setReview(ids.length ? { ids, index } : null);
+    if (ids.length) setFocusId(ids[index]);
+  };
+
+  // Back online, or on open: save links queued offline, then let the AI tag what it missed while down (D-103).
+  useEffect(() => {
+    const sync = async () => {
+      if (!navigator.onLine) return;
+      let saved = 0;
+      let tagged = 0;
+      const queued = takeQueued();
+      try {
+        for (const [i, url] of queued.entries()) {
+          try {
+            const res = await addWithAi([url], { orphanIfAiDown: true });
+            if ("added" in res) saved += res.added.length;
+            else if ("aiError" in res && "id" in (await saveItem({ url, tags: [] }))) saved++; // no AI connected: an orphan you tag yourself
+          } catch {
+            queued.slice(i).forEach(queueAdd); // still offline after all: keep the rest for next time
+            break;
+          }
+        }
+        for (let round = 0; round < 10; round++) {
+          const res = await tagPending();
+          tagged += res.tagged;
+          if (!res.tagged || !res.remaining) break;
+        }
+      } catch {
+        return; // the server is unreachable; try again on the next "online"
+      }
+      if (saved) toast.success(`${saved} link${saved === 1 ? "" : "s"} you added offline ${saved === 1 ? "is" : "are"} saved`);
+      if (tagged) toast(`Your AI tagged ${tagged} link${tagged === 1 ? "" : "s"} that were waiting`);
+      if (saved || tagged) router.refresh();
+    };
+    void sync();
+    window.addEventListener("online", sync);
+    return () => window.removeEventListener("online", sync);
+  }, [router]);
   const addFromPopular = async (item: GraphItem) => {
     const seed = popular?.seed.find((s) => s.url === item.url);
     if (!seed) return;
@@ -75,11 +137,11 @@ export function Workspace({ email, avatarUrl, signOutAction, library }: { email:
       </header>
       {tagView === "popular" && popular ? (
         <section aria-label="Popular graph" className="relative flex-1">
-          <GraphCanvas key="popular" items={popular.items} rootColors={popular.rootColors} query={query} onApi={setGraph} onAdd={addFromPopular} />
+          <GraphCanvas key="popular" items={popular.items} rootColors={popular.rootColors} query={deferredQuery} onApi={setGraph} onAdd={addFromPopular} />
         </section>
       ) : tagView === "your-tags" && library?.items?.length ? (
         <section aria-label="Graph canvas" className="relative flex-1">
-          <GraphCanvas key="mine" items={library.items} rootColors={library.rootColors} existingTags={library.existingTags} query={query} onApi={setGraph} focusId={focusId} onFocused={() => setFocusId(null)} />
+          <GraphCanvas key="mine" items={library.items} links={library.links} rootColors={library.rootColors} existingTags={library.existingTags} query={deferredQuery} onApi={setGraph} focusId={focusId} onFocused={() => setFocusId(null)} review={review} onReview={reviewTo} onDeleted={reviewDeleted} />
         </section>
       ) : (
       <section aria-label="Graph canvas" className="flex flex-1 items-center justify-center px-6 pb-40 pt-28 sm:pb-28">
@@ -111,6 +173,7 @@ export function Workspace({ email, avatarUrl, signOutAction, library }: { email:
         rootColors={library?.rootColors}
         initialUrl={library?.sharedUrl}
         onSaved={showMine}
+        onBulkAdded={reviewAdded}
       />
       <WorkspacePanels panel={panel} onClose={() => setPanel(null)} email={email} onReturnFocus={() => returnFocus.current?.focus()} anchorRef={dock} query={query} onQueryChange={setQuery} results={found?.size ?? null} suggestion={suggestion} backgroundMotion={backgroundMotion} onBackgroundMotionChange={setBackgroundMotion} />
     </div>

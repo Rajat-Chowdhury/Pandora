@@ -36,10 +36,10 @@ export function classify(status: number | undefined): AiReason {
 
 const TIMEOUT = 20_000;
 
-async function call(url: string, init: RequestInit) {
+async function call(url: string, init: RequestInit, timeout = TIMEOUT) {
   let res: Response;
   try {
-    res = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT) });
+    res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeout) });
   } catch {
     throw new AiError("unavailable"); // network error or timeout
   }
@@ -48,7 +48,7 @@ async function call(url: string, init: RequestInit) {
 }
 
 const bearer = (key: string) => ({ authorization: `Bearer ${key}`, "content-type": "application/json" });
-const anthropic = (key: string) => new Anthropic({ apiKey: key, timeout: TIMEOUT, maxRetries: 1 });
+const anthropic = (key: string, timeout = TIMEOUT) => new Anthropic({ apiKey: key, timeout, maxRetries: 1 });
 const anthropicFail = (err: unknown): never => {
   throw new AiError(err instanceof Anthropic.APIError ? classify(err.status) : "unavailable");
 };
@@ -92,27 +92,28 @@ export async function listModels(provider: Provider, key: string): Promise<strin
 // Claude models that take the server-side refusal fallback (`fallbacks: "default"`).
 const FALLBACK_MODELS = new Set(["claude-opus-5-5", "claude-opus-5", "claude-fable-5-1", "claude-sonnet-5-5"]);
 
-/** One plain-text completion with the user's own key. Throws AiError. */
-export async function complete(provider: Provider, key: string, model: string, system: string, prompt: string): Promise<string> {
+/** One plain-text completion with the user's own key. Throws AiError. Long answers (`maxTokens` > 1024) get 60 s. */
+export async function complete(provider: Provider, key: string, model: string, system: string, prompt: string, maxTokens = 1024): Promise<string> {
+  const timeout = maxTokens > 1024 ? 60_000 : TIMEOUT;
   if (provider === "openrouter" || provider === "openai") {
     const url = provider === "openrouter" ? "https://openrouter.ai/api/v1/chat/completions" : "https://api.openai.com/v1/chat/completions";
     const headers = provider === "openrouter" ? { ...bearer(key), "X-OpenRouter-Title": "Pandora" } : bearer(key);
     const body = { model, messages: [{ role: "system", content: system }, { role: "user", content: prompt }] };
-    const res = (await call(url, { method: "POST", headers, body: JSON.stringify(body) })) as { choices?: { message?: { content?: string } }[] };
+    const res = (await call(url, { method: "POST", headers, body: JSON.stringify(body) }, timeout)) as { choices?: { message?: { content?: string } }[] };
     return res.choices?.[0]?.message?.content ?? "";
   }
   if (provider === "gemini") {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     const body = { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: prompt }] }] };
-    const res = (await call(url, { method: "POST", headers: { "x-goog-api-key": key, "content-type": "application/json" }, body: JSON.stringify(body) })) as {
+    const res = (await call(url, { method: "POST", headers: { "x-goog-api-key": key, "content-type": "application/json" }, body: JSON.stringify(body) }, timeout)) as {
       candidates?: { content?: { parts?: { text?: string }[] } }[];
     };
     return res.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
   }
   try {
-    const res = await anthropic(key).beta.messages.create({
+    const res = await anthropic(key, timeout).beta.messages.create({
       model,
-      max_tokens: 1024,
+      max_tokens: maxTokens,
       system,
       messages: [{ role: "user", content: prompt }],
       ...(FALLBACK_MODELS.has(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
@@ -129,13 +130,13 @@ export async function complete(provider: Provider, key: string, model: string, s
  * Runs a prompt on the signed-in user's connected AI and records the outcome on the connection,
  * so Settings shows "working" or the last error. Never throws: failure = manual fallback (D-69).
  */
-export async function runAi(supabase: SupabaseClient<Database>, system: string, prompt: string): Promise<AiResult> {
+export async function runAi(supabase: SupabaseClient<Database>, system: string, prompt: string, maxTokens?: number): Promise<AiResult> {
   const { data: conn } = await supabase.from("ai_connections").select("user_id,provider,model,key_ciphertext").maybeSingle();
   if (!conn?.model) return { ok: false, reason: "not_connected", message: AI_MESSAGES.not_connected };
 
   const checked_at = new Date().toISOString();
   try {
-    const text = await complete(conn.provider as Provider, open(conn.key_ciphertext), conn.model, system, prompt);
+    const text = await complete(conn.provider as Provider, open(conn.key_ciphertext), conn.model, system, prompt, maxTokens);
     await supabase.from("ai_connections").update({ status: "ok", last_error: null, checked_at }).eq("user_id", conn.user_id);
     return { ok: true, text };
   } catch (err) {

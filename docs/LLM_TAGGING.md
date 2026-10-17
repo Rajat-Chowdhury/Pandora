@@ -11,10 +11,12 @@ When you paste or share a link, Pandora reads the page and tags it the way **you
 
 | Where | What happens |
 |---|---|
-| Add dialog | Tags arrive **pre-filled and marked AI**; you edit, then Save ⚠️ |
-| Share sheet / bulk import | AI tags are applied on save (no dialog to review in) ⚠️ |
-| LLM down / out of free quota | Nothing breaks: the tag field stays empty and you tag by hand |
-| Settings | One switch: "Tag links with AI" (off = manual, and no page text leaves Pandora) |
+| Add dialog, AI working | The link is previewed, tagged and added straight to the canvas, with Undo. You fix tags on the node (D-102) |
+| A whole website pasted | Each component the AI finds becomes its own tagged node, linked to the website's node (D-100) |
+| Lists | Tagged 10 at a time; one Undo removes the whole batch; the cards page through what was added (D-104) |
+| AI down (connected but failing) | Single links are saved untagged and tagged once the AI answers again; lists and websites wait (D-103) |
+| Device offline | Single links wait on this device and are added when it's back online (D-103) |
+| No AI connected | The manual dialog: preview, type tags, Save (D-69) |
 
 ## 3. Flow
 

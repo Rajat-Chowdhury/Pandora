@@ -1,11 +1,11 @@
 "use client";
 
-import { ExternalLink, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import ForceGraph2D, { type ForceGraphMethods, type NodeObject } from "react-force-graph-2d";
-import { setItemTags } from "@/app/app/actions";
+import { deleteItems, setItemTags } from "@/app/app/actions";
 import { LinkThumb, thumbSrc } from "@/components/link-thumb";
 import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
@@ -49,6 +49,10 @@ export default function GraphCanvas({
   focusId,
   onFocused,
   onAdd,
+  links,
+  review,
+  onReview,
+  onDeleted,
 }: {
   items: GraphItem[];
   rootColors: [string, string][];
@@ -60,6 +64,12 @@ export default function GraphCanvas({
   onFocused?: () => void;
   /** Read-only graph (Popular, D-73): cards offer "Add to mine" instead of tag editing. */
   onAdd?: (item: GraphItem) => Promise<void>;
+  /** Manual links between items, e.g. a website and its components (D-100). */
+  links?: { source: string; target: string }[];
+  /** Links just added in bulk: their cards show "3 / 20" with previous/next (D-104). */
+  review?: { ids: string[]; index: number } | null;
+  onReview?: (index: number) => void;
+  onDeleted?: (id: string) => void;
 }) {
   const fg = useRef<ForceGraphMethods<Node> | undefined>(undefined);
   const box = useRef<HTMLDivElement>(null);
@@ -72,10 +82,10 @@ export default function GraphCanvas({
   // Last settled positions, so re-tagging a link after a refresh doesn't reshuffle the whole layout.
   const [positions] = useState(() => new Map<string, { x: number; y: number }>());
   const data = useMemo(() => {
-    const graph = buildGraph(items, roots);
+    const graph = buildGraph(items, roots, links);
     for (const n of graph.nodes) Object.assign(n, positions.get(n.id));
     return graph;
-  }, [items, roots, positions]);
+  }, [items, roots, links, positions]);
   const adjacent = useMemo(() => neighbours(data.links), [data]);
   const matches = useMemo(() => searchItems(items, query), [items, query]);
 
@@ -270,6 +280,7 @@ export default function GraphCanvas({
   };
 
   const item = active?.item;
+  const reviewAt = item && review ? review.ids.indexOf(item.id) : -1;
 
   return (
     <div ref={box} className="absolute inset-0">
@@ -322,7 +333,9 @@ export default function GraphCanvas({
           }}
           onNodeHover={(node) => {
             if (box.current) box.current.style.cursor = node ? "pointer" : "";
-            if (!pinned.current) setFocus(node);
+            // A pinned card stays put: passing over another node on the way to its buttons must not swap it (a Delete hit the wrong link).
+            if (pinned.current) return;
+            setFocus(node);
             showCard(node);
           }}
           onNodeClick={(node) => {
@@ -354,9 +367,24 @@ export default function GraphCanvas({
           onPointerLeave={() => showCard(null)}
         >
           <LinkThumb path={item.thumb} host={item.host} />
-          <div className="space-y-1 px-1">
-            <p className="line-clamp-2 text-sm leading-snug">{item.title}</p>
-            <p className="text-xs text-muted-foreground">{item.host}</p>
+          <div className="flex items-start gap-2 px-1">
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="line-clamp-2 text-sm leading-snug">{item.title}</p>
+              <p className="text-xs text-muted-foreground">{item.host}</p>
+            </div>
+            {review && reviewAt >= 0 && (
+              <nav aria-label="Links you just added" className="flex shrink-0 items-center text-xs tabular-nums text-muted-foreground">
+                <Button variant="ghost" size="icon" className="size-7" aria-label="Previous added link" disabled={reviewAt === 0} onClick={() => onReview?.(reviewAt - 1)}>
+                  <ChevronLeft aria-hidden className="size-4" />
+                </Button>
+                <span aria-live="polite">
+                  {reviewAt + 1}/{review.ids.length}
+                </span>
+                <Button variant="ghost" size="icon" className="size-7" aria-label="Next added link" disabled={reviewAt === review.ids.length - 1} onClick={() => onReview?.(reviewAt + 1)}>
+                  <ChevronRight aria-hidden className="size-4" />
+                </Button>
+              </nav>
+            )}
           </div>
           {onAdd ? (
             <>
@@ -368,6 +396,7 @@ export default function GraphCanvas({
               key={item.id}
               itemId={item.id}
               current={item.tags}
+              waiting={item.needsTag}
               existing={existingTags}
               roots={roots}
               onSaved={() => {
@@ -378,9 +407,24 @@ export default function GraphCanvas({
               }}
             />
           )}
-          <a href={item.url} target="_blank" rel="noopener noreferrer" className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-foreground text-sm text-background shadow-inset">
-            Open <ExternalLink aria-hidden className="size-3.5" />
-          </a>
+          <div className="flex gap-2">
+            <a href={item.url} target="_blank" rel="noopener noreferrer" className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-foreground text-sm text-background shadow-inset">
+              Open <ExternalLink aria-hidden className="size-3.5" />
+            </a>
+            {!onAdd && (
+              <DeleteLink
+                key={item.id}
+                itemId={item.id}
+                title={item.title}
+                onDeleted={() => {
+                  pinned.current = false;
+                  setFocus(null);
+                  setActive(null);
+                  onDeleted?.(item.id);
+                }}
+              />
+            )}
+          </div>
         </div>
       )}
 
@@ -411,7 +455,7 @@ function TagList({ tags, roots }: { tags: string[]; roots: Map<string, string> }
 }
 
 /** Add or change a link's tags from its card. Orphans open straight into the editor, since tags are what link them in. */
-function TagEditor({ itemId, current, existing, roots, onSaved }: { itemId: string; current: string[]; existing: string[]; roots: Map<string, string>; onSaved: () => void }) {
+function TagEditor({ itemId, current, waiting, existing, roots, onSaved }: { itemId: string; current: string[]; waiting?: boolean; existing: string[]; roots: Map<string, string>; onSaved: () => void }) {
   const router = useRouter();
   const [editing, setEditing] = useState(current.length === 0);
   const [tags, setTags] = useState(current);
@@ -450,7 +494,7 @@ function TagEditor({ itemId, current, existing, roots, onSaved }: { itemId: stri
   return (
     <div className="space-y-2 px-1">
       <label htmlFor="tags" className="block text-xs text-muted-foreground">
-        {current.length ? "Edit tags" : "Not connected yet. Add tags to link it into your graph."}
+        {current.length ? "Edit tags" : waiting ? "Your AI will tag this when it's back. Or tag it yourself now." : "Not connected yet. Add tags to link it into your graph."}
       </label>
       <TagInput value={tags} onChange={setTags} existing={existing} rootColors={roots} />
       {error && <p role="alert" className="text-xs text-destructive">✕ {error}</p>}
@@ -474,6 +518,28 @@ function AddToMine({ onAdd }: { onAdd: () => Promise<void> }) {
     <Button variant="outline" size="sm" className="w-full gap-1.5" disabled={adding} onClick={() => startAdding(onAdd)}>
       <Plus aria-hidden className="size-3.5" />
       {adding ? "Adding…" : "Add to mine"}
+    </Button>
+  );
+}
+
+/** Two-step delete: the first click asks, the second deletes (there is no undo for a delete). */
+function DeleteLink({ itemId, title, onDeleted }: { itemId: string; title: string; onDeleted: () => void }) {
+  const router = useRouter();
+  const [sure, setSure] = useState(false);
+  const [deleting, startDeleting] = useTransition();
+  const remove = () =>
+    startDeleting(async () => {
+      const res = await deleteItems([itemId]);
+      if ("error" in res) return void toast.error(res.error);
+      if (!res.deleted) return void toast.error("That link was already gone.");
+      toast(`Deleted “${title}”`);
+      onDeleted();
+      router.refresh();
+    });
+  return (
+    <Button variant="ghost" size="sm" aria-label={sure ? `Confirm: delete “${title}” for good` : `Delete “${title}”`} className={sure ? "gap-1.5 text-destructive" : "gap-1.5"} disabled={deleting} onClick={() => (sure ? remove() : setSure(true))} onBlur={() => setSure(false)}>
+      <Trash2 aria-hidden className="size-3.5" />
+      {deleting ? "Deleting…" : sure ? "Delete for good?" : "Delete"}
     </Button>
   );
 }

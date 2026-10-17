@@ -8,7 +8,7 @@ import { normalizeUrl, parseUrl } from "@/lib/url";
 
 type Fail = { error: string };
 export type LinkPreview = Preview & { url: string; duplicate: { id: string; title: string | null } | null };
-export type SaveInput = { url: string; title?: string; description?: string; note?: string; image?: string | null; favicon?: string | null; siteName?: string; tags: string[] };
+export type SaveInput = { url: string; title?: string; description?: string; note?: string; image?: string | null; favicon?: string | null; siteName?: string; tags: string[]; /** Saved untagged while the AI was down; tag it when the AI is back (D-103). */ needsTag?: boolean };
 
 async function session() {
   const supabase = await createClient();
@@ -52,6 +52,7 @@ export async function saveItem(input: SaveInput): Promise<{ id: string } | (Fail
       note: clip(input.note, 5000),
       site_name: clip(input.siteName ?? meta?.siteName, 120),
       favicon_url: clip(input.favicon ?? meta?.favicon, 2000),
+      needs_tag: input.needsTag ?? false,
     })
     .select("id")
     .single();
@@ -68,6 +69,18 @@ export async function saveItem(input: SaveInput): Promise<{ id: string } | (Fail
   if (thumb) await supabase.from("items").update({ thumb_path: thumb }).eq("id", item.id);
 
   return tagError ? { error: `Saved, but tags failed: ${tagError}` } : { id: item.id };
+}
+
+/** Deletes links and their thumbnails: Undo after an add, or Delete on a card. RLS limits it to the caller's own. */
+export async function deleteItems(ids: string[]): Promise<{ deleted: number } | Fail> {
+  const { supabase, userId } = await session();
+  if (!userId) return { error: "Your session expired. Sign in again." };
+  if (!ids.length || ids.length > 500) return { error: "Nothing to delete." };
+  const { data, error } = await supabase.from("items").delete().in("id", ids).select("thumb_path");
+  if (error) return { error: "Couldn't delete. Try again." };
+  const thumbs = (data ?? []).flatMap((i) => (i.thumb_path ? [i.thumb_path] : []));
+  if (thumbs.length) await supabase.storage.from("thumbs").remove(thumbs); // links and tags go with the items (on delete cascade)
+  return { deleted: data?.length ?? 0 };
 }
 
 /** Replaces an item's tags, e.g. tagging an orphan from the graph. RLS limits this to the caller's own items. */

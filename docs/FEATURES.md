@@ -30,7 +30,11 @@ Priorities: **P0** = v1 must ship · **P1** = v1 if time, else v1.1 · **P2** = 
 | Rename / merge tags | P1 | |
 | Connect your own AI (OpenRouter button or pasted Gemini/OpenAI/Anthropic key) | P1 | Phase 7a, D-64 |
 | Manual mode + clear "AI unavailable" status when nothing is connected or the AI fails | P1 | Phase 7a, D-69; no Pandora-paid AI |
-| LLM auto-tagging with duplicate guardrails (pre-filled in the Add dialog) | P1 | Phase 7b, `docs/LLM_TAGGING.md`, D-48/D-66/D-74; built, import + scrub pending |
+| LLM auto-tagging with duplicate guardrails: links are tagged and added without review | P1 | Phase 7b, `docs/LLM_TAGGING.md`, D-102; built, page scrub pending |
+| Paste a whole website: one node per component, linked to the website | P1 | D-100; built |
+| Bulk adds: one Undo for the batch, "1/20" review pager on the cards, Delete on a card | P1 | D-104; built |
+| Offline: links wait on the device; AI down: saved untagged, tagged when it's back | P1 | D-103; built |
+| Search waits 1 s after typing | P1 | D-101; built |
 | Popular graph (curated CollectUI set) with Add to mine | P1 | D-73; built |
 | Edit tags on any node from its card; fly to a link right after saving it | P0 | Phase 3; built |
 | Re-tag library (reviewed suggestions) | P1 | Phase 7c, D-66 |

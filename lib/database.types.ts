@@ -37,6 +37,7 @@ export type Database = {
           description: string | null
           favicon_url: string | null
           id: string
+          needs_tag: boolean
           note: string | null
           site_name: string | null
           thumb_path: string | null
@@ -50,6 +51,7 @@ export type Database = {
           description?: string | null
           favicon_url?: string | null
           id?: string
+          needs_tag?: boolean
           note?: string | null
           site_name?: string | null
           thumb_path?: string | null
@@ -63,6 +65,7 @@ export type Database = {
           description?: string | null
           favicon_url?: string | null
           id?: string
+          needs_tag?: boolean
           note?: string | null
           site_name?: string | null
           thumb_path?: string | null

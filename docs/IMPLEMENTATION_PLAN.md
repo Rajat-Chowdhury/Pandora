@@ -120,12 +120,15 @@ Slice 7a: connect an AI
 - [x] `lib/ai.ts`: `listModels` / `complete` / `runAi`; Anthropic SDK for Claude, REST for the rest (D-70); no Pandora key (D-69): returns "not connected" or a typed failure, **with tests** for routing and failure handling
 - [x] AI status: connection health in Settings (working / last error, Test, model picker); failed AI actions fall back to manual with a clear message
 
-Slice 7b: auto-tag (D-74)
+Slice 7b: auto-tag and auto-add (D-102, D-103, D-104, D-100)
 - [ ] Page scrub (headings + main text) on top of the existing preview fetch (shortcut: preview title/description for now)
-- [x] Prompt with the tag list; JSON output (`lib/ai-tags.ts`)
-- [x] Guardrails G1, G4, G5 on every answer (variants map to existing, reason required, no new roots, caps), **with tests**
-- [x] AI-marked pre-fill in the Add dialog (also covers the share sheet, which opens it)
-- [ ] Auto-apply on import; examples from recent tagged links; `tag_suggestions` log
+- [x] Batch prompt: one AI call tags up to 10 links (`lib/ai-tags.ts`)
+- [x] Guardrails G1–G5 on every answer, at most 3 new tags per batch, **with tests**
+- [x] Paste → tagged and added straight to the canvas, with Undo; manual dialog when no AI is connected
+- [x] Whole website → one node per component, linked to a website node (`lib/site-links.ts`, **with tests**)
+- [x] Lists: auto-tagged in chunks, one Undo for the batch, "1/20" review pager on the cards
+- [x] Offline queue on the device; AI-down links saved untagged and tagged later (`items.needs_tag`, `tagPending`)
+- [ ] Examples from recent tagged links in the prompt; `tag_suggestions` log
 
 Slice 7c: smart search + re-tag
 - [ ] Smart search: plain-language query → `{tags, words, site, dates}` filter → existing graph search/dimming; falls back to Fuse when no AI

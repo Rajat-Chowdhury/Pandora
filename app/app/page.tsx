@@ -17,11 +17,12 @@ async function SignedInWorkspace({ searchParams }: Pick<PageProps<"/app">, "sear
   const { data } = await supabase.auth.getClaims();
   if (!data) redirect("/login?next=/app");
 
-  const [{ add, ai }, { data: tags }, { data: rows }] = await Promise.all([
+  const [{ add, ai }, { data: tags }, { data: rows }, { data: links }] = await Promise.all([
     searchParams,
     supabase.from("tags").select("path,color").order("path"),
     // shortcut: loads the whole library for the graph; paginate or cluster past a few thousand links
-    supabase.from("items").select("id,url,title,description,note,site_name,thumb_path,item_tags(position,tags(path))").order("created_at"),
+    supabase.from("items").select("id,url,title,description,note,site_name,thumb_path,needs_tag,item_tags(position,tags(path))").order("created_at"),
+    supabase.from("item_links").select("source_id,target_id"),
   ]);
   const items: GraphItem[] = (rows ?? []).map((r) => ({
     id: r.id,
@@ -31,6 +32,7 @@ async function SignedInWorkspace({ searchParams }: Pick<PageProps<"/app">, "sear
     note: r.note,
     host: r.site_name ?? new URL(r.url).hostname.replace(/^www\./, ""),
     thumb: r.thumb_path,
+    needsTag: r.needs_tag,
     tags: [...r.item_tags].sort((a, b) => a.position - b.position).flatMap((it) => (it.tags ? [it.tags.path] : [])),
   }));
   const library = {
@@ -38,6 +40,7 @@ async function SignedInWorkspace({ searchParams }: Pick<PageProps<"/app">, "sear
     rootColors: (tags ?? []).flatMap((t) => (t.color ? [[t.path, t.color] as [string, string]] : [])),
     itemCount: items.length,
     items,
+    links: (links ?? []).map((l) => ({ source: l.source_id, target: l.target_id })),
     sharedUrl: typeof add === "string" ? add : undefined,
   };
   const avatar = data.claims.user_metadata?.avatar_url ?? data.claims.user_metadata?.picture;

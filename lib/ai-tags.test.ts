@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { pickTags } from "./ai-tags";
+import { pickBatch, pickTags } from "./ai-tags";
 
 const mine = ["motion", "components/button", "components/card", "dark-mode"];
 const ask = (answer: unknown) => pickTags(`\`\`\`json\n${JSON.stringify(answer)}\n\`\`\``, mine);
@@ -34,4 +34,20 @@ test("an empty library may start its first roots", () => {
 test("malformed answers mean manual tagging", () => {
   expect(pickTags("Sure! Here are some tags: motion", mine)).toBeNull();
   expect(pickTags('{"existing": "motion"}', mine)).toBeNull();
+});
+
+test("a batch tags each page, shares new tags across pages and adds at most 3 new ones in total", () => {
+  const fresh = (t: string) => ({ tag: `components/${t}`, why_different: "r" });
+  const answer = { pages: [
+    { i: 0, existing: ["motion"], new: [fresh("marquee"), fresh("globe")] },
+    { i: 1, new: [fresh("marquee"), fresh("dock"), fresh("orbit")] },
+    { i: 2, existing: ["Animation"] },
+  ] };
+  expect(pickBatch(JSON.stringify(answer), 4, mine)).toEqual([
+    ["motion", "components/marquee", "components/globe"],
+    ["components/marquee", "components/dock"], // 3rd new tag of the batch is refused
+    ["motion"],
+    [], // the AI skipped page 3: saved untagged
+  ]);
+  expect(pickBatch("nope", 2, mine)).toBeNull();
 });
