@@ -13,6 +13,12 @@ export type Database = {
         Update: { checked_at?: string | null; created_at?: string; key_ciphertext?: string; key_hint?: string | null; last_error?: string | null; model?: string | null; provider?: string; status?: string; user_id?: string }
         Relationships: []
       }
+      feedback: {
+        Row: { id: string; user_id: string; message: string; created_at: string }
+        Insert: { id?: string; user_id?: string; message: string; created_at?: string }
+        Update: { id?: string; user_id?: string; message?: string; created_at?: string }
+        Relationships: []
+      }
       item_links: {
         Row: { created_at: string; source_id: string; target_id: string }
         Insert: { created_at?: string; source_id: string; target_id: string }

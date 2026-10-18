@@ -159,14 +159,16 @@
   background-color: var(--workspace-canvas);
 }
 
-/* Gemini talk reference: a smooth blue/cyan light rising from the bottom edge. */
+/* Processing light radiates from the dock, using the same flowing mesh as the empty canvas. */
 .workspace[data-populated="true"] .workspace-aura {
-  inset: auto -8% -90px;
-  height: 320px;
+  inset: auto -32px -32px;
+  height: 122px;
   background: none;
-  mask-image: linear-gradient(to bottom, transparent, black 80%);
+  border-radius: 61px;
+  overflow: hidden;
+  filter: blur(24px);
   opacity: 0;
-  transform: translateY(80px);
+  transform: scale(0.97);
   transition: opacity 900ms ease-out, transform 1400ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -175,17 +177,13 @@
 }
 
 .workspace[data-populated="true"][data-loading="true"] .workspace-aura {
-  opacity: 0.9;
-  transform: translateY(0);
+  opacity: 0.45;
+  transform: scale(1);
   transition-delay: 400ms;
 }
 
 .workspace[data-background-motion="false"] .workspace-aura {
   transition: none;
-}
-
-.workspace [data-dock-glow] path {
-  filter: blur(22px);
 }
 
 .brand-icon {
@@ -256,28 +254,47 @@
   flex-shrink: 0;
 }
 
-@property --border-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 360deg;
-}
-
 .workspace .workspace-add {
   position: relative;
+  isolation: isolate;
+}
+
+.workspace .workspace-add::before, .workspace-add-ripple {
+  background:
+    radial-gradient(circle at 25% 35%, var(--workspace-coral), transparent 65%),
+    radial-gradient(circle at 75% 35%, var(--workspace-pink), transparent 65%),
+    radial-gradient(circle at 50% 80%, var(--workspace-blue), transparent 70%);
+  pointer-events: none;
 }
 
 .workspace .workspace-add::before {
   content: "";
   position: absolute;
-  inset: -1px;
-  padding: 1.5px;
-  border-radius: inherit;
-  corner-shape: inherit;
-  background: conic-gradient(var(--workspace-pink) 0deg, var(--workspace-coral) var(--border-angle), transparent var(--border-angle) 360deg);
-  mask: linear-gradient(var(--foreground) 0 0) content-box, linear-gradient(var(--foreground) 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
+  z-index: -1;
+  left: var(--pointer-x, 50%);
+  top: var(--pointer-y, 50%);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  filter: blur(9px);
+  transform: translate(-50%, -50%);
   opacity: 0;
+  transition: opacity 100ms ease-out;
+}
+
+.workspace-add-ripple {
+  position: absolute;
+  z-index: 30;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  mask-image: radial-gradient(circle, transparent 25%, black 45%, black 60%, transparent 75%);
+  animation: add-cloud-disperse 550ms ease-out forwards;
+}
+
+@keyframes add-cloud-disperse {
+  from { transform: translate(-50%, -50%) scale(0.7); opacity: 0.8; filter: blur(5px); }
+  to { transform: translate(-50%, -50%) scale(3.5); opacity: 0; filter: blur(14px); }
 }
 
 @media (hover: hover) {
@@ -311,17 +328,6 @@
   background: var(--control-hover);
 }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .workspace .workspace-add:not(:disabled):hover::before {
-    animation: border-trace 0.25s linear forwards;
-  }
-}
-
-@keyframes border-trace {
-  from { --border-angle: 0deg; }
-  to { --border-angle: 360deg; }
-}
-
 .workspace [data-slot="button"],
 .workspace-tool-panel [data-slot="button"],
 .workspace-tool-panel [data-slot="input"],
@@ -352,6 +358,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .workspace-add-ripple { display: none; }
   .workspace *, .workspace-dialog, .workspace-dialog *, .workspace-tool-panel, .workspace-tool-panel *,
   [data-slot="dialog-overlay"], .workspace-menu {
     animation: none !important;

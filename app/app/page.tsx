@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { preconnect } from "react-dom";
 import { AiConnectNotice } from "@/components/ai-connect-notice";
 import { Workspace } from "@/components/workspace";
 import type { GraphItem } from "@/lib/graph";
@@ -9,6 +10,8 @@ import { signOut } from "../login/actions";
 export const metadata = { title: "Graph · Pandora" };
 
 export default function AppPage({ searchParams }: PageProps<"/app">) {
+  // Thumbnails load on hover (D-158): an open connection to storage makes that first image fast.
+  preconnect(process.env.NEXT_PUBLIC_SUPABASE_URL!, { crossOrigin: "anonymous" });
   return <main className="h-dvh"><Suspense fallback={<p role="status" className="p-6 text-sm text-muted-foreground">Loading workspace…</p>}><SignedInWorkspace searchParams={searchParams} /></Suspense></main>;
 }
 

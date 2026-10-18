@@ -59,7 +59,7 @@ function Details({ item, items, links, existingTags, rootColors, onShow }: Omit<
         <SheetTitle className="sr-only">Details</SheetTitle>
         <SheetDescription className="sr-only">Edit this link and connect it to others.</SheetDescription>
       </SheetHeader>
-      <LinkThumb path={item.thumb} host={item.host} />
+      <LinkThumb path={item.thumb} host={item.host} seed={item.id} />
       <div className="space-y-1.5">
         <label htmlFor="detail-title" className="text-xs text-muted-foreground">Title</label>
         <Input id="detail-title" value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => saveText("title", title)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />

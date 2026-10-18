@@ -7,8 +7,7 @@ export const SHORTCUTS: [string, string][] = [
   ["/", "Search"],
   ["Enter (in Search)", "Ask your AI"],
   ["F", "Fit the graph (Reset view)"],
-  ["G", "Switch between graph and grid"],
-  ["← →", "Previous / next link you just added"],
+  ["← →", "Previous / next search result or added link"],
   ["Esc", "Close a card or panel"],
   ["?", "This list"],
 ];

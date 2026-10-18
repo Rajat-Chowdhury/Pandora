@@ -92,30 +92,52 @@ export async function listModels(provider: Provider, key: string): Promise<strin
 // Claude models that take the server-side refusal fallback (`fallbacks: "default"`).
 const FALLBACK_MODELS = new Set(["claude-opus-5-5", "claude-opus-5", "claude-fable-5-1", "claude-sonnet-5-5"]);
 
-/** One plain-text completion with the user's own key. Throws AiError. Long answers (`maxTokens` > 1024) get 60 s. */
-export async function complete(provider: Provider, key: string, model: string, system: string, prompt: string, maxTokens = 1024): Promise<string> {
-  const timeout = maxTokens > 1024 ? 60_000 : TIMEOUT;
+/** A screenshot sent with a prompt (D-153): base64 JPEG, already downsized. */
+export type AiImage = { mediaType: "image/jpeg"; data: string };
+/**
+ * maxTokens: room for the answer, and for thinking on models that always think (Claude Opus 5.5 counts thinking
+ * against max_tokens, so a small cap returns an empty answer). json: ask for JSON where the API supports it safely.
+ */
+export type AiOptions = { maxTokens?: number; images?: AiImage[]; json?: boolean };
+const LONG = 45_000; // tagging a batch with screenshots, or reading a whole library, takes longer than a ping
+
+/** One completion with the user's own key, optionally with screenshots. Throws AiError. */
+export async function complete(provider: Provider, key: string, model: string, system: string, prompt: string, opts: AiOptions = {}): Promise<string> {
+  const { maxTokens = 8000, images = [], json = false } = opts;
   if (provider === "openrouter" || provider === "openai") {
     const url = provider === "openrouter" ? "https://openrouter.ai/api/v1/chat/completions" : "https://api.openai.com/v1/chat/completions";
     const headers = provider === "openrouter" ? { ...bearer(key), "X-OpenRouter-Title": "Pandora" } : bearer(key);
-    const body = { model, messages: [{ role: "system", content: system }, { role: "user", content: prompt }] };
-    const res = (await call(url, { method: "POST", headers, body: JSON.stringify(body) }, timeout)) as { choices?: { message?: { content?: string } }[] };
+    const content = images.length ? [{ type: "text", text: prompt }, ...images.map((i) => ({ type: "image_url", image_url: { url: `data:${i.mediaType};base64,${i.data}` } }))] : prompt;
+    // No temperature or JSON mode here: reasoning models and some OpenRouter providers reject them; the prompt asks for JSON.
+    const body = { model, messages: [{ role: "system", content: system }, { role: "user", content }] };
+    const res = (await call(url, { method: "POST", headers, body: JSON.stringify(body) }, LONG)) as { choices?: { message?: { content?: string } }[] };
     return res.choices?.[0]?.message?.content ?? "";
   }
   if (provider === "gemini") {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-    const body = { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: prompt }] }] };
-    const res = (await call(url, { method: "POST", headers: { "x-goog-api-key": key, "content-type": "application/json" }, body: JSON.stringify(body) }, timeout)) as {
-      candidates?: { content?: { parts?: { text?: string }[] } }[];
+    const parts = [{ text: prompt }, ...images.map((i) => ({ inline_data: { mime_type: i.mediaType, data: i.data } }))];
+    const body = {
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: "user", parts }],
+      generationConfig: { temperature: 0, maxOutputTokens: maxTokens, ...(json ? { responseMimeType: "application/json" } : {}) },
     };
-    return res.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+    const res = (await call(url, { method: "POST", headers: { "x-goog-api-key": key, "content-type": "application/json" }, body: JSON.stringify(body) }, LONG)) as {
+      candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
+    };
+    return res.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text ?? "").join("") ?? "";
   }
   try {
-    const res = await anthropic(key, timeout).beta.messages.create({
+    // No temperature: newer Claude models reject sampling parameters with a 400.
+    const res = await anthropic(key, LONG).beta.messages.create({
       model,
       max_tokens: maxTokens,
       system,
-      messages: [{ role: "user", content: prompt }],
+      messages: [
+        {
+          role: "user",
+          content: images.length ? [...images.map((i) => ({ type: "image" as const, source: { type: "base64" as const, media_type: i.mediaType, data: i.data } })), { type: "text" as const, text: prompt }] : prompt,
+        },
+      ],
       ...(FALLBACK_MODELS.has(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
     });
     if (res.stop_reason === "refusal") throw new AiError("unavailable");
@@ -129,14 +151,22 @@ export async function complete(provider: Provider, key: string, model: string, s
 /**
  * Runs a prompt on the signed-in user's connected AI and records the outcome on the connection,
  * so Settings shows "working" or the last error. Never throws: failure = manual fallback (D-69).
+ * A model that can't read images (a 400) is asked again without them, so screenshots never cost a working setup.
  */
-export async function runAi(supabase: SupabaseClient<Database>, system: string, prompt: string, maxTokens?: number): Promise<AiResult> {
+export async function runAi(supabase: SupabaseClient<Database>, system: string, prompt: string, opts: AiOptions = {}): Promise<AiResult> {
   const { data: conn } = await supabase.from("ai_connections").select("user_id,provider,model,key_ciphertext").maybeSingle();
   if (!conn?.model) return { ok: false, reason: "not_connected", message: AI_MESSAGES.not_connected };
 
   const checked_at = new Date().toISOString();
+  const ask = (o: AiOptions) => complete(conn.provider as Provider, open(conn.key_ciphertext), conn.model!, system, prompt, o);
   try {
-    const text = await complete(conn.provider as Provider, open(conn.key_ciphertext), conn.model, system, prompt, maxTokens);
+    let text: string;
+    try {
+      text = await ask(opts);
+    } catch (err) {
+      if (!(err instanceof AiError && err.reason === "model" && opts.images?.length)) throw err;
+      text = await ask({ ...opts, images: [] });
+    }
     await supabase.from("ai_connections").update({ status: "ok", last_error: null, checked_at }).eq("user_id", conn.user_id);
     return { ok: true, text, model: conn.model };
   } catch (err) {
@@ -144,4 +174,19 @@ export async function runAi(supabase: SupabaseClient<Database>, system: string, 
     await supabase.from("ai_connections").update({ status: "error", last_error: AI_MESSAGES[reason], checked_at }).eq("user_id", conn.user_id);
     return { ok: false, reason, message: AI_MESSAGES[reason] };
   }
+}
+
+/**
+ * runAi for JSON answers: parses with `parse`, and if the model wrapped or broke the JSON, asks once more for the bare
+ * object. Different models drift differently; one repair turn makes every connected model usable.
+ */
+export async function runJson<T>(supabase: SupabaseClient<Database>, system: string, prompt: string, parse: (raw: string) => T | null, opts: AiOptions = {}): Promise<{ ok: true; value: T; model: string } | { ok: false; reason: AiReason; message: string }> {
+  const first = await runAi(supabase, system, prompt, { ...opts, json: true });
+  if (!first.ok) return first;
+  const value = parse(first.text);
+  if (value !== null) return { ok: true, value, model: first.model };
+  const again = await runAi(supabase, system, `${prompt}\n\nYour previous reply could not be read. Reply again with only the JSON object described above: no prose, no code fences.`, { ...opts, json: true });
+  if (!again.ok) return again;
+  const second = parse(again.text);
+  return second !== null ? { ok: true, value: second, model: again.model } : { ok: false, reason: "unavailable", message: "Your AI's answer couldn't be used. Try again, or pick another model in Settings." };
 }

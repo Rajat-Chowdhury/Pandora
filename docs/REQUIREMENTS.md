@@ -50,7 +50,7 @@ A dark, content-first **visual graph of your design inspirations** — save a li
 ### 6.3 Items
 - FR-7 An item = URL + title + description + thumbnail + favicon + site name + note + tags + manual links + created date.
 - FR-8 Edit / delete. Delete hides the item at once and only sends the delete after a 10 s undo toast expires (D-28).
-- FR-9 **Thumbnail:** og:image if available, copied into our storage (avoids link-rot and CORS). If none → **generated ASCII placeholder** from domain + favicon. Zero paid services.
+- FR-9 **Thumbnail:** og:image if available, copied into our storage (avoids link-rot and CORS). If none → **generated ASCII placeholder** seeded by domain. Cards and zoomed-in nodes also show ASCII while thumbnails load: saved-image samples preserve the content’s colours; unavailable samples use neutral ASCII. Motifs vary by inspiration and stay stable across loading/hover (D-160/D-161). Zero paid services.
 - FR-10 Clicking "Open" goes to the original URL in a new tab (`rel="noopener noreferrer"`).
 
 ### 6.4 Tags (hierarchical)
@@ -80,7 +80,9 @@ A dark, content-first **visual graph of your design inspirations** — save a li
 - FR-22 Filter + search state lives in the URL (shareable, survives refresh).
 - FR-23 Zoom, pan, fit-to-screen, focus on node (`F`), reset (`0`).
 
-### 6.7 Grid view (secondary + accessible view)
+### 6.7 Grid view (temporarily hidden, D-151)
+
+The workspace currently exposes only the graph. Alternate-view controls and G shortcut are hidden; legacy grid URLs render the graph. Graph search has previous/next result navigation with position/total. Grid implementation is retained for later.
 - FR-24 Card grid of the same filtered set with thumbnails. Same filters/search.
 - FR-25 Fully keyboard and screen-reader navigable — this is the accessible equivalent of the canvas graph.
 
@@ -142,6 +144,8 @@ A dark, content-first **visual graph of your design inspirations** — save a li
 
 - FR-65 Tag mode expands the composer with the draft text above and a #tag entry/chip row below. Existing-tag suggestions support mouse and keyboard; Enter commits a canonical chip. Toggling mode keeps the draft and committed tags (D-129).
 - FR-66 The unavailable-AI status hint includes an accessible Enable AI in Settings action, preserving the Add draft (D-130).
+
+- FR-67 Signed-in users can submit feedback from the profile menu to Pandora’s database, with a 2,000-character limit, clear submission status and private insert-only access (D-158).
 
 ## 7. Non-functional requirements
 

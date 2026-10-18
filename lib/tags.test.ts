@@ -26,9 +26,9 @@ test("tagAncestors lists the branch root-first", () => {
   expect(tagAncestors("ascii")).toEqual(["ascii"]);
 });
 
-test("rootColor cycles the palette", () => {
+test("rootColor never repeats a root colour", () => {
   expect(rootColor(0)).toBe("oklch(0.74 0.14 25)");
-  expect(rootColor(10)).toBe(rootColor(0));
+  expect(new Set(Array.from({ length: 60 }, (_, i) => rootColor(i))).size).toBe(60);
 });
 
 test("similar words land on one branch instead of growing new ones (G1–G3)", () => {

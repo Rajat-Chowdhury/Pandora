@@ -5,6 +5,7 @@ import { useRef, useState, type RefObject } from "react";
 import { AiStatusIcon } from "@/components/ai-status-icon";
 import { AiSettings } from "@/components/ai-settings";
 import { Button } from "@/components/ui/button";
+import { FeedbackForm } from "@/components/feedback-form";
 import { ExportOptions } from "@/components/export-options";
 import { DockPanel } from "@/components/dock-panel";
 import { GraphFilters, type GraphFiltersProps } from "@/components/graph-filters";
@@ -12,13 +13,14 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 
-export type WorkspacePanel = "add" | "search" | "filters" | "profile" | "settings" | "export" | null;
+export type WorkspacePanel = "add" | "search" | "filters" | "profile" | "settings" | "export" | "feedback" | null;
 // "add" is the real capture dialog (components/add-dialog.tsx); these are the simple panels.
-const titles = { filters: "Filters", profile: "Profile", settings: "Settings", export: "Export graph" };
+const titles = { filters: "Filters", profile: "Profile", settings: "Settings", feedback: "Feedback", export: "Export graph" };
 const descriptions = {
   filters: "Make a little space for what you’re looking for.",
   profile: "The person behind this collection.",
   settings: "A quiet workspace, by design.",
+  feedback: "Help shape Pandora. Tell us what you think.",
   export: "Take your inspirations with you.",
 };
 
@@ -77,6 +79,7 @@ export function WorkspacePanels({ panel, onClose, email, onReturnFocus, anchorRe
         event.preventDefault(); onReturnFocus();
       }}>
         <DialogHeader><DialogTitle className="text-2xl">{panel && panel !== "add" ? titles[panel] : "Workspace"}</DialogTitle><DialogDescription>{panel && panel !== "add" ? descriptions[panel] : ""}</DialogDescription></DialogHeader>
+        {panel === "feedback" && <FeedbackForm />}
         {panel === "export" && <ExportOptions />}
         {panel === "profile" && <div className="space-y-5 pt-2">
           <div className="flex items-center gap-4"><div className="flex size-12 shrink-0 items-center justify-center rounded-full border bg-muted"><UserRound aria-hidden="true" className="size-5" /></div><div className="min-w-0"><p className="text-sm">Your account</p><p className="mt-1 break-words text-sm text-muted-foreground">{email}</p></div></div>

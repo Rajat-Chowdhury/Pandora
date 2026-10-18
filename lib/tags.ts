@@ -86,7 +86,8 @@ export function canonicalTag(path: string, existing: string[]): string {
 
 /** Root tag hues from docs/DESIGN_SYSTEM.md §5, handed out in order. */
 export const ROOT_HUES = [25, 60, 95, 140, 175, 210, 245, 280, 315, 350];
-export const rootColor = (index: number) => `oklch(0.74 0.14 ${ROOT_HUES[index % ROOT_HUES.length]})`;
+/** The first 10 roots use the design-system hues; after that each new root gets a fresh hue by the golden angle (D-156), so no two roots repeat. */
+export const rootColor = (index: number) => `oklch(0.74 0.14 ${index < ROOT_HUES.length ? ROOT_HUES[index] : Math.round((ROOT_HUES[0] + 18 + (index - ROOT_HUES.length) * 137.508) % 360)})`;
 
 /** A tag's colour: its root's hue, 0.06 darker per level. Unknown roots fall back to muted cream. */
 export function tagColor(path: string, rootColors: Map<string, string>): string {

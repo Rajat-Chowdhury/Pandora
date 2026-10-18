@@ -34,7 +34,8 @@ test("dock light washes in and recedes instead of appearing instantly", async ({
   await expect(search).toBeFocused();
   await page.keyboard.press("Escape");
   const workspace = page.locator(".workspace");
-  await workspace.evaluate((el) => el.setAttribute("data-populated", "true"));
+  await expect(workspace).toHaveAttribute("data-populated", "true");
+  await expect(workspace).toHaveAttribute("data-loading", "false");
   const aura = workspace.locator(".workspace-aura");
   await expect(aura).toHaveCSS("opacity", "0");
   await expect(aura).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 80)");
@@ -46,14 +47,14 @@ test("dock light washes in and recedes instead of appearing instantly", async ({
   await expect(aura).toHaveCSS("transition-delay", "0.4s");
   await page.waitForTimeout(150);
   expect(Number(await aura.evaluate((el) => getComputedStyle(el).opacity))).toBe(0);
-  await expect(aura).toHaveCSS("opacity", "0.9");
+  await expect(aura).toHaveCSS("opacity", "0.45");
   await expect(aura).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
   await workspace.evaluate((el) => el.setAttribute("data-loading", "false"));
   await expect(aura).toHaveCSS("opacity", "0");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await workspace.evaluate((el) => el.setAttribute("data-loading", "true"));
   await expect(aura).toHaveCSS("transition-property", "none");
-  await expect(aura).toHaveCSS("opacity", "0.9");
+  await expect(aura).toHaveCSS("opacity", "0.45");
 });
 
 test("empty canvas starts capture from the central link input", async ({ page }) => {
@@ -133,8 +134,15 @@ test("populated canvas keeps capture glow confined behind the dock", async ({ pa
     const style = getComputedStyle(el.querySelector(".workspace-aura")!);
     return { opacity: style.opacity, height: style.height, bottom: style.bottom, pointerEvents: style.pointerEvents, transition: style.transitionProperty };
   });
-  expect(await glow()).toMatchObject({ opacity: "0", height: "320px", bottom: "-90px", pointerEvents: "none", transition: "none" });
-  await expect(workspace.locator(".workspace-aura")).toHaveCSS("mask-image", /linear-gradient/);
+  await expect(workspace).toHaveAttribute("data-loading", "false");
+  await expect(workspace.locator(".workspace-aura")).toHaveCSS("opacity", "0");
+  expect(await glow()).toMatchObject({ opacity: "0", height: "122px", bottom: "-32px", pointerEvents: "none", transition: "none" });
+  await expect(workspace.locator(".workspace-aura")).toHaveCSS("filter", "blur(24px)");
+  await expect(workspace.locator(".workspace-aura")).toHaveCSS("mask-image", "none");
+  await expect(workspace.locator(".workspace-aura [data-mesh-field]")).toHaveAttribute("data-mesh-moving", "false");
+  const auraBounds = (await workspace.locator(".workspace-aura").boundingBox())!;
+  const dockBounds = (await page.getByRole("toolbar", { name: "Canvas tools" }).boundingBox())!;
+  expect(Math.abs(auraBounds.y + auraBounds.height / 2 - (dockBounds.y + dockBounds.height / 2))).toBeLessThan(1);
   for (const open of [() => page.getByRole("button", { name: "Add new", exact: true }).click(), () => page.getByRole("searchbox", { name: "Search inspirations", exact: true }).click()]) {
     await open();
     await expect(workspace).toHaveAttribute("data-loading", "false");
@@ -147,7 +155,7 @@ test("populated canvas keeps capture glow confined behind the dock", async ({ pa
   const input = page.getByRole("searchbox", { name: "Search inspirations", exact: true });
   await input.fill("motion");
   await expect(workspace).toHaveAttribute("data-loading", "true");
-  expect((await glow()).opacity).toBe("0.9");
+  expect((await glow()).opacity).toBe("0.45");
   await page.clock.runFor(1100);
   await expect(workspace).toHaveAttribute("data-loading", "false");
   expect((await glow()).opacity).toBe("0");
@@ -271,7 +279,7 @@ test("mesh has a safe fallback when WebGL is unavailable", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("profile is a rounded pill and only Add traces its border once", async ({ page }) => {
+test("Add has a pointer cloud and disperses it on activation", async ({ page }) => {
   await page.goto("/tokens#workspace");
   await showDock(page);
   const workspace = page.getByRole("region", { name: "Workspace preview" });
@@ -280,14 +288,25 @@ test("profile is a rounded pill and only Add traces its border once", async ({ p
   expect(bounds!.width).toBeGreaterThan(bounds!.height);
   await expect(profile).toHaveCSS("border-radius", "9999px");
   const add = workspace.getByRole("button", { name: "Add new" });
+  await expect(add).toHaveCSS("overflow", "hidden");
   const idleFill = await add.evaluate((el) => getComputedStyle(el).backgroundImage);
   await add.hover();
   await expect(add).toHaveCSS("background-image", idleFill);
   await expect(add).toHaveCSS("transition-property", "opacity, box-shadow");
-  expect(await add.evaluate((el) => getComputedStyle(el, "::before").animationIterationCount)).toBe("1");
-  await expect.poll(() => add.evaluate((el) => parseFloat(getComputedStyle(el, "::before").getPropertyValue("--border-angle")))).toBe(360);
+  const addBounds = (await add.boundingBox())!;
+  await page.mouse.move(addBounds.x + 7, addBounds.y + 12);
+  await expect.poll(() => add.evaluate((el) => getComputedStyle(el, "::before").opacity)).toBe("1");
+  expect(await add.evaluate((el) => el.style.getPropertyValue("--pointer-x"))).toBe("7px");
+  expect(await add.evaluate((el) => getComputedStyle(el, "::before").backgroundImage)).toContain("radial-gradient");
+  await add.click();
+  const ripple = workspace.locator(".workspace-add-ripple");
+  await expect(ripple).toBeVisible();
+  await expect(ripple).toHaveCSS("animation-name", "add-cloud-disperse");
+  await expect(page.getByLabel("Links, and what they are", { exact: true })).toBeVisible();
+  await expect(ripple).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await page.mouse.move(0, 0);
-  expect(await add.evaluate((el) => getComputedStyle(el, "::before").opacity)).toBe("0");
+  await expect.poll(() => add.evaluate((el) => getComputedStyle(el, "::before").opacity)).toBe("0");
   const search = workspace.getByRole("searchbox", { name: "Search inspirations", exact: true });
   const idleSearch = await search.evaluate((el) => getComputedStyle(el).backgroundColor);
   await search.hover();
@@ -296,6 +315,10 @@ test("profile is a rounded pill and only Add traces its border once", async ({ p
   await page.emulateMedia({ reducedMotion: "reduce" });
   await add.hover();
   expect(await add.evaluate((el) => getComputedStyle(el, "::before").animationName)).toBe("none");
+  await add.focus();
+  await add.press("Enter");
+  await expect(page.getByLabel("Links, and what they are", { exact: true })).toBeVisible();
+  await expect(workspace.locator(".workspace-add-ripple")).toHaveCount(0);
 });
 
 test("source toggle, frosted profile menu and motion setting work", async ({ page }) => {
@@ -672,4 +695,44 @@ test("search shows matches on canvas and only notifies for no results", async ({
   await expect(notice).toBeVisible();
   await search.fill("");
   await expect(notice).toHaveCount(0);
+});
+
+test("search pager browses graph results while alternate view stays hidden", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/tokens?layout=grid#workspace");
+  await page.getByRole("radio", { name: "Popular", exact: true }).click();
+  const dock = page.getByRole("toolbar", { name: "Canvas tools" });
+  const search = dock.getByRole("searchbox");
+  await expect(page.getByRole("button", { name: /Show as (grid|graph)/ })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Grid", exact: true })).toHaveCount(0);
+  await search.fill("pricing");
+  const counter = dock.getByRole("status", { name: "Search result position", exact: true });
+  await expect(counter).toHaveText(/^1 \/ [2-9]\d*$/);
+  const card = page.locator("[data-node-preview]");
+  await expect(card).toBeVisible();
+  const first = await card.getAttribute("aria-label");
+  const previous = dock.getByRole("button", { name: "Previous search result" });
+  const next = dock.getByRole("button", { name: "Next search result" });
+  await expect(previous).toBeDisabled();
+  await next.click();
+  await expect(counter).toHaveText(/^2 \/ /);
+  await expect(card).not.toHaveAttribute("aria-label", first!);
+  await previous.click();
+  await expect(card).toHaveAttribute("aria-label", first!);
+  await expect(counter).toHaveText(/^1 \/ /);
+  await page.keyboard.press("ArrowRight");
+  await expect(counter).toHaveText(/^2 \/ /);
+  await next.click();
+  await expect(counter).toHaveText("3 / 3");
+  await expect(next).toBeDisabled();
+  await page.setViewportSize({ width: 360, height: 780 });
+  const bounds = (await dock.boundingBox())!;
+  expect(bounds.x).toBeGreaterThanOrEqual(0);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(360);
+  await search.fill("button");
+  await expect(counter).toHaveText(/^1 \/ /);
+  await search.fill("qzxvplm987654");
+  await expect(counter).toHaveCount(0);
+  await search.fill("");
+  await expect(counter).toHaveCount(0);
 });

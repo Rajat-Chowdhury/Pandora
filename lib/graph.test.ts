@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { buildGraph, didYouMean, neighbours, searchItems, tagNodeId, type GraphItem } from "./graph";
+import { buildGraph, didYouMean, neighbours, queryConcepts, searchItems, tagNodeId, type GraphItem } from "./graph";
 
 const roots = new Map([["motion", "oklch(0.74 0.14 25)"], ["components", "oklch(0.74 0.14 210)"]]);
 const item = (id: string, tags: string[], title = id): GraphItem => ({ id, title, url: `https://x.dev/${id}`, host: "x.dev", thumb: null, tags });
@@ -58,4 +58,19 @@ test("a whole sentence works: stop words dropped, each word fuzzy, synonyms expa
 test("no results suggests the closest words that do find something", () => {
   expect(didYouMean(items, "sliider scrolll")).toBe("slider scroll");
   expect(didYouMean(items, "zzzz")).toBeNull();
+});
+
+test("phrases that are tags count as one concept, and a link must match every concept", () => {
+  const lib = [
+    item("darkDash", ["pages/dashboard", "visual/dark-mode"], "AI agent dashboard"),
+    item("landing", ["pages/landing"], "Landing page by James"),
+    item("blend", ["visual/3d"], "You can use css mix-blend-mode to make knockout text"),
+    item("darkLanding", ["pages/landing", "visual/dark-mode"], "Night launch site"),
+  ];
+  expect(queryConcepts(["dark", "mode", "landing", "pages"], ["pages", "landing", "visual", "dark-mode"])).toEqual(["dark-mode", "landing-pages"]);
+  expect([...searchItems(lib, "dark mode landing pages")!]).toEqual(["darkLanding"]);
+  expect([...searchItems(lib.slice(0, 3), "dark mode landing pages")!]).toEqual([]); // nothing is both: say so, don't light either half
+  expect([...searchItems(lib, "landing pages")!].sort()).toEqual(["darkLanding", "landing"]);
+  expect([...searchItems(lib, "nice landing pages")!].sort()).toEqual(["darkLanding", "landing"]); // unknown words don't veto
+  expect([...searchItems(lib, "dashboard knockout")!]).toEqual(["darkDash"]); // "knockout" is only on another link: a describing word can't empty what the tags agree on
 });

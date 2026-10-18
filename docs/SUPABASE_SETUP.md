@@ -44,3 +44,7 @@ Your invited email and your Google account email must match. Supabase links the 
 - `npm run dev -- -p 3100`, open `/login`, and request a magic link. It should arrive, and the link should land on `/app` showing your email.
 - Try an email that wasn't invited. You get the same "If … has an invite" message, but no email arrives.
 - Join the waitlist from `/`, then check **Table Editor → waitlist**.
+
+## Feedback (D-158) — migration pending
+
+Run `supabase/migrations/20261018010000_feedback.sql` in the linked project’s SQL Editor before accepting feedback. This session has no Supabase admin connector, linked CLI project or admin credentials, so the migration has not been applied. It creates `public.feedback` with authenticated own-user insertion only; clients cannot read, update or delete feedback. Review submissions in **Table Editor → feedback**; user IDs link to Authentication → Users. No email delivery or admin inbox is included.

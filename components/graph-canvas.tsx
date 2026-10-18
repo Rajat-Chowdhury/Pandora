@@ -9,33 +9,28 @@ import { setItemTags } from "@/app/app/actions";
 import { LinkThumb, thumbSrc } from "@/components/link-thumb";
 import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
-import { buildGraph, neighbours, searchItems, type GraphItem, type GraphNode } from "@/lib/graph";
+import { buildGraph, neighbours, searchItems, tagNodeId, type GraphItem, type GraphNode } from "@/lib/graph";
 import type { GraphView } from "@/lib/graph-view";
-import { rootColor, tagColor } from "@/lib/tags";
+import { rootColor, tagAncestors, tagColor } from "@/lib/tags";
+import { asciiThumbSrc, fallbackAsciiSrc } from "@/lib/ascii";
+import { clusterPull } from "@/lib/graph-forces";
 
 type Node = NodeObject<GraphNode>;
 export type GraphApi = { fit: () => void };
 
+/** From this many links, the first layout runs hidden behind a status line instead of visibly untangling (D-159). */
+const LARGE_GRAPH = 300;
 const THUMB_ZOOM = 2.4; // Q-09: below this, items are dots; above, thumbnails (D-22)
 const DIM = 0.14;
-const MAX_ZOOM = 8; // thumbnails (640px) stay sharp; titles stay readable
+const FADE = 0.06; // search: everything unrelated to the results recedes further than a hover dim (D-150)
+const SEARCH_ZOOM = 3.4; // a lone result is shown with its thumbnail and some context, not filling the screen
+const MAX_ZOOM = 12; // thumbnails (640px) stay sharp; titles stay readable
 // Screen px the fitted graph keeps clear of: header (brand, profile) on top, the dock below (D-39).
 const SAFE = { top: 84, bottom: 104, side: 32 };
 const HIT_PX = 14; // minimum on-screen hover radius, however far out you zoom
+const ZOOM_OUT_ROOM = 0.7; // at most zoomed out, the whole graph still fills 70% of the clear area
+const TAP_PX = 24; // finger-sized reach for a tap on touch screens (D-166)
 
-/** Pulls nodes toward the centre; unconnected ones harder so orphans don't drift off-screen. */
-function centrePull(linked: number, orphan: number) {
-  let nodes: Node[] = [];
-  const force = (alpha: number) => {
-    for (const n of nodes) {
-      const k = (n.degree ? linked : orphan) * alpha;
-      n.vx = (n.vx ?? 0) - (n.x ?? 0) * k;
-      n.vy = (n.vy ?? 0) - (n.y ?? 0) * k;
-    }
-  };
-  force.initialize = (all: Node[]) => void (nodes = all);
-  return force;
-}
 const BG = "#121211";
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const EMPTY = { nodes: [], links: [] };
@@ -108,7 +103,7 @@ export default function GraphCanvas({
   // Paint reads these refs; changing them only needs a repaint, not a React render of the canvas.
   const focus = useRef<Set<string> | null>(null);
   const matchRef = useRef(matches);
-  const images = useRef(new Map<string, HTMLImageElement>());
+  const images = useRef(new Map<string, { path: string | null; image: HTMLImageElement; ascii: HTMLImageElement; fallback: HTMLImageElement }>());
   const font = useRef("sans-serif");
   const [reduced] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches); // client-only component
   const fitted = useRef(false);
@@ -129,9 +124,10 @@ export default function GraphCanvas({
   };
 
   /** Like zoomToFit, but centres in the usable area so nothing hides under the header or dock. */
-  const fitTo = (filter?: (n: Node) => boolean) => {
+  const fitTo = (filter?: (n: Node) => boolean, maxZoom = MAX_ZOOM) => {
     const g = fg.current;
-    const k = fitScale(filter);
+    const fitK = fitScale(filter);
+    const k = fitK && Math.min(fitK, maxZoom);
     const b = g?.getGraphBbox(filter);
     if (!g || !k || !b) return;
     const ms = reduced ? 0 : 500;
@@ -154,10 +150,33 @@ export default function GraphCanvas({
     return () => ro.disconnect();
   }, []);
 
+  // What a search keeps lit (D-150): the matching links plus every tag node on their paths; the rest fades.
+  const related = useMemo(() => {
+    if (!matches) return null;
+    const keep = new Set(matches);
+    for (const i of items) if (matches.has(i.id)) for (const t of i.tags) for (const a of tagAncestors(t)) keep.add(tagNodeId(a));
+    return keep;
+  }, [matches, items]);
+  const relatedRef = useRef(related);
+
   useEffect(() => {
     matchRef.current = matches;
+    relatedRef.current = related;
     redraw();
-  }, [matches]);
+  }, [matches, related]);
+
+  // When a search settles, fly to its results; clearing it flies back to everything. Keyed on which links match, so a
+  // refresh that rebuilds the same set doesn't move the camera. No results: stay put (the panel says so).
+  const matchKey = matches ? [...matches].sort().join("|") : null;
+  const lastKey = useRef(matchKey);
+  useEffect(() => {
+    if (lastKey.current === matchKey) return;
+    lastKey.current = matchKey;
+    if (!fitted.current) return; // the first layout fit comes first
+    const m = matchRef.current;
+    if (m && !m.size) return;
+    fitRef.current(m ? (n) => m.has(String(n.id)) : undefined, m ? SEARCH_ZOOM : MAX_ZOOM);
+  }, [matchKey]);
 
   useEffect(() => {
     // Fit the search matches when there are any (D-39); no matches or no search fits everything.
@@ -173,6 +192,13 @@ export default function GraphCanvas({
   // ticks already use them; one frame after mount, configure them and then hand over the data.
   const ready = size.w > 0;
   const [armed, setArmed] = useState(false);
+  // Big libraries: keep the canvas hidden until the first layout settles, then fade it in (D-159).
+  const [settled, setSettled] = useState(items.length < LARGE_GRAPH);
+  useEffect(() => {
+    if (!armed || settled) return;
+    const t = window.setTimeout(() => setSettled(true), 6000); // never stuck behind the status line
+    return () => clearTimeout(t);
+  }, [armed, settled]);
   useEffect(() => {
     if (!ready) return;
     const frame = requestAnimationFrame(() => {
@@ -191,7 +217,7 @@ export default function GraphCanvas({
   function applyForces(g: ForceGraphMethods<Node>) {
     (g.d3Force("charge") as unknown as { strength: (n: number) => void } | undefined)?.strength(-repel);
     (g.d3Force("link") as unknown as { distance: (fn: (l: { kind: string }) => number) => void } | undefined)?.distance((l) => (l.kind === "tree" ? distance : distance * 0.625));
-    g.d3Force("pull", centrePull(pull, Math.max(pull * 6, 0.02)) as never); // orphans pulled harder so they stay near
+    g.d3Force("pull", clusterPull(pull, Math.max(48, distance * 1.5), display?.tags ?? true) as never);
   }
   // Forces sliders (D-109): re-apply and let the layout settle again.
   useEffect(() => {
@@ -200,7 +226,7 @@ export default function GraphCanvas({
     applyForces(g);
     g.d3ReheatSimulation();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- applyForces reads these values
-  }, [repel, distance, pull, armed]);
+  }, [repel, distance, pull, armed, display?.tags]);
 
   useEffect(() => {
     groupRef.current = groupColors;
@@ -242,10 +268,13 @@ export default function GraphCanvas({
     setActive(node);
   };
 
+  const handledFocus = useRef<string | null>(null);
   useEffect(() => {
-    if (!focusId || !armed) return;
+    if (!focusId) { handledFocus.current = null; return; }
+    if (!armed || handledFocus.current === focusId) return;
     const node = (data.nodes as Node[]).find((n) => n.id === focusId);
     if (!node) return; // not in the refreshed library yet; runs again when it arrives
+    handledFocus.current = focusId;
     // A node with a settled position can be reached now; a new one first has to find its place.
     if (positions.has(focusId)) requestAnimationFrame(() => goTo(node, true)); // after this commit, not inside it
     else follow.current = { id: focusId, open: true };
@@ -259,31 +288,24 @@ export default function GraphCanvas({
     if (!pinned.current) hideTimer.current = window.setTimeout(() => setActive(null), 180);
   };
 
+  // Thumbnails load only when needed: a hovered card, or nodes zoomed in on screen (D-158).
   const thumb = (item: GraphItem) => {
-    if (!item.thumb) return null;
-    let img = images.current.get(item.id);
-    if (!img) {
-      img = new Image();
-      img.crossOrigin = "anonymous"; // same-origin pixels later for the ASCII renderer (D-13)
-      img.onload = () => redraw();
-      img.src = thumbSrc(item.thumb);
-      images.current.set(item.id, img);
+    let entry = images.current.get(item.id);
+    if (!entry || entry.path !== item.thumb) {
+      const image = new Image(), ascii = new Image(), fallback = new Image();
+      image.crossOrigin = "anonymous";
+      for (const img of [image, ascii, fallback]) img.onload = () => redraw();
+      fallback.src = fallbackAsciiSrc(item.thumb ?? item.id);
+      if (item.thumb) {
+        ascii.src = asciiThumbSrc(item.thumb);
+        image.src = thumbSrc(item.thumb);
+      }
+      entry = { path: item.thumb, image, ascii, fallback };
+      images.current.set(item.id, entry);
     }
-    return img.complete && img.naturalWidth ? img : null;
+    return [entry.image, entry.ascii, entry.fallback].find((img) => img.complete && img.naturalWidth) ?? null;
   };
 
-  // Warm every thumbnail in idle time, a few at a time, so hover cards and zoomed nodes show images at once (D-142).
-  useEffect(() => {
-    const queue = items.filter((i) => i.thumb && !images.current.has(i.id));
-    let timer = 0;
-    const step = () => {
-      queue.splice(0, 6).forEach(thumb);
-      if (queue.length) timer = window.setTimeout(step, 80); // small batches keep the first frames smooth
-    };
-    timer = window.setTimeout(step, 300);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- thumb only reads refs
-  }, [items]);
 
   // Visible graph area for this frame (set in onRenderFramePre); nodes outside it skip painting (D-145).
   const view = useRef<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
@@ -292,8 +314,10 @@ export default function GraphCanvas({
     const v = view.current, nx = node.x ?? 0, ny = node.y ?? 0, pad = 40 / scale; // room for labels and thumbnails
     if (v && (nx < v.x0 - pad || nx > v.x1 + pad || ny < v.y0 - pad || ny > v.y1 + pad)) return;
     const id = String(node.id);
-    const dimmed = (focus.current && !focus.current.has(id)) || (matchRef.current && node.kind === "item" && !matchRef.current.has(id));
-    ctx.globalAlpha = dimmed ? DIM : 1;
+    const faded = relatedRef.current && !relatedRef.current.has(id);
+    const dimmed = faded || (focus.current && !focus.current.has(id));
+    const alpha = faded ? FADE : dimmed ? DIM : 1;
+    ctx.globalAlpha = alpha;
     const x = node.x ?? 0, y = node.y ?? 0;
 
     if (node.kind === "tag") {
@@ -305,7 +329,7 @@ export default function GraphCanvas({
       ctx.lineWidth = 1.4;
       ctx.strokeStyle = node.color;
       ctx.stroke();
-      label(ctx, node.label, x, y + r + 2, scale, clamp((scale - 0.55) / 0.4) * (dimmed ? DIM : 1), true);
+      label(ctx, node.label, x, y + r + 2, scale, clamp((scale - 0.55) / 0.4) * alpha, true);
       return;
     }
 
@@ -325,13 +349,13 @@ export default function GraphCanvas({
       ctx.beginPath();
       ctx.roundRect(x - w / 2, y - h / 2, w, h, 1.5);
       ctx.stroke();
-      label(ctx, node.label, x, y + h / 2 + 2, scale, clamp((scale - 2) / 0.6) * (dimmed ? DIM : 1));
+      label(ctx, node.label, x, y + h / 2 + 2, scale, clamp((scale - 2) / 0.6) * alpha);
     } else {
       ctx.beginPath();
       ctx.arc(x, y, 3.2, 0, Math.PI * 2);
       ctx.fillStyle = color;
       ctx.fill();
-      label(ctx, node.label, x, y + 5, scale, clamp((scale - 2) / 0.6) * (dimmed ? DIM : 1));
+      label(ctx, node.label, x, y + 5, scale, clamp((scale - 2) / 0.6) * alpha);
     }
   };
 
@@ -347,11 +371,47 @@ export default function GraphCanvas({
     ctx.globalAlpha = 1;
   };
 
+  // A click or tap on a link pins its card; on a tag it highlights the branch; on empty canvas it clears both.
+  function select(node: Node | null) {
+    pinned.current = node?.kind === "item";
+    setFocus(node);
+    setActive(node?.kind === "item" ? node : null);
+  }
+  // Touch has no hover, and the graph library drops a tap as a "drag" once the finger moves 1px. A short, nearly still
+  // tap on the canvas selects the nearest node within a finger's reach instead (D-166).
+  const tap = useRef<{ x: number; y: number; t: number } | null>(null);
+  const onTapStart = (e: React.PointerEvent) => {
+    tap.current = e.pointerType !== "mouse" && e.target instanceof HTMLCanvasElement ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
+  };
+  const onTapEnd = (e: React.PointerEvent) => {
+    const start = tap.current, g = fg.current, rect = box.current?.getBoundingClientRect();
+    tap.current = null;
+    if (!start || !g || !rect || e.timeStamp - start.t > 500 || Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) return;
+    const px = e.clientX - rect.left, py = e.clientY - rect.top;
+    let best: Node | null = null, bestD = TAP_PX;
+    for (const n of data.nodes as Node[]) {
+      if (relatedRef.current && !relatedRef.current.has(String(n.id))) continue; // faded by a search: not tappable
+      const p = g.graph2ScreenCoords(n.x ?? 0, n.y ?? 0);
+      const d = Math.hypot(p.x - px, p.y - py) - (n.kind === "item" ? 2 : 0); // links win ties over their tags
+      if (d < bestD) {
+        best = n;
+        bestD = d;
+      }
+    }
+    select(best);
+  };
+
   const item = active?.item;
   const reviewAt = item && review ? review.ids.indexOf(item.id) : -1;
 
   return (
-    <div ref={box} className="absolute inset-0">
+    <>
+    {!settled && (
+      <p role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
+        <span className="animate-pulse motion-reduce:animate-none">Arranging {items.length.toLocaleString()} links…</span>
+      </p>
+    )}
+    <div ref={box} onPointerDown={onTapStart} onPointerUp={onTapEnd} className={`absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none ${settled ? "opacity-100" : "opacity-0"}`}>
       {size.w > 0 && (
         <ForceGraph2D<GraphNode>
           ref={fg}
@@ -372,6 +432,8 @@ export default function GraphCanvas({
             ctx.fill();
           }}
           linkColor={(l) => {
+            const ends = [l.source, l.target].map((e) => String(typeof e === "object" ? e.id : e));
+            if (relatedRef.current && !ends.every((e) => relatedRef.current!.has(e))) return "rgb(247 244 237 / 0.03)";
             const touched = focus.current && [l.source, l.target].every((e) => focus.current!.has(String(typeof e === "object" ? e.id : e)));
             return touched ? "rgb(247 244 237 / 0.55)" : l.kind === "tree" ? "rgb(247 244 237 / 0.16)" : "rgb(247 244 237 / 0.09)";
           }}
@@ -387,11 +449,12 @@ export default function GraphCanvas({
           maxZoom={MAX_ZOOM}
           onEngineStop={() => {
             if (!armed || !fg.current) return;
+            setSettled(true);
             for (const n of data.nodes as Node[]) if (n.x !== undefined && n.y !== undefined) positions.set(n.id, { x: n.x, y: n.y });
-            // Zoom-out floor = half the zoom that fits everything, so any library size can still be fitted
-            // but never shrunk to a speck. Recomputed whenever the layout settles (new links, drags).
+            // Zoom-out floor (D-167): just past the zoom that fits everything, so you can always see the whole graph
+            // but never shrink it into empty space. Recomputed whenever the layout settles (new links, drags).
             const fit = fitScale();
-            const floor = fit ? Math.min(fit / 2, 1) : minZoom;
+            const floor = fit ? fit * ZOOM_OUT_ROOM : minZoom;
             const want = follow.current;
             const followed = want && (data.nodes as Node[]).find((n) => n.id === want.id);
             if (followed) goTo(followed, want.open);
@@ -410,16 +473,8 @@ export default function GraphCanvas({
             setFocus(node);
             showCard(node);
           }}
-          onNodeClick={(node) => {
-            pinned.current = node.kind === "item";
-            setFocus(node);
-            setActive(node.kind === "item" ? node : null);
-          }}
-          onBackgroundClick={() => {
-            pinned.current = false;
-            setFocus(null);
-            setActive(null);
-          }}
+          onNodeClick={select}
+          onBackgroundClick={() => select(null)}
           onRenderFramePre={() => {
             const g = fg.current;
             if (!g) return;
@@ -430,7 +485,7 @@ export default function GraphCanvas({
             if (!card.current || !active || !fg.current) return;
             const p = fg.current.graph2ScreenCoords(active.x ?? 0, active.y ?? 0);
             const x = Math.max(12, Math.min(p.x + 14, size.w - card.current.offsetWidth - 12));
-            const y = Math.max(12, Math.min(p.y - 20, size.h - card.current.offsetHeight - 12));
+            const y = Math.max(12, Math.min(p.y - 20, size.h - card.current.offsetHeight - SAFE.bottom));
             card.current.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
           }}
         />
@@ -440,13 +495,14 @@ export default function GraphCanvas({
         <div
           ref={card}
           data-node-preview role="dialog"
+          style={{ maxHeight: `calc(100% - ${SAFE.bottom + 12}px)` }}
           aria-label={item.title}
           className="pointer-events-auto absolute top-0 left-0 z-20 flex max-h-[calc(100%-1.5rem)] w-72 max-w-[calc(100%-1.5rem)] flex-col gap-3 overflow-y-auto overscroll-contain rounded-xl border bg-popover p-3 shadow-lg *:shrink-0"
           onPointerEnter={() => window.clearTimeout(hideTimer.current)}
           onFocus={() => (pinned.current = true)} // typing in the card shouldn't let it vanish
           onPointerLeave={() => showCard(null)}
         >
-          <LinkThumb path={item.thumb} host={item.host} />
+          <LinkThumb path={item.thumb} host={item.host} seed={item.id} />
           <div className="flex items-start gap-2 px-1">
             <div className="min-w-0 flex-1 space-y-1">
               <p className="line-clamp-2 text-sm leading-snug">{item.title}</p>
@@ -517,6 +573,7 @@ export default function GraphCanvas({
         ))}
       </ul>
     </div>
+    </>
   );
 }
 

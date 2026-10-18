@@ -17,7 +17,7 @@ export function ItemGrid({ items, rootColors, onOpen, onDelete }: { items: Graph
     <ul aria-label="Your inspirations" className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
       {items.map((item) => (
         <li key={item.id} className="group flex flex-col gap-2 rounded-xl border bg-card p-2">
-          <LinkThumb path={item.thumb} host={item.host} />
+          <LinkThumb path={item.thumb} host={item.host} seed={item.id} />
           <div className="min-w-0 flex-1 space-y-1 px-1">
             <h3 className="text-sm leading-snug">
               <button type="button" className="line-clamp-2 text-left hover:underline" onClick={() => onOpen(item)}>

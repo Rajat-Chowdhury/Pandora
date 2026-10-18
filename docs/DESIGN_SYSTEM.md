@@ -77,7 +77,7 @@ Ten root-tag hues in **OKLCH**, equal lightness and chroma, so no hue shouts lou
 L 0.74  C 0.14  H ∈ { 25, 60, 95, 140, 175, 210, 245, 280, 315, 350 }
 ```
 
-- Assigned to new root tags in order, and editable in Filters → Groups.
+- Assigned to new root tags in order, and editable in Filters → Groups. **Past ten roots (D-156)** each new root gets a fresh hue stepped by the golden angle (137.5°) at the same L and C, so colours never repeat.
 - **Child tags** keep the root hue and step L by −0.06 per depth level (`a` 0.74 → `a/b` 0.68 → `a/b/c` 0.62).
 - **Item nodes** use their primary tag's colour. Untagged items use `--fg-40` (orphans read as grey).
 - **Tag nodes** are drawn larger, as a ring. **Item nodes** are drawn as filled dots.
@@ -221,3 +221,13 @@ Before any UI PR merges:
 2. Taste skill review: no generic AI look (no purple gradients, no emoji icons, no centred-everything).
 3. Keyboard-only walkthrough of the changed flow.
 4. Reduced-motion check.
+
+
+**Current processing aura (D-153):** reuse the empty canvas WorkspaceMesh, cropped to a 220px ellipse centred behind the bottom toolbar. Radial fade and 16px blur soften every edge; the same coral/pink/blue shader flows within it. Pending work alone controls visibility, with a 400ms entrance delay and fade/scale exit. Reduced motion/Background motion off retain the static mesh. This supersedes the historical SVG shoreline descriptions.
+
+**Loose inspirations (D-154):** untagged/disconnected nodes sit on a nearby rim outside the tagged cluster rather than being pulled to its centre. Their colours and interactions are unchanged.
+
+
+**Processing halo refinement (D-155):** the current mesh follows the toolbar outline with an even 18px inset, 94px height and 10px blur. It has no oval mask; it stays close to the controls. This supersedes the wider elliptical footprint of D-153.
+
+**Current aura and Add interaction (D-163–D-165):** processing halo extends 32px around the toolbar with 24px blur, 122px height, 0.45 opacity, shader speed 1.2 and 3s drift. Add hover uses a pointer-following gradient cloud; activation disperses a 550ms ripple from that point (button centre for keyboard). Reduced motion skips dispersal and stops ambient mesh movement. These values supersede the earlier halo dimensions and border trace.

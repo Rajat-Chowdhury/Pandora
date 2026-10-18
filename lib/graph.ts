@@ -1,5 +1,5 @@
 import Fuse from "fuse.js";
-import { synonymsOf, tagAncestors, tagColor } from "./tags";
+import { sameWord, synonymsOf, tagAncestors, tagColor } from "./tags";
 
 /** A saved link as the graph needs it. `tags` are leaf paths in order; the first one sets the colour (D-11). */
 export type GraphItem = { id: string; title: string; url: string; host: string; thumb: string | null; tags: string[]; note?: string | null; description?: string | null; /** Waiting for the AI to tag it (D-103). */ needsTag?: boolean; /** Saved at (ISO), for date searches. */ added?: string; /** Dead-link check result (D-106). */ health?: "ok" | "suspect" | "dead" | "unknown" };
@@ -73,27 +73,59 @@ const STOP = new Set("a an the and or of for in on to with without my me i that 
 /** Meaningful words of a query: lowercase, split on anything that isn't a letter or digit, stop words dropped. */
 export const queryWords = (query: string) => query.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !STOP.has(w));
 
+const segments = (i: GraphItem) => i.tags.flatMap((t) => t.split("/"));
+
 /**
- * Fuzzy search over title, tags, site, description and note (FR-21). Each meaningful word is matched on its own,
- * forgiving typos and expanded with synonyms ("movement" → motion, animated…); items matching the most words win,
- * along with those matching at least half as many (and at least two, when any match two). Null when the query is empty, an empty set when nothing matches.
+ * Groups query words into concepts: "dark mode landing pages" → ["dark-mode", "landing-pages"] when a joined phrase is
+ * one of your tags (or its synonym or near-typo, via `sameWord`); other words stay single.
+ */
+export function queryConcepts(words: string[], vocab: string[]) {
+  const known = (c: string) => vocab.some((v) => sameWord(v, c)) || synonymsOf(c).length > 1;
+  const out: string[] = [];
+  for (let i = 0; i < words.length; ) {
+    const n = [3, 2].find((len) => i + len <= words.length && known(words.slice(i, i + len).join("-")));
+    out.push(n ? words.slice(i, i + n).join("-") : words[i]);
+    i += n ?? 1;
+  }
+  return out;
+}
+
+/**
+ * Search over your library (FR-21, D-151). A sentence becomes concepts (phrases that are tags count as one), and a link
+ * must match every concept. A concept that is a tag matches links carrying it (or a synonym or near-typo of it) or
+ * naming it in the title, so a word in a footnote can't light a link up. Other words are fuzzy-matched in titles,
+ * tags, site and description (notes only near-exactly). Words found nowhere in the library are ignored, and if the
+ * describing words empty a result the tags agree on, the tags alone decide. Null when the query is empty, an empty
+ * set when nothing matches.
  */
 export function searchItems(items: GraphItem[], query: string): Set<string> | null {
   const words = queryWords(query);
   if (!words.length) return null;
+  const vocab = [...new Set(items.flatMap(segments))];
+  const titles = new Fuse(items, { keys: ["title"], threshold: 0.1, ignoreLocation: true });
   // Short words must be nearly exact ("ui" ≠ "ai"); longer ones forgive a typo or two.
   const strict = new Fuse(items, { keys: KEYS, threshold: 0.1, ignoreLocation: true });
-  const loose = new Fuse(items, { keys: KEYS, threshold: 0.3, ignoreLocation: true });
-  const hits = new Map<string, number>();
-  for (const word of words) {
-    const found = new Set<string>();
-    for (const v of synonymsOf(word)) for (const r of (v.length <= 4 ? strict : loose).search(v)) found.add(r.item.id);
-    for (const id of found) hits.set(id, (hits.get(id) ?? 0) + 1);
-  }
-  const best = Math.max(0, ...hits.values());
-  // Keep links matching at least half as many words as the best, and never just one word when others match two or more.
-  const floor = Math.max(Math.ceil(best / 2), Math.min(best, 2));
-  return new Set([...hits].filter(([, n]) => n >= floor).map(([id]) => id));
+  const loose = new Fuse(items, { keys: KEYS.filter((k) => k.name !== "note"), threshold: 0.3, ignoreLocation: true });
+  const sets = queryConcepts(words, vocab)
+    .map((concept) => {
+      const found = new Set<string>();
+      const tag = vocab.some((v) => sameWord(v, concept));
+      if (tag) {
+        for (const i of items) if (segments(i).some((s) => sameWord(s, concept))) found.add(i.id);
+        for (const r of titles.search(concept.replace(/-/g, " "))) found.add(r.item.id);
+      } else
+        for (const v of synonymsOf(concept)) {
+          const text = v.replace(/-/g, " ");
+          for (const r of (text.length <= 4 ? strict : loose).search(text)) found.add(r.item.id);
+        }
+      return { found, tag };
+    })
+    .filter(({ found }) => found.size); // a word that appears nowhere doesn't veto the rest
+  const every = (list: typeof sets) => (list.length ? new Set([...list[0].found].filter((id) => list.every((c) => c.found.has(id)))) : new Set<string>());
+  const all = every(sets);
+  // Tags are what you meant; a describing word ("bento grids", "fintech apps") mustn't empty a result the tags agree on.
+  const tags = sets.filter((c) => c.tag);
+  return all.size || tags.length === sets.length ? all : every(tags);
 }
 
 /** For a search with no results: the same query with each unknown word swapped for the closest word in the library, if that finds something. */

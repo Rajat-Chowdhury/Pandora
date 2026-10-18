@@ -1,9 +1,9 @@
 "use server";
 
-import { AI_MESSAGES, AiError, listModels, PROVIDERS, runAi, type AiReason, type Provider } from "@/lib/ai";
-import { parseSmartFilter, SEARCH_SYSTEM, searchPrompt, type SmartFilter } from "@/lib/ai-search";
-import { ADD_CHUNK, pickBatch, TAG_SYSTEM, tagBatchPrompt } from "@/lib/ai-tags";
-import { getPreview } from "@/lib/link-preview";
+import { AI_MESSAGES, AiError, listModels, PROVIDERS, runAi, runJson, type AiReason, type Provider } from "@/lib/ai";
+import { parseSearch, SEARCH_SYSTEM, searchPrompt } from "@/lib/ai-search";
+import { ADD_CHUNK, checkApproved, pickBatch, pickPlan, planPrompt, TAG_SYSTEM, tagBatchPrompt } from "@/lib/ai-tags";
+import { aiScreenshot, getPreview } from "@/lib/link-preview";
 import { rateLimit } from "@/lib/rate-limit";
 import { safeFetch } from "@/lib/safe-fetch";
 import { open, seal } from "@/lib/secret-box";
@@ -130,7 +130,7 @@ export type AddResult =
  * unless `orphanIfAiDown`: then they're saved untagged and tagged later by `tagPending` (D-103).
  * shortcut: tags from title/description only, no page-text scrub; add it if tags miss the mark.
  */
-export async function addWithAi(rawUrls: string[], opts: { parentId?: string; extraTags?: string[]; orphanIfAiDown?: boolean; /** What you typed around the links (D-121). */ context?: string } = {}): Promise<AddResult> {
+export async function addWithAi(rawUrls: string[], opts: { parentId?: string; extraTags?: string[]; orphanIfAiDown?: boolean; /** What you typed around the links (D-121). */ context?: string; /** New tags planned for this import (planImportTags, D-153). */ approved?: string[] } = {}): Promise<AddResult> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
   if (!rateLimit(`ai-add:${userId}`, 30, 60_000)) return { error: "Too many links at once. Wait a minute." };
@@ -147,13 +147,17 @@ export async function addWithAi(rawUrls: string[], opts: { parentId?: string; ex
   if (!fresh.length) return { added: [], skipped };
 
   const previews = await Promise.all(fresh.map(getPreview));
+  const shots = await Promise.all(previews.map((p) => aiScreenshot(p.image)));
   const { data: rows } = await supabase.from("tags").select("path").order("path").limit(400);
   const existing = (rows ?? []).map((r) => r.path);
+  const approved = checkApproved(opts.approved, existing); // came through the browser: re-checked
   const pages = fresh.map((u, i) => ({ url: u.href, title: previews[i].title, description: previews[i].description.slice(0, 400), siteName: previews[i].siteName, text: previews[i].text.slice(0, 600) }));
   const context = (opts.context ?? "").slice(0, 500);
-  const res = await runAi(supabase, TAG_SYSTEM, tagBatchPrompt(pages, existing, await recentExamples(supabase), context));
-  const picked = res.ok ? pickBatch(res.text, fresh.length, existing) : null;
-  const failure = !res.ok ? { reason: res.reason, error: res.message } : !picked ? { reason: "unavailable" as const, error: "Your AI's answer couldn't be used." } : null;
+  const withImage = shots.flatMap((s, i) => (s ? [i] : []));
+  const prompt = tagBatchPrompt(pages, existing, { examples: await recentExamples(supabase), context, approved, withImage });
+  const res = await runJson(supabase, TAG_SYSTEM, prompt, (raw) => pickBatch(raw, fresh.length, existing, approved), { images: shots.filter((s) => s !== null), maxTokens: 8000 });
+  const picked = res.ok ? res.value : null;
+  const failure = !res.ok ? { reason: res.reason, error: res.message } : null;
   if (failure && (!opts.orphanIfAiDown || failure.reason === "not_connected")) return { aiError: failure };
 
   const added: Added[] = [];
@@ -176,6 +180,22 @@ export async function addWithAi(rawUrls: string[], opts: { parentId?: string; ex
     }
   }
   return failure ? { added, skipped, aiDown: failure.error } : { added, skipped };
+}
+
+/**
+ * Before a bulk import (D-153): one call sees every link at once and proposes the few new category tags the whole set
+ * needs (planBudget). The batches then use existing tags plus only these, so a 100-component website adds a handful of
+ * well-named branches instead of a hundred near-duplicates.
+ */
+export async function planImportTags(rawUrls: string[], context = ""): Promise<{ approved: string[] } | { aiError: { reason: AiReason; error: string } } | Fail> {
+  const { supabase, userId } = await session();
+  if (!userId) return { error: "Your session expired. Sign in again." };
+  if (!rateLimit(`ai-plan:${userId}`, 10, 60_000)) return { error: "Too many imports at once. Wait a minute." };
+  const links = rawUrls.slice(0, 400).flatMap((u) => (parseUrl(u) ? [{ url: parseUrl(u)!.href }] : []));
+  const { data: rows } = await supabase.from("tags").select("path").order("path").limit(400);
+  const existing = (rows ?? []).map((r) => r.path);
+  const res = await runJson(supabase, TAG_SYSTEM, planPrompt(links, existing, context.slice(0, 500)), (raw) => pickPlan(raw, existing, links.length), { maxTokens: 4000 });
+  return res.ok ? { approved: res.value } : { aiError: { reason: res.reason, error: res.message } };
 }
 
 const MAX_CANDIDATES = 1500; // shortcut: pages shown to the AI; raise (or page through) for giant sitemaps
@@ -204,24 +224,27 @@ export async function discoverComponents(raw: string): Promise<{ components: str
 
   const candidates = siteCandidates(url, [...pageLinks(html), ...locs]).slice(0, MAX_CANDIDATES);
   if (candidates.length < 2) return { components: [] };
-  const res = await runAi(supabase, COMPONENT_SYSTEM, componentPrompt(url.href, candidates), 8000);
+  const res = await runAi(supabase, COMPONENT_SYSTEM, componentPrompt(url.href, candidates), { maxTokens: 16000, json: true });
   if (!res.ok) return { aiError: { reason: res.reason, error: res.message } };
   const components = pickComponents(res.text, candidates);
   return components ? { components: components.slice(0, MAX_COMPONENTS) } : { aiError: { reason: "unavailable", error: "Your AI's answer couldn't be used." } };
 }
 
-type Taggable = { id: string; url: string; title: string | null; description: string | null; site_name: string | null };
+type Taggable = { id: string; url: string; title: string | null; description: string | null; site_name: string | null; thumb_path?: string | null; note?: string | null };
 
 /** Tags existing links with one AI call (guardrails in pickBatch) and logs the suggestion. Returns the ids it tagged. */
 async function tagExisting(supabase: Awaited<ReturnType<typeof createClient>>, items: Taggable[]): Promise<{ tagged: string[] } | { aiError: { reason: AiReason; error: string } }> {
   if (!items.length) return { tagged: [] };
   const { data: rows } = await supabase.from("tags").select("path").order("path").limit(400);
   const existing = (rows ?? []).map((r) => r.path);
-  const pages = items.map((i) => ({ url: i.url, title: i.title ?? i.url, description: (i.description ?? "").slice(0, 400), siteName: i.site_name ?? undefined }));
-  const res = await runAi(supabase, TAG_SYSTEM, tagBatchPrompt(pages, existing, await recentExamples(supabase)));
+  const pages = items.map((i) => ({ url: i.url, title: i.title ?? i.url, description: (i.description ?? "").slice(0, 400), siteName: i.site_name ?? undefined, ...(i.note ? { designerSaid: i.note.slice(0, 300) } : {}) })); // your words when you saved it (D-157)
+  // Already-saved links have our own stored thumbnail: show it to the AI too (D-153).
+  const shots = await Promise.all(items.map((i) => aiScreenshot(i.thumb_path ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/thumbs/${i.thumb_path}` : null)));
+  const withImage = shots.flatMap((s, i) => (s ? [i] : []));
+  const prompt = tagBatchPrompt(pages, existing, { examples: await recentExamples(supabase), withImage });
+  const res = await runJson(supabase, TAG_SYSTEM, prompt, (raw) => pickBatch(raw, items.length, existing), { images: shots.filter((s) => s !== null), maxTokens: 8000 });
   if (!res.ok) return { aiError: { reason: res.reason, error: res.message } };
-  const picked = pickBatch(res.text, items.length, existing);
-  if (!picked) return { aiError: { reason: "unavailable", error: "Your AI's answer couldn't be used." } };
+  const picked = res.value;
   const tagged: string[] = [];
   for (const [i, item] of items.entries()) {
     if (!picked[i].length || !("ok" in (await setItemTags(item.id, picked[i])))) continue;
@@ -239,7 +262,7 @@ export async function tagPending(): Promise<{ tagged: number; remaining: boolean
   const { supabase, userId } = await session();
   const none = { tagged: 0, remaining: false };
   if (!userId) return none;
-  const { data: items } = await supabase.from("items").select("id,url,title,description,site_name,item_tags(tag_id)").eq("needs_tag", true).limit(ADD_CHUNK);
+  const { data: items } = await supabase.from("items").select("id,url,title,description,site_name,thumb_path,note,item_tags(tag_id)").eq("needs_tag", true).limit(ADD_CHUNK);
   if (!items?.length) return none;
   const { data: conn } = await supabase.from("ai_connections").select("status,checked_at").maybeSingle();
   if (!conn || (conn.status === "error" && Date.now() - Date.parse(conn.checked_at ?? "") < 5 * 60_000)) return { tagged: 0, remaining: true };
@@ -261,7 +284,7 @@ export async function tagOrphans(skip: string[] = []): Promise<{ tagged: string[
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
   if (!rateLimit(`ai-orphans:${userId}`, 20, 60_000)) return { error: "Too many at once. Wait a minute." };
-  const { data } = await supabase.from("items").select("id,url,title,description,site_name,item_tags(tag_id)");
+  const { data } = await supabase.from("items").select("id,url,title,description,site_name,thumb_path,note,item_tags(tag_id)");
   const orphans = (data ?? []).filter((i) => !i.item_tags.length && !skip.includes(i.id));
   const batch = orphans.slice(0, ADD_CHUNK);
   const res = await tagExisting(supabase, batch);
@@ -269,21 +292,34 @@ export async function tagOrphans(skip: string[] = []): Promise<{ tagged: string[
   return { tagged: res.tagged, tried: batch.map((i) => i.id), remaining: Math.max(0, orphans.length - ADD_CHUNK) };
 }
 
-/** Smart search (D-107): your AI turns a plain-language query into tag, word, site and date filters over your library. */
-export async function smartSearch(query: string): Promise<{ filter: SmartFilter } | { error: string }> {
+const SEARCH_LIMIT = 400; // shortcut: links shown to the AI per search; past this, a word-overlap prefilter picks them. Use embeddings when libraries get big.
+
+/**
+ * AI search (D-154): your AI reads the library itself (title, tags, site, date, a little description per link) and
+ * returns only the links that meet every part of the request. Ids never leave the server; the model sees numbers.
+ */
+export async function smartSearch(query: string): Promise<{ ids: string[]; reading: string } | { error: string }> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
   if (!rateLimit(`ai-search:${userId}`, 10, 60_000)) return { error: "Too many AI searches at once. Wait a minute." };
   const q = query.trim().slice(0, 300);
   if (!q) return { error: "Type what you're looking for first." };
-  const [{ data: tags }, { data: sites }] = await Promise.all([
-    supabase.from("tags").select("path").order("path").limit(400),
-    supabase.from("items").select("site_name").not("site_name", "is", null).limit(1000),
-  ]);
-  const paths = (tags ?? []).map((t) => t.path);
-  const hosts = [...new Set((sites ?? []).map((s) => s.site_name!))].slice(0, 100);
-  const res = await runAi(supabase, SEARCH_SYSTEM, searchPrompt(q, paths, hosts, new Date().toISOString().slice(0, 10)));
-  if (!res.ok) return { error: res.message };
-  const filter = parseSmartFilter(res.text, paths);
-  return filter ? { filter } : { error: "Your AI's answer couldn't be used. The fuzzy search still works." };
+  const { data } = await supabase.from("items").select("id,title,url,description,site_name,created_at,item_tags(position,tags(path))").order("created_at", { ascending: false }).limit(5000);
+  let links = (data ?? []).map((i) => ({
+    id: i.id,
+    title: i.title ?? i.url,
+    host: i.site_name ?? new URL(i.url).hostname,
+    added: i.created_at,
+    description: i.description,
+    tags: [...i.item_tags].sort((a, b) => a.position - b.position).flatMap((t) => (t.tags ? [t.tags.path] : [])),
+  }));
+  if (!links.length) return { ids: [], reading: "Your library is empty." };
+  if (links.length > SEARCH_LIMIT) {
+    const words = q.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+    const score = (l: (typeof links)[number]) => words.filter((w) => `${l.title} ${l.tags.join(" ")} ${l.description ?? ""}`.toLowerCase().includes(w.slice(0, 5))).length;
+    links = links.map((l) => [l, score(l)] as const).sort((a, b) => b[1] - a[1]).slice(0, SEARCH_LIMIT).map(([l]) => l); // stable: newest first among ties
+  }
+  const res = await runJson(supabase, SEARCH_SYSTEM, searchPrompt(q, links, new Date().toISOString().slice(0, 10)), (raw) => parseSearch(raw, links.length), { maxTokens: 6000 });
+  if (!res.ok) return { error: `${res.message} The regular search still works.` };
+  return { ids: res.value.matches.map((n) => links[n].id), reading: res.value.reading };
 }

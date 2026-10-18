@@ -1,11 +1,11 @@
 "use client";
 
-import { ArrowUp, Paperclip, Square, Tags, X } from "lucide-react";
+import { ArrowUp, Square, Tags, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { deleteItems, previewLink, saveItem, type LinkPreview } from "@/app/app/actions";
-import { addWithAi, discoverComponents, getAiStatus } from "@/app/app/ai-actions";
+import { addWithAi, discoverComponents, getAiStatus, planImportTags } from "@/app/app/ai-actions";
 import { ComposerTags } from "@/components/composer-tags";
 import { AiStatusIcon } from "@/components/ai-status-icon";
 import { LinkThumb } from "@/components/link-thumb";
@@ -13,7 +13,6 @@ import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { parseAddText, splitKnown } from "@/lib/add-text";
-import { parseImportFile } from "@/lib/import-files";
 import { ADD_CHUNK } from "@/lib/ai-tags";
 import { queueAdd } from "@/lib/pending-adds";
 
@@ -126,12 +125,20 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
     router.refresh();
   };
 
-  type AddOpts = { parentId?: string; extraTags?: string[]; context?: string };
+  type AddOpts = { parentId?: string; extraTags?: string[]; context?: string; approved?: string[] };
   /** Adds `urls` ADD_CHUNK at a time with AI tags; stops when cancelled or when the AI stops answering. */
   const addAll = async (urls: string[], label: string, opts: AddOpts) => {
     const ids: string[] = [];
     let stopped = "";
     cancelled.current = false;
+    // More than one batch: plan the import's few new tags once, so every batch draws on the same small set (D-153).
+    if (urls.length > ADD_CHUNK && !opts.approved) {
+      setRun({ label: `Planning tags for ${urls.length} links…`, done: 0, total: urls.length });
+      const plan = await planImportTags(urls, opts.context).catch(() => ({ error: "Lost the connection." }));
+      if ("aiError" in plan) return setRun(null), { ids, stopped: `${plan.aiError.error} Nothing was added.` };
+      if ("error" in plan) return setRun(null), { ids, stopped: `${plan.error} Nothing was added.` };
+      opts = { ...opts, approved: plan.approved };
+    }
     for (let i = 0; i < urls.length && !cancelled.current; i += ADD_CHUNK) {
       setRun({ label, done: i, total: urls.length });
       const res = await addWithAi(urls.slice(i, i + ADD_CHUNK), opts).catch(() => ({ error: "Lost the connection." }));
@@ -144,32 +151,6 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
     }
     setRun(null);
     return { ids, stopped };
-  };
-
-  /** Bookmarks HTML or CSV (D-148): grouped by folder/CSV tags, then the same AI add path, one Undo, review pager. */
-  const fileInput = useRef<HTMLInputElement>(null);
-  const importFile = async (file: File) => {
-    if (run) return;
-    setError("");
-    setFailures([]);
-    setPreview(null);
-    const links = parseImportFile(file.name, await file.text());
-    if (!links.length) return setError("No links found in that file. Use a browser's bookmarks export (.html) or a CSV with a url column.");
-    const { fresh, known } = splitKnown(links.map((l) => l.url), library);
-    setAlready(known);
-    alreadyCount.current = known.length;
-    if (!fresh.length) return;
-    if (ai !== "ok") return setError(ai === "checking" ? "Checking your AI… try again in a second." : "Importing a file needs a working AI to tag the links. Connect or fix it in Settings.");
-    const byTags = new Map<string, string[]>();
-    for (const l of links) if (fresh.includes(l.url)) byTags.set(l.tags.join("|"), [...(byTags.get(l.tags.join("|")) ?? []), l.url]);
-    const ids: string[] = [];
-    let stopped = "";
-    for (const [key, urls] of byTags) {
-      const res = await addAll(urls, `Importing ${file.name}`, { extraTags: [...selectedTags, ...key.split("|").filter(Boolean)] });
-      ids.push(...res.ids);
-      if ((stopped = res.stopped)) break;
-    }
-    finishBulk(ids, stopped);
   };
 
   const finishBulk = (ids: string[], stopped: string) => {
@@ -295,7 +276,7 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
 
   if (!isOpen) return null;
   const host = preview ? new URL(preview.url).hostname : "";
-  const hint = ai === "ok" ? "Your AI tags and adds them. Paste a whole library to add every component." : ai === "down" ? "Your AI isn't answering: a link is added untagged and tagged once it's back." : ai === "none" ? "No AI connected: you'll tag it yourself, or connect one in Settings." : "Checking your AI connection…";
+  const hint = ai === "ok" ? "Your AI tags them." : ai === "down" ? "Your AI isn't answering: a link is added untagged and tagged once it's back." : ai === "none" ? "No AI connected: you'll tag it yourself, or connect one in Settings." : "Checking your AI connection…";
 
   return (
     <div className="workspace-composer-view mx-auto w-full space-y-2" onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), close())}>
@@ -383,14 +364,12 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
           spellCheck={false}
           value={text}
           disabled={running}
-          placeholder="Paste links or describe what you found…"
+          placeholder="Paste links—be as descriptive as possible…"
           className="field-sizing-content max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-sm leading-5 outline-none placeholder:text-muted-foreground disabled:opacity-60"
           onChange={(e) => (setText(e.target.value), error && setError(""), already.length && setAlready([]))}
           onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), submit())}
         />
         <AiStatusIcon available={ai === "ok"} checking={ai === "checking"} message={hint} onSettings={onSettings} />
-        <input ref={fileInput} type="file" accept=".html,.htm,.csv,text/html,text/csv" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void importFile(f); }} />
-        <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" aria-label="Import bookmarks or CSV" title="Import bookmarks (.html) or CSV" disabled={running} onClick={() => fileInput.current?.click()}><Paperclip aria-hidden /></Button>
         <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" aria-label="Add a tag" aria-pressed={tagMode} title="Toggle tag mode" disabled={running} onClick={() => { setTagMode((mode) => !mode); if (tagMode) requestAnimationFrame(() => textInput.current?.focus()); }}><Tags aria-hidden />{selectedTags.length > 0 && <span className="sr-only">{selectedTags.length} selected</span>}</Button>
         {running ? (
           <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" aria-label="Stop after this batch" title="Stop after this batch" onClick={() => (cancelled.current = true)}>

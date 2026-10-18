@@ -6,22 +6,18 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { checkLinks, clearTags, deleteItems, saveItem } from "@/app/app/actions";
 import { addWithAi, getAiStatus, smartSearch, tagOrphans, tagPending } from "@/app/app/ai-actions";
-import { CloudAlert, LayoutGrid, Maximize, Network, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, CloudAlert, Maximize, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { useQueryStates } from "nuqs";
 import { ToggleGroup } from "radix-ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AddDialog } from "@/components/add-dialog";
 import { WorkspacePanels, type WorkspacePanel } from "@/components/workspace-panels";
-import { DockGlow } from "@/components/dock-glow";
 import { deferDelete, DELETE_UNDO_MS } from "@/lib/deferred-delete";
 import { Shortcuts } from "@/components/shortcuts";
-import { ItemDetails } from "@/components/item-details";
-import { ItemGrid } from "@/components/item-grid";
 import { TagManager } from "@/components/tag-manager";
 import { ProfileMenu } from "@/components/profile-menu";
 import type { GraphApi } from "@/components/graph-canvas";
-import { applySmartFilter, describeFilter, type SmartFilter } from "@/lib/ai-search";
 import { didYouMean, searchItems, type GraphItem } from "@/lib/graph";
 import { graphView } from "@/lib/graph-view";
 import { takeQueued, queueAdd } from "@/lib/pending-adds";
@@ -40,6 +36,7 @@ type Library = { existingTags: string[]; rootColors: [string, string][]; itemCou
 
 export function Workspace({ email, avatarUrl, signOutAction, library }: { email: string; avatarUrl?: string; signOutAction?: () => Promise<void>; library?: Library }) {
   const [panel, setPanel] = useState<WorkspacePanel>(library?.sharedUrl ? "add" : null);
+  const [addRipple, setAddRipple] = useState<{ x: number; y: number; id: number } | null>(null);
   const [query, setQuery] = useState("");
   const [dismissedSearch, setDismissedSearch] = useState<string | null>(null);
   // Search runs once typing has paused for 1 s (D-101), not on every keystroke; clearing applies at once.
@@ -97,7 +94,7 @@ export function Workspace({ email, avatarUrl, signOutAction, library }: { email:
     window.addEventListener("focus", refresh);
     return () => { active = false; window.removeEventListener("online", refresh); window.removeEventListener("offline", offline); window.removeEventListener("focus", refresh); };
   }, [panel]);
-  const [smart, setSmart] = useState<{ query: string; filter: SmartFilter } | null>(null);
+  const [smart, setSmart] = useState<{ query: string; ids: string[]; reading: string } | null>(null);
   const [asking, setAsking] = useState(false);
   const askAi = async () => {
     const q = query.trim();
@@ -107,22 +104,35 @@ export function Workspace({ email, avatarUrl, signOutAction, library }: { email:
     try {
       const res = await smartSearch(q);
       if ("error" in res) toast.error(res.error);
-      else setSmart({ query: q, filter: res.filter });
+      else setSmart({ query: q, ids: res.ids, reading: res.reading });
     } finally {
       setAsking(false);
     }
   };
   const smartIds = useMemo(
-    () => (smart && tagView === "your-tags" && smart.query === deferredQuery.trim() ? applySmartFilter(items ?? [], smart.filter) : null),
+    () => (smart && tagView === "your-tags" && smart.query === deferredQuery.trim() ? new Set(smart.ids.filter((id) => items?.some((i) => i.id === id))) : null),
     [smart, tagView, deferredQuery, items],
   );
-  const searchHits = smartIds?.size ? smartIds : found; // the AI found nothing: fall back to fuzzy
+  const searchHits = smartIds ?? found; // D-154: an empty AI answer stays empty, never padded with fuzzy matches
   // Dead / Untagged views narrow whatever search is active.
   const lit = useMemo(() => {
     if (tagView !== "your-tags" || view.show === "all") return searchHits;
     const only = new Set((items ?? []).filter((i) => (view.show === "dead" ? i.health === "dead" : !i.tags.length)).map((i) => i.id));
     return searchHits ? new Set([...only].filter((id) => searchHits.has(id))) : only;
   }, [tagView, view.show, items, searchHits]);
+
+  const [resultCursor, setResultCursor] = useState<{ key: string; id: string } | null>(null);
+  const resultKey = JSON.stringify([tagView, deferredQuery, view.show]);
+  const resultIds = useMemo(() => {
+    if (!query.trim() || query !== deferredQuery || asking) return [];
+    const matches = tagView === "your-tags" ? lit : found;
+    return (searched ?? []).filter((item) => matches?.has(item.id)).map((item) => item.id);
+  }, [query, deferredQuery, asking, tagView, lit, found, searched]);
+  const resultIndex = Math.max(0, resultCursor?.key === resultKey ? resultIds.indexOf(resultCursor.id) : 0);
+  const resultId = resultIds[resultIndex] ?? null;
+  const navigateResult = (index: number) => {
+    if (resultIds[index]) setResultCursor({ key: resultKey, id: resultIds[index] });
+  };
 
   // Re-tag library (D-108): your AI tags every untagged link; one Undo, then the 1/20 pager to check them.
   const [tagging, setTagging] = useState(false);
@@ -190,10 +200,7 @@ export function Workspace({ email, avatarUrl, signOutAction, library }: { email:
     if (ids.length) setFocusId(ids[index]);
   };
 
-  const [details, setDetails] = useState<GraphItem | null>(null); // detail panel, opened from grid cards
   const [managingTags, setManagingTags] = useState(false);
-  const grid = view.layout === "grid";
-  const toggleLayout = () => void setView({ layout: grid ? "graph" : "grid" });
   const deleteNode = (item: GraphItem) => {
     if (deletions.current.has(item.id)) return;
     const showAgain = () => setPendingDeletes((pending) => { const next = new Set(pending); next.delete(item.id); return next; });
@@ -315,7 +322,10 @@ export function Workspace({ email, avatarUrl, signOutAction, library }: { email:
         searchInput.current?.focus();
       } else if (e.key === "?") setShortcutsOpen(true);
       else if (e.key === "f" || e.key === "F") graph?.fit();
-      else if ((e.key === "g" || e.key === "G") && tagView === "your-tags") toggleLayout();
+      else if (resultIds.length && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        e.preventDefault();
+        navigateResult(resultIndex + (e.key === "ArrowLeft" ? -1 : 1));
+      }
       else if (review && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
         const next = review.index + (e.key === "ArrowRight" ? 1 : -1);
         if (next >= 0 && next < review.ids.length) reviewTo(next);
@@ -337,11 +347,11 @@ export function Workspace({ email, avatarUrl, signOutAction, library }: { email:
     onSettings: () => { returnFocus.current = profileTrigger.current; setPanel("settings"); },
   };
   const panels = (<WorkspacePanels onSettings={() => { returnFocus.current = profileTrigger.current; setPanel("settings"); }} panel={panel} onClose={() => setPanel(null)} email={email} onReturnFocus={() => returnFocus.current?.focus()} anchorRef={dock} query={query} onQueryChange={(q) => (setQuery(q), setSmart(null))} results={searchHits?.size ?? null} suggestion={suggestion} backgroundMotion={backgroundMotion} onBackgroundMotionChange={setBackgroundMotion}
-        onAskAi={aiReady && tagView === "your-tags" ? askAi : undefined} asking={asking} reading={smartIds?.size ? describeFilter(smart!.filter) : smart && smartIds ? "Your AI's reading found nothing, so this is the fuzzy search." : null}
+        onAskAi={aiReady && tagView === "your-tags" ? askAi : undefined} asking={asking} reading={smartIds ? (smartIds.size ? smart!.reading || null : "Your AI found no link that matches all of that.") : null}
         view={view} onViewChange={setView} counts={counts} onTagUntagged={aiReady ? tagUntagged : undefined} tagging={tagging} onRemoveDead={removeDead} onManageTags={tagView === "your-tags" && library?.existingTags.length ? () => { setPanel(null); setManagingTags(true); } : undefined} />);
   return (
     <div data-populated={populated} data-loading={busy} data-background-motion={backgroundMotion} className="workspace relative isolate flex h-full min-h-96 flex-col overflow-hidden bg-background">
-      <div aria-hidden="true" className="workspace-aura pointer-events-none absolute inset-0 -z-10">{populated ? <DockGlow animated={backgroundMotion} /> : <WorkspaceMesh animated={backgroundMotion} />}</div>
+      {!populated && <div aria-hidden="true" className="workspace-aura pointer-events-none absolute inset-0 -z-10"><WorkspaceMesh animated={backgroundMotion} /></div>}
       <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-4 p-4 sm:p-6">
         <ToggleGroup.Root type="single" value={tagView} onValueChange={(value) => { if (value) setTagView(value); }} aria-label="Tag view" className="workspace-top-tabs inline-flex gap-1 rounded-full border p-1">
           <ToggleGroup.Item value="popular" className="rounded-full px-3 py-2 text-xs text-muted-foreground hover:text-foreground data-[state=on]:bg-foreground/10 data-[state=on]:text-foreground">Popular</ToggleGroup.Item>
@@ -350,16 +360,12 @@ export function Workspace({ email, avatarUrl, signOutAction, library }: { email:
         <ProfileMenu email={email} avatarUrl={avatarUrl} signOutAction={signOutAction} onPanel={(next) => { returnFocus.current = profileTrigger.current; setPanel(next); }} triggerRef={profileTrigger} />
       </header>
       {tagView === "popular" && popular ? (
-        <section aria-label="Popular graph" className="relative flex-1">
-          <GraphCanvas key="popular" items={popular.items} rootColors={popular.rootColors} query={deferredQuery} matches={found} onApi={setGraph} onAdd={addFromPopular} />
-        </section>
-      ) : tagView === "your-tags" && items?.length && grid ? (
-        <section aria-label="Grid" className="relative flex-1 overflow-y-auto overscroll-contain px-4 pb-32 pt-24 sm:px-6">
-          <ItemGrid items={lit ? items.filter((i) => lit.has(i.id)) : items} rootColors={library!.rootColors} onOpen={setDetails} onDelete={deleteNode} />
+        <section aria-label="Popular graph" className="relative isolate flex-1">
+          <GraphCanvas key="popular" items={popular.items} rootColors={popular.rootColors} query={deferredQuery} matches={found} focusId={resultId} onApi={setGraph} onAdd={addFromPopular} />
         </section>
       ) : tagView === "your-tags" && items?.length ? (
-        <section aria-label="Graph canvas" className="relative flex-1">
-          <GraphCanvas key="mine" items={items} links={library!.links} rootColors={library!.rootColors} existingTags={library!.existingTags} query={deferredQuery} onApi={setGraph} focusId={focusId} onFocused={() => setFocusId(null)} review={review} onReview={reviewTo} onDelete={deleteNode} matches={lit} display={view} />
+        <section aria-label="Graph canvas" className="relative isolate flex-1">
+          <GraphCanvas key="mine" items={items} links={library!.links} rootColors={library!.rootColors} existingTags={library!.existingTags} query={deferredQuery} onApi={setGraph} focusId={focusId ?? resultId} onFocused={() => setFocusId(null)} review={review} onReview={reviewTo} onDelete={deleteNode} matches={lit} display={view} />
         </section>
       ) : (
       <section aria-label="Graph canvas" className="flex flex-1 items-center justify-center px-6 pb-40 pt-28 sm:pb-28">
@@ -380,7 +386,9 @@ export function Workspace({ email, avatarUrl, signOutAction, library }: { email:
       )}
       {/* The empty canvas has one action, Add, and it's already centre stage: no dock (D-140). */}
       {!empty && <div className="absolute inset-x-0 bottom-0 z-10 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-6">
-        <div className="workspace-dock-shell mx-auto w-full" data-mode="composer">
+        <div className="workspace-dock-shell relative isolate mx-auto w-full" data-mode="composer">
+        {populated && <div aria-hidden="true" className="workspace-aura pointer-events-none absolute -z-10"><WorkspaceMesh dock animated={backgroundMotion} /></div>}
+        {addRipple && <span key={addRipple.id} aria-hidden="true" className="workspace-add-ripple" style={{ left: addRipple.x, top: addRipple.y }} onAnimationEnd={() => setAddRipple(null)} />}
         {/* D-121: Add turns the dock into a pill; the dock's buttons come back when it closes. */}
         <AddDialog
           {...addProps}
@@ -401,12 +409,28 @@ export function Workspace({ email, avatarUrl, signOutAction, library }: { email:
         </div>}
         {asking && <p role="status" className="sr-only">Your AI is reading it…</p>}
         <div ref={dock} role="toolbar" aria-label="Canvas tools" hidden={panel === "add" || panel === "search"} className="workspace-dock workspace-composer mx-auto flex w-full max-w-full items-center gap-1 rounded-2xl border bg-card p-2 focus-within:border-foreground/30">
-          <Button size="icon" className="workspace-add size-10 rounded-lg" aria-label="Add new" title="Add new" aria-haspopup="dialog" aria-expanded={panel === "add"} onClick={() => openPanel(panel === "add" ? null : "add")}><Plus aria-hidden="true" /></Button>
+          <Button size="icon" className="workspace-add size-10 overflow-hidden rounded-lg" aria-label="Add new" title="Add new" aria-haspopup="dialog" aria-expanded={panel === "add"} onPointerMove={(event) => {
+            const bounds = event.currentTarget.getBoundingClientRect();
+            event.currentTarget.style.setProperty("--pointer-x", `${event.clientX - bounds.left}px`);
+            event.currentTarget.style.setProperty("--pointer-y", `${event.clientY - bounds.top}px`);
+          }} onClick={(event) => {
+            if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+              const button = event.currentTarget.getBoundingClientRect();
+              const shell = event.currentTarget.closest(".workspace-dock-shell")!.getBoundingClientRect();
+              setAddRipple({ x: (event.detail ? event.clientX : button.left + button.width / 2) - shell.left,
+                y: (event.detail ? event.clientY : button.top + button.height / 2) - shell.top, id: performance.now() });
+            }
+            openPanel(panel === "add" ? null : "add");
+          }}><Plus aria-hidden="true" /></Button>
           <div className="relative min-w-0 flex-1">
           <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input ref={searchInput} aria-label="Search inspirations" type="search" autoComplete="off" placeholder="Search your inspirations…" value={query} onChange={(event) => { setQuery(event.target.value); setSmart(null); setDismissedSearch(null); }} onKeyDown={(event) => { if (event.key === "Enter" && aiReady && tagView === "your-tags" && !asking) { event.preventDefault(); askAi(); } if (event.key === "Escape") { event.stopPropagation(); setQuery(""); setSmart(null); searchInput.current?.blur(); } }} className="h-10 min-w-0 border-0 bg-transparent shadow-none focus-visible:ring-0" />
           </div>
-          {tagView === "your-tags" && <Button variant="ghost" size="icon" className="size-10" aria-label={grid ? "Show as graph" : "Show as grid"} title={grid ? "Show as graph (G)" : "Show as grid (G)"} aria-pressed={grid} onClick={toggleLayout}>{grid ? <Network aria-hidden="true" /> : <LayoutGrid aria-hidden="true" />}</Button>}
+          {resultIds.length > 0 && <div role="group" aria-label="Search result navigation" className="flex shrink-0 items-center gap-0.5">
+            <Button variant="ghost" size="icon" className="size-8" aria-label="Previous search result" disabled={resultIndex === 0} onClick={() => navigateResult(resultIndex - 1)}><ChevronLeft aria-hidden /></Button>
+            <span role="status" aria-label="Search result position" className="min-w-10 text-center font-mono text-xs tabular-nums">{resultIndex + 1} / {resultIds.length}</span>
+            <Button variant="ghost" size="icon" className="size-8" aria-label="Next search result" disabled={resultIndex === resultIds.length - 1} onClick={() => navigateResult(resultIndex + 1)}><ChevronRight aria-hidden /></Button>
+          </div>}
           <Button variant="ghost" size="icon" className="size-10" aria-label="Filters" title="Filters" aria-haspopup="dialog" aria-expanded={panel === "filters"} onClick={() => openPanel(panel === "filters" ? null : "filters")}><SlidersHorizontal aria-hidden="true" /></Button>
           <Button disabled={!graph} onClick={() => graph?.fit()} variant="ghost" size="icon" className="size-10" aria-label="Reset view" title="Fit all nodes, or the current search and filter matches"><Maximize aria-hidden="true" /></Button>
         </div>
@@ -415,7 +439,7 @@ export function Workspace({ email, avatarUrl, signOutAction, library }: { email:
       </div>}
       {empty && panels}
 
-      <ItemDetails item={details} items={items ?? []} links={library?.links ?? []} existingTags={library?.existingTags ?? []} rootColors={library?.rootColors ?? []} onClose={() => setDetails(null)} onShow={(id) => { setDetails(null); void setView({ layout: "graph" }); showMine(id); }} />
+
       <TagManager open={managingTags} onOpenChange={setManagingTags} tags={library?.existingTags ?? []} items={items ?? []} rootColors={library?.rootColors ?? []} />
       <Shortcuts open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
     </div>
