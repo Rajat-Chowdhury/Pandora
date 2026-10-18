@@ -78,7 +78,7 @@ Handoff: `components/workspace.tsx` owns layout/panel state; `profile-menu.tsx` 
 - [x] Bulk import: pasted URL list, sequential with progress bar, failures listed, optional tags for all
 - [x] PWA manifest + icons + `share_target` → `/share` (route, D-42) → `/app?add=…` opens the dialog pre-filled; link survives sign-in. **e2e**
 - [ ] Verify install + "Share → Pandora" on your Android phone (Q-11)
-- [ ] Bookmarks HTML / CSV import (P1, Phase 6)
+- [x] Bookmarks HTML / CSV import (D-148)
 
 **Checkpoint 2:** save 20 real links from your phone and laptop. Review the tag suggestions together, then tune the dictionary.
 
@@ -89,29 +89,29 @@ Handoff: `components/workspace.tsx` owns layout/panel state; `profile-menu.tsx` 
 - [x] Semantic zoom: dot → thumbnail above zoom 2.4 (Q-09), image cache, lazy load (D-22)
 - [x] Hover: neighbour highlight + DOM hover card (thumbnail, title, tags, Open ↗); click pins it
 - [x] Detail panel, Details / Delete on the card (D-109)
-- [ ] Perf check at 2,000 nodes with thumbnails on
+- [x] Perf check at 2,000 nodes with thumbnails on (D-145: 126 fps in production)
 - [x] Search (workspace Search panel → Fuse; matches stay bright, others dim; screen-reader list follows it)
 - [x] Filters panel: toggles, views, groups, forces, URL-synced via nuqs (D-109)
 - [x] D-39 (Reset view fits all, or the search matches; empty results fit all) — remaining: usable-viewport bounds clear of the dock
-- [ ] D-39 rest: wheel zoom; connect the dock’s Reset view to fit all nodes without active search/filter, or centre and fit matching nodes when active. Use usable viewport bounds clear of the dock; handle empty results safely. No +/− buttons or zoom percentage.
+- [x] D-39 rest (wheel zoom is native; Reset view fits all, or the search/filter matches, empty results fit all): wheel zoom; connect the dock’s Reset view to fit all nodes without active search/filter, or centre and fit matching nodes when active. Use usable viewport bounds clear of the dock; handle empty results safely. No +/− buttons or zoom percentage.
 - [x] Keyboard shortcuts + `?` cheatsheet
 - [x] Manual linking from the detail panel ("Link to…" command menu)
 
 **Checkpoint 3:** with your ~20+ real items, try to find 5 specific things in the time limits from G2.
 
 ## Phase 4: Grid view + item management *(≈ 1 day)*
-- [ ] Card grid sharing the same filtered set
-- [ ] Edit item, reorder tags (primary colour), soft-delete with undo
-- [ ] Rename/merge tags (P1)
-- [ ] JSON export
+- [x] Card grid sharing the same filtered set (D-146)
+- [x] Edit item (detail panel), reorder tags (primary colour), soft-delete with undo (D-125, D-146)
+- [x] Rename/merge tags (D-147)
+- [x] JSON export (with CSV and Markdown)
 
 **Checkpoint 4:** keyboard-only and screen-reader pass on the grid.
 
 Tag guardrails (Q-15, `docs/LLM_TAGGING.md` §4): ship with rename/merge.
-- [ ] `lib/tag-guard.ts`: normalise (singular, hyphen-insensitive) + typo match, **with tests**
-- [ ] `tag_aliases` table + RLS; merging two tags moves links and records the alias
-- [ ] Tag input resolves aliases and offers "Use existing …?" on near-duplicates
-- [ ] Tag hygiene panel: suspected duplicate pairs, one-click merge
+- [x] Normalise + typo match, **with tests** (in `lib/tags.ts`: `canonicalTag`, D-75)
+- [x] `tag_aliases` table + RLS; merging two tags moves links and records the alias (D-147)
+- [x] Saves resolve aliases; the tag field folds near-duplicates and says so (D-75, D-147)
+- [x] Tag hygiene panel: suspected duplicate pairs, one-click merge (D-147)
 
 ## Phase 5: Aesthetic layer *(≈ 2 days)*
 - [ ] `lib/ascii.ts` renderer (colour-sampled glyphs, breathing animation), **with tests** for the luminance → ramp mapping
@@ -126,9 +126,9 @@ Tag guardrails (Q-15, `docs/LLM_TAGGING.md` §4): ship with rename/merge.
 **Checkpoint 5:** design review against `DESIGN_SYSTEM.md` + taste skill + web guidelines.
 
 ## Phase 6: Hardening + launch *(≈ 1 day)*
-- [ ] Bulk import: bookmarks HTML + CSV (P1)
-- [ ] Perf: 2,000 seeded nodes at ≥ 50 fps; Lighthouse a11y ≥ 95
-- [ ] Error boundaries, 404/500 pages in ASCII
+- [x] Bulk import: bookmarks HTML + CSV (D-148)
+- [x] Perf: 2,000 nodes at 126 fps (D-145); Lighthouse a11y 95–100 (D-149)
+- [x] Error boundaries, 404/500 pages in ASCII (D-149)
 - [ ] Production deploy
 
 **Checkpoint 6:** v1 shipped.
@@ -200,3 +200,7 @@ D-143/D-144 verified (2026-10-18): tag divider clears button bottoms by 8px, tex
 D-143 follow-up (2026-10-18): collapse now shares expansion's 220ms ease-out timing. Composer corners transition between their actual collapsed 29px and expanded 28px radii, avoiding an immediate switch to the oversized pill radius. Focused Playwright proves an intermediate collapse height and immediate reduced-motion behavior; both pass. Lint and TypeScript pass.
 
 D-143 corner correction (2026-10-18): keep the Add composer at a fixed 28px radius in both states and remove radius interpolation; animate only tag content height/opacity. Refreshing stale dev CSS confirmed 28px closed/open with 9px top/right button insets. Expansion regression now samples intermediate heights as well as collapse, at frame-sized intervals. Live expanded preview checked; lint/TypeScript pass.
+
+Settings loading fix (2026-10-18): pending and loaded AI sections reserve the same minimum space (320px desktop, 384px narrow layouts), preventing the initial small dialog from jumping when connection details arrive. Pending section announces busy status. Delayed-server-action Playwright checks prove identical dialog height/top before and after loading at 1280px and 360px. Both pass, along with lint and TypeScript. Connected-provider states were not exercised.
+
+D-145 verified (2026-10-18): removed populated-dock result counts. Settled empty queries show the shared glass notice with X; dismissal returns search focus, new queries can show it again and clearing hides it. Graph matching remains unchanged. Focused Playwright no-count/empty-result/debounce/dismissal/rearm/clear test passes. Lint passes; Next route types regenerated after a removed development route, and TypeScript passes. Full suite not rerun.

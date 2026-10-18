@@ -29,7 +29,14 @@ export function TagInput({ value, onChange, existing, rootColors }: Props) {
       <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border border-input px-2 py-1.5 focus-within:border-foreground/60">
         {value.map((tag, i) => (
           <span key={tag} className="inline-flex items-center gap-1.5 rounded-full bg-muted py-0.5 pr-1 pl-2 text-xs">
-            <span aria-hidden className="size-2 rounded-full" style={{ background: tagColor(tag, rootColors) }} />
+            {i === 0 ? (
+              <span aria-hidden className="size-2 rounded-full" style={{ background: tagColor(tag, rootColors) }} />
+            ) : (
+              // The first tag sets the colour (D-11); this moves another one first (Phase 4, D-146).
+              <button type="button" onClick={() => onChange([tag, ...value.filter((t) => t !== tag)])} aria-label={`Use ${tag} for the colour`} title="Use this tag's colour" className="grid size-4 place-items-center rounded-full hover:bg-foreground/10">
+                <span aria-hidden className="size-2 rounded-full" style={{ background: tagColor(tag, rootColors) }} />
+              </button>
+            )}
             {tag}
             {i === 0 && value.length > 1 && <span className="text-muted-foreground">(colour)</span>}
             <button

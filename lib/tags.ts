@@ -95,3 +95,29 @@ export function tagColor(path: string, rootColors: Map<string, string>): string 
   if (!base) return "rgb(247 244 237 / 0.4)";
   return base.replace(/oklch\(([\d.]+)/, (_, l) => `oklch(${(Number(l) - 0.06 * rest.length).toFixed(2)}`);
 }
+
+/** Two words that mean the same tag: plural/hyphen variants, synonyms or a typo (G1–G3). */
+export function sameWord(a: string, b: string) {
+  const x = fold(a), y = fold(b);
+  const group = GROUP.get(x);
+  return x === y || (!!group && GROUP.get(y) === group) || typo(x, y);
+}
+
+/**
+ * Tag hygiene (G7, D-147): pairs of your tags that look like the same thing, each with the suggested merge direction
+ * (into the one with more links). Same-named tags under different parents ("ios/nav", "web/nav") are left alone.
+ */
+export function suspectPairs(paths: string[], count: (path: string) => number = () => 0) {
+  const parent = (p: string) => p.slice(0, Math.max(p.lastIndexOf("/"), 0));
+  const leaf = (p: string) => p.slice(p.lastIndexOf("/") + 1);
+  const pairs: { from: string; into: string }[] = [];
+  for (let i = 0; i < paths.length; i++)
+    for (let j = i + 1; j < paths.length; j++) {
+      const a = paths[i], b = paths[j];
+      if (a.startsWith(`${b}/`) || b.startsWith(`${a}/`)) continue;
+      if (parent(a) !== parent(b) && parent(a) && parent(b)) continue;
+      if (!sameWord(leaf(a), leaf(b))) continue;
+      pairs.push(count(a) > count(b) ? { from: b, into: a } : { from: a, into: b });
+    }
+  return pairs;
+}

@@ -82,6 +82,12 @@ export type Database = {
         }
         Relationships: []
       }
+      tag_aliases: {
+        Row: { alias: string; created_at: string; tag_id: string; user_id: string }
+        Insert: { alias: string; created_at?: string; tag_id: string; user_id?: string }
+        Update: { alias?: string; created_at?: string; tag_id?: string; user_id?: string }
+        Relationships: [{ foreignKeyName: "tag_aliases_tag_id_fkey"; columns: ["tag_id"]; isOneToOne: false; referencedRelation: "tags"; referencedColumns: ["id"] }]
+      }
       tag_suggestions: {
         Row: { created_at: string; final: string[] | null; item_id: string; model: string | null; suggested: string[] }
         Insert: { created_at?: string; final?: string[] | null; item_id: string; model?: string | null; suggested: string[] }
@@ -102,7 +108,10 @@ export type Database = {
       }
     }
     Views: { [_ in never]: never }
-    Functions: { [_ in never]: never }
+    Functions: {
+      merge_tag: { Args: { p_from: string; p_into: string }; Returns: undefined }
+      rename_tag: { Args: { p_from: string; p_to: string }; Returns: undefined }
+    }
     Enums: { [_ in never]: never }
     CompositeTypes: { [_ in never]: never }
   }

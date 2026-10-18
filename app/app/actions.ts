@@ -146,9 +146,11 @@ async function attachTags(supabase: Awaited<ReturnType<typeof createClient>>, it
   const slugs = raw.map(slugifyTagPath).filter(Boolean);
   if (!slugs.length) return null;
   // Every save path (typed, AI, import, Popular) folds similar words onto one branch (D-75).
-  const { data: mine } = await supabase.from("tags").select("path");
+  const [{ data: mine }, { data: aliasRows }] = await Promise.all([supabase.from("tags").select("path"), supabase.from("tag_aliases").select("alias,tags(path)")]);
   const existing = (mine ?? []).map((t) => t.path);
-  const leaves = [...new Set(slugs.map((s) => canonicalTag(s, existing)))].slice(0, 10);
+  // A merged-away name (D-147) goes straight to the tag it was merged into.
+  const aliases = new Map((aliasRows ?? []).flatMap((a) => (a.tags ? [[a.alias, a.tags.path] as const] : [])));
+  const leaves = [...new Set(slugs.map((s) => aliases.get(s) ?? canonicalTag(s, existing)))].slice(0, 10);
   const paths = [...new Set(leaves.flatMap(tagAncestors))];
 
   const [{ data: known }, { count: roots }] = await Promise.all([
@@ -197,4 +199,45 @@ export async function checkLinks(): Promise<{ checked: number; dead: number; rem
     }),
   );
   return { checked: due.length, dead: results.filter((h) => h === "dead").length, remaining: due.length === 10 };
+}
+
+const TAG_FAIL = { error: "Couldn't change that tag. Try again." };
+
+/** Rename a tag and its children (D-147). If the new name already exists, the two are merged. */
+export async function renameTag(from: string, to: string): Promise<{ ok: true } | Fail> {
+  const { supabase, userId } = await session();
+  if (!userId) return { error: "Your session expired. Sign in again." };
+  if (!rateLimit(`save:${userId}`, 120, 60_000)) return { error: "Too many changes at once. Wait a minute." };
+  const target = slugifyTagPath(to);
+  if (!target) return { error: "Give the tag a name with letters or numbers." };
+  if (target === from) return { ok: true };
+  if (target.startsWith(`${from}/`)) return { error: "A tag can't move inside itself." };
+  const { error } = await supabase.rpc("rename_tag", { p_from: from, p_to: target });
+  if (error) return TAG_FAIL;
+  return (await ensureAncestors(supabase, target)) ? { ok: true } : TAG_FAIL;
+}
+
+/** Merge one tag into another (D-147): its links move over and its name becomes an alias, so it can't come back. */
+export async function mergeTag(from: string, into: string): Promise<{ ok: true } | Fail> {
+  const { supabase, userId } = await session();
+  if (!userId) return { error: "Your session expired. Sign in again." };
+  if (!rateLimit(`save:${userId}`, 120, 60_000)) return { error: "Too many changes at once. Wait a minute." };
+  if (from === into || into.startsWith(`${from}/`)) return { error: "A tag can't merge into itself or its own child." };
+  const { error } = await supabase.rpc("merge_tag", { p_from: from, p_into: into });
+  return error ? TAG_FAIL : { ok: true };
+}
+
+/** A renamed tag's parents must exist, and a tag that became a root needs a colour. */
+async function ensureAncestors(supabase: Awaited<ReturnType<typeof createClient>>, path: string) {
+  const chain = tagAncestors(path);
+  const [{ data: have }, { count: roots }] = await Promise.all([
+    supabase.from("tags").select("path,color").in("path", chain),
+    supabase.from("tags").select("*", { count: "exact", head: true }).not("path", "like", "%/%"),
+  ]);
+  const known = new Map((have ?? []).map((t) => [t.path, t.color]));
+  const missing = chain.filter((p) => !known.has(p)).map((p) => ({ path: p, color: p.includes("/") ? null : rootColor(roots ?? 0) }));
+  if (missing.length && (await supabase.from("tags").insert(missing)).error) return false;
+  const root = chain[0];
+  if (known.has(root) && !known.get(root)) return !(await supabase.from("tags").update({ color: rootColor(Math.max(0, (roots ?? 1) - 1)) }).eq("path", root)).error;
+  return true;
 }

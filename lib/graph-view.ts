@@ -14,6 +14,8 @@ export const graphView = {
   pull: parseAsFloat.withDefault(0.02),
   groups: parseAsArrayOf(parseAsString, "|").withDefault([]),
   show: parseAsStringLiteral(["all", "dead", "untagged"] as const).withDefault("all"),
+  /** Graph or card grid over the same filtered set (Phase 4, D-146). */
+  layout: parseAsStringLiteral(["graph", "grid"] as const).withDefault("graph"),
 };
 export type GraphView = inferParserType<typeof graphView>;
 

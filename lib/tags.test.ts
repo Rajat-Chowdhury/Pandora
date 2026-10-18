@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { canonicalTag, rootColor, slugifyTagPath, tagAncestors, tagColor } from "./tags";
+import { canonicalTag, rootColor, slugifyTagPath, suspectPairs, tagAncestors, tagColor } from "./tags";
 
 test("tagColor shades children of a root and greys out unknown roots", () => {
   const roots = new Map([["motion", "oklch(0.74 0.14 280)"]]);
@@ -41,4 +41,14 @@ test("similar words land on one branch instead of growing new ones (G1–G3)", (
   expect(canonicalTag("ui", mine)).toBe("ui"); // short words never typo-match ("ai")
   expect(canonicalTag("carousel", mine)).toBe("carousel");
   expect(canonicalTag("movement", [])).toBe("motion"); // new branches still converge on the group name
+});
+
+test("hygiene flags look-alike tags and suggests merging into the busier one (G7)", () => {
+  const paths = ["motion", "animation", "components/button", "components/buttons", "components/card", "ios/nav", "web/nav", "typograpy", "typography"];
+  const counts: Record<string, number> = { motion: 9, animation: 2, "components/buttons": 4, "components/button": 1, typography: 5 };
+  expect(suspectPairs(paths, (p) => counts[p] ?? 0)).toEqual([
+    { from: "animation", into: "motion" },
+    { from: "components/button", into: "components/buttons" },
+    { from: "typograpy", into: "typography" },
+  ]);
 });

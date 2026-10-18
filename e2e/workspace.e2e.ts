@@ -628,3 +628,48 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await expect.poll(async () => (await form.boundingBox())!.height).toBe(height);
   });
 }
+
+for (const width of [1280, 360]) {
+  test(`Settings stays the same size while AI loads at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    let release!: () => void;
+    const ready = new Promise<void>((resolve) => { release = resolve; });
+    await page.route("**/tokens", async (route) => {
+      if (route.request().method() === "POST") await ready;
+      await route.continue();
+    });
+    await page.goto("/tokens#workspace");
+    await page.getByRole("button", { name: "Open profile menu" }).click();
+    await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
+    const settings = page.getByRole("dialog", { name: "Settings", exact: true });
+    await expect(settings.getByRole("status", { name: "", exact: true })).toContainText("Checking your AI connection");
+    const before = (await settings.boundingBox())!;
+    release();
+    await expect(settings.getByRole("combobox", { name: "Provider", exact: true })).toBeVisible();
+    const after = (await settings.boundingBox())!;
+    expect(after.height).toBe(before.height);
+    expect(after.y).toBe(before.y);
+  });
+}
+
+test("search shows matches on canvas and only notifies for no results", async ({ page }) => {
+  await page.goto("/tokens#workspace");
+  await page.getByRole("radio", { name: "Popular", exact: true }).click();
+  const search = page.getByRole("toolbar", { name: "Canvas tools" }).getByRole("searchbox");
+  const notice = page.getByRole("status", { name: "No search results", exact: true });
+  await search.fill("motion");
+  await expect(page.locator(".workspace")).toHaveAttribute("data-loading", "false");
+  await expect(page.getByText(/^\d+ links? match/)).toHaveCount(0);
+  await expect(notice).toHaveCount(0);
+  await search.fill("qzxvplm987654");
+  await expect(notice).toHaveCount(0);
+  await expect(notice).toBeVisible();
+  await notice.getByRole("button", { name: "Dismiss no results notice" }).click();
+  await expect(notice).toHaveCount(0);
+  await expect(search).toBeFocused();
+  await search.fill("qzxvplm987655");
+  await expect(notice).toBeVisible();
+  await search.fill("");
+  await expect(notice).toHaveCount(0);
+});

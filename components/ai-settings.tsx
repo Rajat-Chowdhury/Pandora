@@ -30,10 +30,10 @@ export function AiSettings() {
       await refresh();
     });
 
-  if (!status) return <p role="status" className="rounded-lg border p-4 text-sm text-muted-foreground">Checking your AI connection…</p>;
+  if (!status) return <section aria-busy="true" className="min-h-96 rounded-lg border p-4 sm:min-h-80"><p role="status" className="text-sm text-muted-foreground">Checking your AI connection…</p></section>;
 
   return (
-    <section aria-labelledby="ai-settings" className="space-y-3 rounded-lg border p-4">
+    <section aria-labelledby="ai-settings" className="min-h-96 space-y-3 rounded-lg border p-4 sm:min-h-80">
       <h3 id="ai-settings" className="flex items-center gap-3 font-sans text-sm">
         <Sparkles aria-hidden="true" className="size-4 text-muted-foreground" />
         AI tagging and search

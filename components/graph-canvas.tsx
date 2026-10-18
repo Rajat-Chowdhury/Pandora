@@ -285,7 +285,12 @@ export default function GraphCanvas({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- thumb only reads refs
   }, [items]);
 
+  // Visible graph area for this frame (set in onRenderFramePre); nodes outside it skip painting (D-145).
+  const view = useRef<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+
   const paint = (node: Node, ctx: CanvasRenderingContext2D, scale: number) => {
+    const v = view.current, nx = node.x ?? 0, ny = node.y ?? 0, pad = 40 / scale; // room for labels and thumbnails
+    if (v && (nx < v.x0 - pad || nx > v.x1 + pad || ny < v.y0 - pad || ny > v.y1 + pad)) return;
     const id = String(node.id);
     const dimmed = (focus.current && !focus.current.has(id)) || (matchRef.current && node.kind === "item" && !matchRef.current.has(id));
     ctx.globalAlpha = dimmed ? DIM : 1;
@@ -374,8 +379,10 @@ export default function GraphCanvas({
           linkWidth={(l) => (l.kind === "tree" ? 1 : 0.6)}
           linkDirectionalArrowLength={display?.arrows ? 3 : 0}
           linkDirectionalArrowRelPos={1}
-          warmupTicks={reduced ? 300 : 140}
-          cooldownTicks={reduced ? 0 : 90}
+          // Layout work grows with node count; budget the invisible warm-up to ~300 ms and settle big graphs faster (D-145).
+          warmupTicks={Math.max(20, Math.round((reduced ? 300 : 140) * Math.min(1, 300 / data.nodes.length)))}
+          cooldownTicks={reduced ? 0 : data.nodes.length > 800 ? 60 : 90}
+          d3AlphaDecay={data.nodes.length > 800 ? 0.05 : 0.0228}
           minZoom={minZoom}
           maxZoom={MAX_ZOOM}
           onEngineStop={() => {
@@ -412,6 +419,12 @@ export default function GraphCanvas({
             pinned.current = false;
             setFocus(null);
             setActive(null);
+          }}
+          onRenderFramePre={() => {
+            const g = fg.current;
+            if (!g) return;
+            const a = g.screen2GraphCoords(0, 0), b = g.screen2GraphCoords(size.w, size.h);
+            view.current = { x0: a.x, y0: a.y, x1: b.x, y1: b.y };
           }}
           onRenderFramePost={() => {
             if (!card.current || !active || !fg.current) return;
