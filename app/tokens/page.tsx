@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -112,7 +113,12 @@ export default function TokensPage() {
 
       <section id="workspace" aria-label="Workspace preview">
         <Label>Workspace · interactive UI preview</Label>
-        <div className="h-[640px] overflow-hidden rounded-xl border"><Workspace email="preview@example.com" /></div>
+        <div className="h-[640px] overflow-hidden rounded-xl border">
+          {/* Filters live in the URL (nuqs), which needs a Suspense boundary under Cache Components. */}
+          <Suspense>
+            <Workspace email="preview@example.com" library={{ itemCount: 0, existingTags: ["motion", "motion/scroll", "components/buttons"], rootColors: [["motion", "var(--workspace-coral)"], ["components", "var(--workspace-blue)"]] }} />
+          </Suspense>
+        </div>
       </section>
 
       <section>

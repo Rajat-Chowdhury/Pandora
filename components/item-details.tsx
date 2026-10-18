@@ -83,7 +83,7 @@ function Details({ item, items, links, existingTags, rootColors, onShow }: Omit<
       </div>
       <section aria-labelledby="linked-heading" className="space-y-2">
         <div className="flex items-center justify-between">
-          <h3 id="linked-heading" className="text-xs text-muted-foreground">Linked to {linked.length ? `(${linked.length})` : ""}</h3>
+          <h3 id="linked-heading" className="font-sans text-xs text-muted-foreground">Linked to {linked.length ? `(${linked.length})` : ""}</h3>
           <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => setLinking((v) => !v)} aria-expanded={linking}>
             <Link2 aria-hidden className="size-3.5" /> Link to…
           </Button>

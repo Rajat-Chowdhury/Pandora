@@ -2,18 +2,18 @@
 
 import { useRef, type Ref } from "react";
 import { Avatar, DropdownMenu } from "radix-ui";
-import { ChevronDown, LogOut, Settings, UserRound } from "lucide-react";
+import { ChevronDown, Download, LogOut, Settings, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function ProfileMenu({ email, avatarUrl, signOutAction, onPanel, triggerRef }: {
   email: string;
   avatarUrl?: string;
   signOutAction?: () => Promise<void>;
-  onPanel: (panel: "profile" | "settings") => void;
+  onPanel: (panel: "profile" | "settings" | "export") => void;
   triggerRef: Ref<HTMLButtonElement>;
 }) {
   const openingPanel = useRef(false);
-  function selectPanel(panel: "profile" | "settings") {
+  function selectPanel(panel: "profile" | "settings" | "export") {
     openingPanel.current = true;
     onPanel(panel);
   }
@@ -34,6 +34,7 @@ export function ProfileMenu({ email, avatarUrl, signOutAction, onPanel, triggerR
           <div className="mb-1 border-b px-3 py-3"><p className="text-sm">Your workspace</p><p className="mt-1 truncate text-xs text-muted-foreground">{email}</p></div>
           <DropdownMenu.Item className={itemClass} onSelect={() => selectPanel("profile")}><UserRound aria-hidden="true" className="size-4" />Profile</DropdownMenu.Item>
           <DropdownMenu.Item className={itemClass} onSelect={() => selectPanel("settings")}><Settings aria-hidden="true" className="size-4" />Settings</DropdownMenu.Item>
+          <DropdownMenu.Item className={itemClass} onSelect={() => selectPanel("export")}><Download aria-hidden="true" className="size-4" />Export graph</DropdownMenu.Item>
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
           {signOutAction ? <form action={signOutAction}><DropdownMenu.Item asChild><button type="submit" className={`${itemClass} w-full text-destructive`}><LogOut aria-hidden="true" className="size-4" />Sign out</button></DropdownMenu.Item></form> : <DropdownMenu.Item disabled className={`${itemClass} text-destructive opacity-70`}><LogOut aria-hidden="true" className="size-4" />Sign out (preview)</DropdownMenu.Item>}
         </DropdownMenu.Content>

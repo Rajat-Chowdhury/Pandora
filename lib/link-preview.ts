@@ -61,7 +61,7 @@ export async function storeThumbnail(supabase: SupabaseClient<Database>, userId:
     const webp = await sharp(img.body, { limitInputPixels: 40_000_000 }).resize({ width: 640, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
     const path = `${userId}/${itemId}.webp`;
     // Plain insert: each item id is a new path, and upsert would also need a SELECT policy on storage.objects.
-    const { error } = await supabase.storage.from("thumbs").upload(path, webp, { contentType: "image/webp" });
+    const { error } = await supabase.storage.from("thumbs").upload(path, webp, { contentType: "image/webp", cacheControl: "31536000" }) // one path per link, never rewritten;
     if (error) throw error;
     return path;
   } catch (err) {

@@ -5,10 +5,9 @@ import { useEffect, useState, useTransition } from "react";
 import { connectWithKey, disconnectAi, getAiStatus, listAiModels, setAiModel, testAi, type AiStatus } from "@/app/app/ai-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const LABEL = { openrouter: "OpenRouter", gemini: "Gemini", openai: "OpenAI", anthropic: "Anthropic" } as const;
-const selectClass = "h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm";
 
 /** Settings → AI: connect your own AI (D-64), see whether it's working, or stay manual (D-69). */
 export function AiSettings() {
@@ -49,16 +48,13 @@ export function AiSettings() {
           </p>
           {status.status === "error" && status.lastError && <p className="text-xs text-destructive">{status.lastError}</p>}
 
-          <label className="block space-y-1 text-xs text-muted-foreground">
-            <span>Model (you pay your provider for each use)</span>
+          <div className="space-y-1 text-xs text-muted-foreground">
+            <label htmlFor="ai-model">Model (you pay your provider for each use)</label>
             {models.length ? (
-              <select className={selectClass} value={status.model ?? ""} onChange={(e) => act(() => setAiModel(e.target.value), "Model changed.")} disabled={busy}>
-                {models.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
+              <Select value={status.model ?? undefined} onValueChange={(value) => act(() => setAiModel(value), "Model changed.")} disabled={busy}>
+                <SelectTrigger id="ai-model" className="data-[size=default]:h-9 w-full text-foreground"><SelectValue placeholder="Choose a model" /></SelectTrigger>
+                <SelectContent position="popper">{models.map((model) => <SelectItem key={model} value={model}>{model}</SelectItem>)}</SelectContent>
+              </Select>
             ) : (
               <span className="flex items-center justify-between gap-2 text-sm text-foreground">
                 <span className="truncate">{status.model}</span>
@@ -78,7 +74,7 @@ export function AiSettings() {
                 </Button>
               </span>
             )}
-          </label>
+          </div>
 
           <div className="flex gap-2">
             <Button variant="outline" size="sm" disabled={busy} onClick={() => act(testAi, "Your AI answered. It's working.")}>
@@ -114,11 +110,14 @@ export function AiSettings() {
             <p className="text-xs text-muted-foreground">Or use your own key</p>
             <div className="flex gap-2">
               <label className="sr-only" htmlFor="ai-provider">Provider</label>
-              <select id="ai-provider" className={cn(selectClass, "w-32 shrink-0")} value={provider} onChange={(e) => setProvider(e.target.value as typeof provider)}>
-                <option value="gemini">Gemini</option>
-                <option value="openai">OpenAI</option>
-                <option value="anthropic">Anthropic</option>
-              </select>
+              <Select value={provider} onValueChange={(value) => setProvider(value as typeof provider)} disabled={busy}>
+                <SelectTrigger id="ai-provider" className="data-[size=default]:h-9 w-32 shrink-0"><SelectValue /></SelectTrigger>
+                <SelectContent position="popper">
+                  <SelectItem value="gemini">Gemini</SelectItem>
+                  <SelectItem value="openai">OpenAI</SelectItem>
+                  <SelectItem value="anthropic">Anthropic</SelectItem>
+                </SelectContent>
+              </Select>
               <label className="sr-only" htmlFor="ai-key">API key</label>
               <Input id="ai-key" type="password" autoComplete="off" spellCheck={false} placeholder="API key" value={key} onChange={(e) => setKey(e.target.value)} className="h-9" />
             </div>

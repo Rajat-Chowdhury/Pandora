@@ -58,17 +58,22 @@
   --workspace-blue: oklch(0.59 0.2 264);
   --workspace-pink: oklch(0.7 0.21 346);
   --workspace-coral: oklch(0.72 0.19 32);
+  --workspace-cyan: oklch(0.82 0.12 226);
   --workspace-lilac: oklch(0.91 0.045 295);
   --workspace-peach: oklch(0.93 0.055 35);
   --workspace-control-radius: 20px;
+  --workspace-corner-shape: superellipse(1.6);
   --workspace-panel-radius: 32px;
+  --workspace-canvas: rgb(14 14 16);
   --control-hover: rgb(255 255 255 / 0.08);
   --control-active: oklch(1 0 0);
+  --control-selected: rgb(255 255 255 / 0.12);
   --control-focus: rgb(255 255 255 / 0.65);
+  --control-accent: linear-gradient(120deg, var(--workspace-peach), var(--workspace-lilac));
 }
 
 /* A thin neutral outline stays visible without casting a glow. */
-:focus-visible {
+:is(button, a, input, textarea, select, [role="radio"], [role="switch"], [role="slider"], [role="menuitem"]):focus-visible {
   outline: 1px solid var(--control-focus) !important;
   outline-offset: 3px;
   box-shadow: none !important;
@@ -76,8 +81,25 @@
   --tw-ring-shadow: 0 0 #0000;
 }
 
-[data-slot="switch"][data-state="checked"] {
-  background-color: var(--control-active);
+.workspace-menu:focus, .workspace-tool-panel:focus, .workspace-dialog:focus {
+  outline: none;
+}
+
+:is(input[data-slot], textarea[data-slot]):focus-visible {
+  outline: none !important;
+  border-color: var(--control-focus) !important;
+}
+
+.workspace-menu [role="menuitem"]:focus-visible {
+  outline: none !important;
+  background: var(--control-selected);
+}
+
+[data-slot="switch"][data-state="checked"],
+[data-slot="checkbox"]:is([data-state="checked"], [data-state="indeterminate"]),
+[data-slot="toggle"][data-state="on"] {
+  background: var(--control-accent);
+  color: var(--card);
 }
 
 [data-slot="switch"][data-state="checked"] [data-slot="switch-thumb"] {
@@ -85,7 +107,7 @@
 }
 
 [data-slot="slider-range"] {
-  background-color: var(--control-active);
+  background: var(--control-accent);
 }
 
 @layer base {
@@ -111,6 +133,10 @@
   touch-action: manipulation;
 }
 
+.workspace button, .workspace-menu button, .workspace-dialog button, .workspace-tool-panel button {
+  transition-duration: 80ms;
+}
+
 .workspace-aura {
   background:
     radial-gradient(ellipse 55% 65% at 7% 115%, var(--workspace-coral), transparent 75%),
@@ -129,9 +155,37 @@
     radial-gradient(ellipse 42% 68% at 50% 0%, var(--background) 28%, transparent 100%);
 }
 
-/* Keep node colours legible when the graph is populated. */
+.workspace[data-populated="true"] {
+  background-color: var(--workspace-canvas);
+}
+
+/* Gemini talk reference: a smooth blue/cyan light rising from the bottom edge. */
 .workspace[data-populated="true"] .workspace-aura {
-  opacity: 0.1;
+  inset: auto -8% -90px;
+  height: 320px;
+  background: none;
+  mask-image: linear-gradient(to bottom, transparent, black 80%);
+  opacity: 0;
+  transform: translateY(80px);
+  transition: opacity 900ms ease-out, transform 1400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.workspace[data-populated="true"] .workspace-aura::after {
+  display: none;
+}
+
+.workspace[data-populated="true"][data-loading="true"] .workspace-aura {
+  opacity: 0.9;
+  transform: translateY(0);
+  transition-delay: 400ms;
+}
+
+.workspace[data-background-motion="false"] .workspace-aura {
+  transition: none;
+}
+
+.workspace [data-dock-glow] path {
+  filter: blur(22px);
 }
 
 .brand-icon {
@@ -139,9 +193,9 @@
   mask: url("/brand.svg") center / contain no-repeat;
 }
 
-.workspace-dock {
+.workspace-dock, .workspace-notice {
   border-color: color-mix(in oklch, var(--foreground) 22%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--foreground) 8%, transparent), 0 8px 32px color-mix(in oklch, var(--background) 35%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--foreground) 8%, transparent);
 }
 
 .workspace-add {
@@ -157,14 +211,14 @@
   background: linear-gradient(120deg, var(--workspace-peach), var(--workspace-lilac));
 }
 
-.workspace-dock, .workspace-top-tabs, .workspace-tool-panel, .workspace-menu,
+.workspace-dock, .workspace-notice, .workspace-top-tabs, .workspace-tool-panel, .workspace-menu,
 .workspace [data-slot="button"].workspace-profile {
   background-color: color-mix(in oklch, var(--card) 76%, transparent);
   backdrop-filter: blur(20px) saturate(1.1);
 }
 
 @supports not (backdrop-filter: blur(1px)) {
-  .workspace-dock, .workspace-top-tabs, .workspace-tool-panel, .workspace-menu,
+  .workspace-dock, .workspace-notice, .workspace-top-tabs, .workspace-tool-panel, .workspace-menu,
   .workspace [data-slot="button"].workspace-profile {
     background-color: var(--card);
   }
@@ -173,6 +227,30 @@
 .workspace-top-tabs {
   corner-shape: round;
 }
+
+.workspace-composer {
+  border-radius: 9999px;
+  corner-shape: round;
+}
+
+.workspace .workspace-composer [data-slot="button"] {
+  border-radius: 9999px;
+  corner-shape: round;
+}
+
+.workspace-composer [data-slot="input"],
+.workspace-composer [data-slot="input"]:not(:disabled):hover {
+  background: transparent;
+}
+
+.workspace-composer button[type="submit"],
+.workspace .workspace-composer button[type="submit"]:not(:disabled):hover {
+  /* More specific than the generic button hover (grey), so send keeps its pastel. */
+  background: var(--control-accent);
+  color: var(--card);
+  box-shadow: none;
+}
+.workspace .workspace-composer button[type="submit"]:not(:disabled):hover { filter: brightness(1.08); }
 
 .workspace-menu [role="menuitem"] {
   flex-shrink: 0;
@@ -206,7 +284,7 @@
   .workspace .workspace-add:not(:disabled):hover::before {
     opacity: 1;
   }
-  [data-slot="button"]:not(.workspace-add):not(:disabled):hover,
+  [data-slot="button"]:is([data-variant="ghost"], [data-variant="outline"], [data-variant="secondary"]):not(.workspace-add):not(:disabled):hover,
   .workspace-top-tabs button:hover,
   .workspace-menu [role="menuitem"]:not([data-disabled]):hover,
   [data-slot="input"]:not(:disabled):hover,
@@ -217,10 +295,15 @@
 }
 
 /* Keep selected/open controls distinct even while hovered. */
-[data-slot="button"]:not(.workspace-add):not(:disabled):is([aria-expanded="true"], [aria-pressed="true"], :active),
-.workspace-top-tabs [data-state="on"],
+[data-slot="button"]:is([data-variant="ghost"], [data-variant="outline"], [data-variant="secondary"]):not(.workspace-add):not(:disabled):is([aria-expanded="true"], [aria-pressed="true"], :active),
 .workspace-menu [role="menuitem"]:not([data-disabled]):active {
-  background: var(--control-active);
+  background: var(--control-selected);
+  color: var(--foreground);
+}
+
+.workspace-top-tabs [data-state="on"],
+.workspace-top-tabs [data-state="on"]:hover {
+  background: var(--control-accent);
   color: var(--card);
 }
 
@@ -230,7 +313,7 @@
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .workspace .workspace-add:not(:disabled):hover::before {
-    animation: border-trace 0.8s linear forwards;
+    animation: border-trace 0.25s linear forwards;
   }
 }
 
@@ -258,13 +341,13 @@
 }
 
 /* Continuous corners where supported; the same radii remain the fallback. */
-@supports (corner-shape: squircle) {
+@supports (corner-shape: superellipse(1.6)) {
   .workspace [data-slot="button"], .workspace-dock,
   .workspace-tool-panel, .workspace-tool-panel [data-slot="button"],
   .workspace-tool-panel [data-slot="input"], .workspace-tool-panel [data-slot="textarea"],
   .workspace-dialog, .workspace-dialog [data-slot="button"],
   .workspace-menu, .workspace-menu [role="menuitem"] {
-    corner-shape: squircle;
+    corner-shape: var(--workspace-corner-shape);
   }
 }
 
@@ -274,4 +357,50 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+.workspace-dock-shell {
+  max-width: 22rem;
+  transition: max-width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.workspace-dock-shell[data-mode="composer"] { max-width: 42rem; }
+.workspace-composer-view, .workspace-dock-shell .workspace-dock {
+  animation: dock-content-in 220ms ease-out;
+}
+@keyframes dock-content-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+[data-node-preview]:has([data-editing-tags]) [data-card-actions] { display: none; }
+
+.workspace-dock-shell .workspace-composer { min-height: 58px; }
+
+.workspace .workspace-dock.workspace-composer {
+  border-radius: 9999px;
+  corner-shape: round;
+}
+
+.workspace .workspace-dock.workspace-composer [data-slot="input"],
+.workspace .workspace-dock.workspace-composer [data-slot="input"]:not(:disabled):hover {
+  background: var(--muted);
+  border-radius: 9999px;
+  padding-inline: 2.5rem 0.75rem;
+}
+
+.workspace .workspace-composer[data-tag-mode] { border-radius: 1.75rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .composer-tags-reveal[data-state="open"] { animation: tags-expand 220ms ease-out; }
+  .composer-tags-reveal[data-state="closed"] { animation: tags-collapse 220ms ease-out; }
+}
+
+@keyframes tags-expand {
+  from { height: 0; opacity: 0; overflow: hidden; }
+  to { height: var(--radix-collapsible-content-height); opacity: 1; overflow: hidden; }
+}
+
+@keyframes tags-collapse {
+  from { height: var(--radix-collapsible-content-height); opacity: 1; overflow: hidden; }
+  to { height: 0; opacity: 0; overflow: hidden; }
 }

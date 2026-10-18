@@ -2,11 +2,12 @@
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
-import { StaticMeshGradient } from "@paper-design/shaders-react";
+import { MeshGradient, StaticMeshGradient } from "@paper-design/shaders-react";
 import { WORKSPACE_MESH_COLORS } from "@/lib/workspace-palette";
 
 export default function WorkspaceMesh({ animated = true }: { animated?: boolean }) {
   const [supported, setSupported] = useState(false);
+  const [still] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches); // client-only (dynamic, ssr: false)
   const mesh = useRef<HTMLDivElement | null>(null);
   const detectWebGL = useCallback((element: HTMLDivElement | null) => {
     mesh.current = element;
@@ -25,10 +26,12 @@ export default function WorkspaceMesh({ animated = true }: { animated?: boolean 
     });
     return () => media.revert();
   }, [animated, supported]);
-  return <div ref={detectWebGL} className="absolute inset-0">
-    {supported && <StaticMeshGradient width="100%" height="100%" colors={WORKSPACE_MESH_COLORS}
-      positions={2} waveX={0.25} waveXShift={0.6} waveY={0.2} waveYShift={0.21}
-      mixing={0.72} grainOverlay={0.045} grainMixer={0} rotation={270}
-      minPixelRatio={1} maxPixelCount={1500000} />}
-  </div>;
+  // D-120: the full-screen mesh flows (Paper's animated MeshGradient) unless motion is off or reduced; then the approved still mesh.
+  const moving = animated && !still;
+  return <div ref={detectWebGL} data-mesh-field data-mesh-moving={moving} className="absolute inset-0">{supported && moving ? <MeshGradient width="100%" height="100%" colors={WORKSPACE_MESH_COLORS}
+    distortion={0.8} swirl={0.12} speed={0.2} grainMixer={0} grainOverlay={0.045}
+    minPixelRatio={1} maxPixelCount={1500000} /> : supported && <StaticMeshGradient width="100%" height="100%" colors={WORKSPACE_MESH_COLORS}
+    positions={2} waveX={0.25} waveXShift={0.6} waveY={0.2} waveYShift={0.21}
+    mixing={0.72} grainOverlay={0.045} grainMixer={0} rotation={270}
+    minPixelRatio={1} maxPixelCount={1500000} />}</div>;
 }

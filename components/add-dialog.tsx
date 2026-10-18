@@ -1,87 +1,107 @@
 "use client";
 
+import { ArrowUp, Square, Tags, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type RefObject } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { deleteItems, previewLink, saveItem, type LinkPreview } from "@/app/app/actions";
 import { addWithAi, discoverComponents, getAiStatus } from "@/app/app/ai-actions";
+import { ComposerTags } from "@/components/composer-tags";
+import { AiStatusIcon } from "@/components/ai-status-icon";
 import { LinkThumb } from "@/components/link-thumb";
 import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
-import { DockPanel } from "@/components/dock-panel";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
+import { parseAddText, splitKnown } from "@/lib/add-text";
 import { ADD_CHUNK } from "@/lib/ai-tags";
 import { queueAdd } from "@/lib/pending-adds";
-import { parseUrl } from "@/lib/url";
 
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCloseAutoFocus?: (e: Event) => void;
   existingTags?: string[];
   rootColors?: [string, string][];
-  /** A link from /share or ?add= — the dialog opens on it pre-filled (FR-4). */
+  /** A link from /share or ?add= — the pill opens on it and adds it (FR-4). */
   initialUrl?: string;
-  anchorRef: RefObject<HTMLDivElement | null>;
+  /** URL submitted from the empty canvas; does not change the page route. */
+  draftUrl?: string;
   /** Called with the saved (or already-saved) link's id, so the graph can fly to it. */
   onSaved?: (id: string) => void;
   /** Called with every link a bulk add saved, so the graph can page through them (D-104). */
   onBulkAdded?: (ids: string[]) => void;
+  onBusyChange?: (busy: boolean) => void;
+  onSettings?: () => void;
+  /** Empty canvas (D-140): the pill sits centre stage, always open, with nothing to close back to. */
+  persistent?: boolean;
+  /** Your saved links, to catch duplicates before anything is fetched or tagged (D-141). */
+  library?: { id: string; url: string; title: string }[];
 };
 type Failure = { url: string; reason: string };
 // "ok": tag and add automatically (D-102). "down": single links save untagged and get tagged later (D-103); bulk is blocked.
-// "none": no AI connected, so the manual dialog (D-69).
+// "none": no AI connected, so you tag it yourself (D-69).
 type Ai = "checking" | "ok" | "down" | "none";
 
-/** The workspace's Add inspiration dialog: auto-tagged adds, whole websites, lists, or manual tagging without an AI. */
-export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, existingTags = [], rootColors: roots = [], initialUrl, anchorRef, onSaved, onBulkAdded }: Props) {
+/**
+ * Add, as a Gemini-style pill that takes the dock's place (D-121): type or paste links in your own words,
+ * e.g. "two scroll effects for the portfolio https://… https://…". Every link is added; the words guide the AI's tags
+ * and become the note. One link, many links or a whole library all go through the same box.
+ */
+export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], rootColors: roots = [], initialUrl, draftUrl, onSaved, onBulkAdded, onBusyChange, onSettings, persistent = false, library = [] }: Props) {
+  const isOpen = open || persistent;
   const router = useRouter();
   const rootColors = new Map(roots);
   const shared = initialUrl;
-  const [mode, setMode] = useState<"link" | "import">("link");
   const [ai, setAi] = useState<Ai>("checking");
+  const [text, setText] = useState(shared ?? draftUrl ?? "");
+  const textInput = useRef<HTMLTextAreaElement>(null);
+  const [tagMode, setTagMode] = useState(false);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const extraTags = [...new Set([...selectedTags, ...parseAddText(text).tags])];
 
-  // single link (manual path)
-  const [url, setUrl] = useState(shared ?? "");
+  // No AI and one link: a preview chip with a tag field above the pill.
   const [preview, setPreview] = useState<LinkPreview | null>(null);
-  const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [loading, startLoading] = useTransition();
   const [saving, startSaving] = useTransition();
 
-  // automatic adds and imports
-  const [list, setList] = useState("");
-  const [importTags, setImportTags] = useState<string[]>([]);
   const [run, setRun] = useState<{ label: string; done: number; total: number } | null>(null);
   const cancelled = useRef(false);
   const [failures, setFailures] = useState<Failure[]>([]);
+  const [already, setAlready] = useState<{ id: string; title: string }[]>([]); // links you typed that you already have
+  const alreadyCount = useRef(0);
 
   useEffect(() => {
-    if (!open) return;
+    if (!isOpen) return;
     getAiStatus()
       .then((s) => setAi(!s.connected ? "none" : s.status === "ok" ? "ok" : "down"))
       .catch(() => setAi("none"));
-  }, [open]);
+  }, [isOpen]);
 
   const reset = () => {
-    setUrl("");
+    setText("");
+    setTagMode(false);
+    setSelectedTags([]);
     setPreview(null);
-    setTitle("");
     setNote("");
     setTags([]);
     setError("");
+    setFailures([]);
+    setAlready([]);
+  };
+  const close = () => {
+    if (persistent) return;
+    if (run) return; // a running add finishes (or stops) first
+    reset();
+    setOpen(false);
   };
 
-  const loadPreview = (raw: string) =>
+  const loadPreview = (url: string) =>
     startLoading(async () => {
-      const res = await previewLink(raw);
+      const res = await previewLink(url);
       setPreview("error" in res ? null : res);
       setError("error" in res ? res.error : "");
-      if (!("error" in res)) setTitle(res.title);
     });
 
   /** One Undo for everything an add saved, however many links that was. */
@@ -105,21 +125,17 @@ export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, exist
     router.refresh();
   };
 
+  type AddOpts = { parentId?: string; extraTags?: string[]; context?: string };
   /** Adds `urls` ADD_CHUNK at a time with AI tags; stops when cancelled or when the AI stops answering. */
-  const addAll = async (urls: string[], label: string, opts: { parentId?: string; extraTags?: string[] } = {}) => {
+  const addAll = async (urls: string[], label: string, opts: AddOpts) => {
     const ids: string[] = [];
     let stopped = "";
     cancelled.current = false;
     for (let i = 0; i < urls.length && !cancelled.current; i += ADD_CHUNK) {
       setRun({ label, done: i, total: urls.length });
-      const chunk = urls.slice(i, i + ADD_CHUNK);
-      const res = await addWithAi(chunk, opts).catch(() => ({ error: "Lost the connection." }));
-      if ("aiError" in res) {
-        stopped = `${res.aiError.error} The other ${urls.length - i} weren't added.`;
-        break;
-      }
-      if ("error" in res) {
-        stopped = `${res.error} The other ${urls.length - i} weren't added.`;
+      const res = await addWithAi(urls.slice(i, i + ADD_CHUNK), opts).catch(() => ({ error: "Lost the connection." }));
+      if ("aiError" in res || "error" in res) {
+        stopped = `${"aiError" in res ? res.aiError.error : res.error} The other ${urls.length - i} weren't added.`;
         break;
       }
       ids.push(...res.added.map((a) => a.id));
@@ -132,15 +148,14 @@ export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, exist
   const finishBulk = (ids: string[], stopped: string) => {
     if (stopped) toast.error(stopped);
     if (!ids.length) return void (!stopped && toast("Nothing new to add: those links are already in your library."));
-    undoable(`${ids.length} link${ids.length === 1 ? "" : "s"} added`, ids);
+    const had = alreadyCount.current ? ` · ${alreadyCount.current} already in your library` : "";
+    undoable(`${ids.length} link${ids.length === 1 ? "" : "s"} added${had}`, ids);
     done();
     onBulkAdded?.(ids);
   };
 
-  /** Paste and go: one link, or a whole library split into one node per component (D-100, D-102). */
-  const autoAdd = async (href: string) => {
-    setError("");
-    setFailures([]);
+  /** One link: added and tagged, or a whole library split into one node per component (D-100, D-102). */
+  const autoAdd = async (href: string, context: string, extraTags: string[]) => {
     try {
       let components: string[] = [];
       if (ai === "ok") {
@@ -149,15 +164,15 @@ export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, exist
         if ("components" in found) components = found.components;
       }
       setRun({ label: "Reading and tagging…", done: 0, total: 0 });
-      const first = await addWithAi([href], { orphanIfAiDown: true });
+      const first = await addWithAi([href], { orphanIfAiDown: true, extraTags, context });
       if ("error" in first) return setError(first.error);
-      if ("aiError" in first) return loadPreview(href); // no AI after all: tag by hand
+      if ("aiError" in first) return (setNote(context), loadPreview(href)); // no AI after all: tag it yourself
       const site = first.added[0];
       const parentId = site?.id ?? first.skipped[0]?.duplicateId;
 
       if (components.length && parentId) {
         const host = new URL(href).hostname.replace(/^www\./, "");
-        const { ids, stopped } = await addAll(components, `Adding components from ${host}`, { parentId });
+        const { ids, stopped } = await addAll(components, `Adding components from ${host}`, { parentId, extraTags, context });
         return finishBulk(site ? [site.id, ...ids] : ids, stopped);
       }
       if (!site) {
@@ -179,17 +194,34 @@ export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, exist
     }
   };
 
-  const submit = (raw: string) => {
-    const parsed = parseUrl(raw);
-    if (!raw.trim() || run || (parsed?.href ?? raw) === preview?.url) return; // blur after paste shouldn't run it twice
-    if (!parsed) return loadPreview(raw); // shows the "not a web link" message
+  const submit = (raw = text) => {
+    if (run || loading || saving) return;
+    const { urls, context, tags: inlineTags } = parseAddText(raw);
+    const extraTags = [...new Set([...selectedTags, ...inlineTags])];
+    setFailures([]);
+    if (!urls.length) return setError(raw.trim() ? "There's no link in that yet. Paste one, like magicui.design." : "");
+    setError("");
+    setPreview(null);
+    // D-141: drop links you already have before fetching or tagging anything.
+    const { fresh, known } = splitKnown(urls, library);
+    setAlready(known);
+    alreadyCount.current = known.length;
+    if (!fresh.length) return; // the status line says they're already there, with Show it
     if (!navigator.onLine) {
-      if (!queueAdd(parsed.href)) return setError("You're offline, and this browser can't keep the link. Try again when you're online.");
+      if (extraTags.length) return setError("You’re offline. Keep this draft and submit when online to save its #tags.");
+      if (fresh.length > 1) return setError("You're offline. Add one link at a time until you're back.");
+      if (!queueAdd(fresh[0])) return setError("You're offline, and this browser can't keep the link. Try again when you're online.");
       toast("You're offline. This link will be added when you're back.");
       return done();
     }
-    if (ai === "ok" || ai === "down") void autoAdd(parsed.href);
-    else loadPreview(raw);
+    if (fresh.length === 1) {
+      if (ai === "ok" || ai === "down") return void autoAdd(fresh[0], context, extraTags);
+      setNote(context);
+      return loadPreview(fresh[0]);
+    }
+    // D-103: several links need an AI that's answering.
+    if (ai !== "ok") return setError(ai === "checking" ? "Checking your AI… try again in a second." : "Several links at once need a working AI to tag them. Connect or fix it in Settings, or add one at a time.");
+    void addAll(fresh, `Adding ${fresh.length} links`, { extraTags, context }).then(({ ids, stopped }) => finishBulk(ids, stopped));
   };
 
   // Keyboard: N or Ctrl/⌘+K opens, unless the user is typing somewhere.
@@ -206,10 +238,10 @@ export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, exist
     return () => window.removeEventListener("keydown", onKey);
   }, [setOpen]);
 
-  // A link this dialog was opened with (share sheet) goes through the same path once the AI check is in.
+  // A link the pill was opened with (share sheet, empty-canvas composer) goes through the same path once the AI check is in.
   const started = useRef(false);
   useEffect(() => {
-    const startingUrl = shared;
+    const startingUrl = shared ?? draftUrl;
     if (!startingUrl || ai === "checking" || started.current) return;
     started.current = true;
     submit(startingUrl);
@@ -220,154 +252,130 @@ export function AddDialog({ open, onOpenChange: setOpen, onCloseAutoFocus, exist
   const save = () =>
     startSaving(async () => {
       if (!preview) return;
-      const res = await saveItem({
-        url: preview.url,
-        title,
-        description: preview.description,
-        note,
-        image: preview.image,
-        favicon: preview.favicon,
-        siteName: preview.siteName,
-        tags,
-      });
+      const res = await saveItem({ url: preview.url, title: preview.title, description: preview.description, note, image: preview.image, favicon: preview.favicon, siteName: preview.siteName, tags: [...extraTags, ...tags] });
       if (!("id" in res)) return setError(res.error);
-      undoable(`Saved “${title}”`, [res.id]);
+      undoable(`Saved “${preview.title}”`, [res.id]);
       done();
       onSaved?.(res.id);
     });
 
-  const runImport = async () => {
-    const urls = [...new Set(list.split(/\r?\n/).map((l) => parseUrl(l)?.href).filter((u): u is string => !!u))];
-    setFailures(list.split(/\r?\n/).filter((l) => l.trim() && !parseUrl(l)).map((l) => ({ url: l.trim(), reason: "Not a web link" })));
-    const { ids, stopped } = await addAll(urls, "Adding your links", { extraTags: importTags });
-    finishBulk(ids, stopped);
-  };
-
   const running = run !== null;
+  const busy = loading || saving || running || (ai === "checking" && !!(shared ?? draftUrl)); // a starting link waits on the AI check
+  useEffect(() => {
+    onBusyChange?.(busy);
+    return () => onBusyChange?.(false);
+  }, [busy, onBusyChange]);
+
+  if (!isOpen) return null;
   const host = preview ? new URL(preview.url).hostname : "";
-  // D-103: lists and whole websites need an AI that is answering; single links never do.
-  const bulkBlocked = ai !== "ok" ? (ai === "checking" ? "Checking your AI…" : "Lists need a working AI to tag them. Connect or fix it in Settings, or add links one at a time.") : "";
+  const hint = ai === "ok" ? "Your AI tags and adds them. Paste a whole library to add every component." : ai === "down" ? "Your AI isn't answering: a link is added untagged and tagged once it's back." : ai === "none" ? "No AI connected: you'll tag it yourself, or connect one in Settings." : "Checking your AI connection…";
 
   return (
-      <DockPanel open={open} onOpenChange={(o) => (setOpen(o), !o && !running && (reset(), setFailures([])))}
-        anchorRef={anchorRef} onCloseAutoFocus={onCloseAutoFocus}
-        title={mode === "link" ? "Add inspiration" : "Import links"}
-        description={mode === "link" ? "Paste anything you found: a component library, a post, a site." : "One link per line. Titles, thumbnails and tags are added for you."}>
+    <div className="workspace-composer-view mx-auto w-full space-y-2" onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), close())}>
+      {preview && !loading && (
+        <div className="flex items-center gap-3 rounded-2xl border bg-card/90 p-2 backdrop-blur-xl">
+          <LinkThumb src={preview.image} host={host} className="w-20 shrink-0" />
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <p className="truncate text-sm">{preview.title}</p>
+            <label htmlFor="tags" className="sr-only">Tags</label>
+            <TagInput value={tags} onChange={setTags} existing={existingTags} rootColors={rootColors} />
+          </div>
+          <Button size="sm" onClick={save} disabled={saving || !!preview.duplicate}>
+            {saving ? "Saving…" : "Save"}
+          </Button>
+        </div>
+      )}
 
-          {mode === "link" ? (
-            <div className="space-y-4">
-              <div className="space-y-1.5">
-                <label htmlFor="add-url" className="text-sm">Link URL</label>
-                <Input
-                  id="add-url"
-                  autoFocus
-                  inputMode="url"
-                  spellCheck={false}
-                  value={url}
-                  placeholder="https://"
-                  className="h-10"
-                  disabled={running}
-                  onChange={(e) => setUrl(e.target.value)}
-                  onPaste={(e) => submit(e.clipboardData.getData("text"))}
-                  onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), submit(url))}
-                  onBlur={() => submit(url)}
-                  aria-describedby="add-status"
-                />
-              </div>
-
-              <p id="add-status" role="status" aria-live="polite" className="text-sm text-muted-foreground empty:hidden">
-                {loading ? "Fetching preview…" : error ? <span role="alert" className="text-destructive">✕ {error}</span> : preview?.duplicate ? (
-                  <>
-                    Already saved as “{preview.duplicate.title ?? host}”.{" "}
-                    <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => (onSaved?.(preview.duplicate!.id), reset(), setOpen(false))}>
-                      Show it
-                    </button>
-                  </>
-                ) : run ? "" : ai === "ok" ? "Your AI tags it and adds it to your graph. Paste a whole library to add each component." : ai === "down" ? "Your AI isn't answering: links are added untagged and tagged once it's back." : preview ? "" : "No AI connected: tag it yourself, or connect one in Settings."}
-              </p>
-
-              {preview && !loading && (
-                <>
-                  <div className="grid grid-cols-[112px_1fr] gap-3">
-                    <LinkThumb src={preview.image} host={host} />
-                    <div className="min-w-0 space-y-1">
-                      <label htmlFor="add-title" className="sr-only">Title</label>
-                      <Input id="add-title" value={title} onChange={(e) => setTitle(e.target.value)} className="h-8" />
-                      <p className="line-clamp-2 text-xs text-muted-foreground">{preview.description || preview.siteName}</p>
-                    </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    <label htmlFor="tags" className="text-sm">Tags</label>
-                    <TagInput value={tags} onChange={setTags} existing={existingTags} rootColors={rootColors} />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label htmlFor="add-note" className="text-sm">Note</label>
-                    <Textarea id="add-note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Why you saved it" />
-                  </div>
-                </>
-              )}
+      <div role="status" aria-live="polite" className="space-y-1.5 px-4 text-center text-xs text-muted-foreground empty:hidden">
+        {run ? (
+          <>
+            <p>
+              {run.label}
+              {run.total > 0 && ` · ${run.done} of ${run.total}`}
+            </p>
+            {/* An unknown total shows a full, quiet bar rather than a fake percentage. */}
+            <div className="mx-auto h-0.5 max-w-xs overflow-hidden rounded-full bg-muted">
+              <div className="h-full bg-foreground/60 transition-[width] motion-reduce:transition-none" style={{ width: `${run.total ? Math.max(4, (run.done / run.total) * 100) : 100}%` }} />
             </div>
-          ) : (
-            <div className="space-y-4">
-              <div className="space-y-1.5">
-                <label htmlFor="import-list" className="text-sm">Links</label>
-                <Textarea id="import-list" value={list} onChange={(e) => setList(e.target.value)} rows={7} spellCheck={false} disabled={running || !!bulkBlocked} placeholder={"https://magicui.design\nhttps://x.com/…"} className="font-mono text-xs" />
-              </div>
-              <div className="space-y-1.5">
-                <label htmlFor="tags" className="text-sm">Extra tags for every link (optional)</label>
-                <TagInput value={importTags} onChange={setImportTags} existing={existingTags} rootColors={rootColors} />
-              </div>
-              {bulkBlocked && <p role="status" className="text-xs text-muted-foreground">{bulkBlocked}</p>}
-            </div>
-          )}
+          </>
+        ) : loading ? (
+          "Fetching preview…"
+        ) : error ? (
+          <span role="alert" className="text-destructive">✕ {error}</span>
+        ) : already.length && !preview ? (
+          <>
+            {already.length === 1 ? `Already in your library: “${already[0].title}”.` : `All ${already.length} are already in your library.`}{" "}
+            <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => {
+              const ids = already.map((a) => a.id);
+              reset();
+              if (!persistent) setOpen(false);
+              if (ids.length === 1) onSaved?.(ids[0]);
+              else onBulkAdded?.(ids);
+            }}>
+              {already.length === 1 ? "Show it" : "Show them"}
+            </button>
+          </>
+        ) : preview?.duplicate ? (
+          <>
+            Already saved as “{preview.duplicate.title ?? host}”.{" "}
+            <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => (onSaved?.(preview.duplicate!.id), reset(), setOpen(false))}>
+              Show it
+            </button>
+          </>
+        ) : preview ? (
+          "Add tags, then Save. Your words are kept as the note."
+        ) : null}
+      </div>
+      {failures.length > 0 && (
+        <div role="alert" className="max-h-24 space-y-1 overflow-auto rounded-xl border border-destructive/40 bg-card/90 p-2 text-xs">
+          <p className="text-destructive">✕ {failures.length} not added</p>
+          {failures.map((f) => (
+            <p key={f.url} className="truncate text-muted-foreground">
+              {f.url}: {f.reason}
+            </p>
+          ))}
+        </div>
+      )}
 
-          {run && (
-            <div role="status" aria-live="polite" className="space-y-2 text-sm">
-              <p>
-                {run.label}
-                {run.total > 0 && ` · ${run.done} of ${run.total}`}
-              </p>
-              <div className="h-1 overflow-hidden rounded-full bg-muted">
-                {/* An unknown total shows a full, quiet bar rather than a fake percentage. */}
-                <div className="h-full bg-foreground/60 transition-[width] motion-reduce:transition-none" style={{ width: `${run.total ? Math.max(4, (run.done / run.total) * 100) : 100}%` }} />
-              </div>
-            </div>
-          )}
-          {failures.length > 0 && (
-            <div role="alert" className="max-h-32 space-y-1 overflow-auto rounded-md border border-destructive/40 p-2 text-xs">
-              <p className="text-destructive">✕ {failures.length} not added</p>
-              {failures.map((f) => (
-                <p key={f.url} className="truncate text-muted-foreground">
-                  {f.url}: {f.reason}
-                </p>
-              ))}
-            </div>
-          )}
-
-          <DialogFooter className="items-center sm:justify-between">
-            <Button variant="ghost" size="sm" onClick={() => setMode(mode === "link" ? "import" : "link")} disabled={running}>
-              {mode === "link" ? "Import a list instead" : "Save a single link"}
+      <Collapsible open={tagMode} asChild>
+      <form
+        aria-label="Add inspiration"
+        data-tag-mode={tagMode}
+        className="workspace-composer border bg-card/90 p-2 backdrop-blur-xl focus-within:border-foreground/30 motion-reduce:transition-none"
+        onSubmit={(e) => (e.preventDefault(), submit())}
+      >
+        <div className="flex items-center gap-1">
+        {!persistent && <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" aria-label="Close" title="Close (Esc)" disabled={running} onClick={close}><X aria-hidden /></Button>}
+        <label htmlFor="add-text" className="sr-only">Links, and what they are</label>
+        <textarea
+          ref={textInput}
+          id="add-text"
+          data-slot="composer" // globals.css: slotted fields show focus on their container (the pill border), not an inner outline
+          autoFocus
+          rows={1}
+          spellCheck={false}
+          value={text}
+          disabled={running}
+          placeholder="Paste links or describe what you found…"
+          className="field-sizing-content max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-sm leading-5 outline-none placeholder:text-muted-foreground disabled:opacity-60"
+          onChange={(e) => (setText(e.target.value), error && setError(""), already.length && setAlready([]))}
+          onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), submit())}
+        />
+        <AiStatusIcon available={ai === "ok"} checking={ai === "checking"} message={hint} onSettings={onSettings} />
+        <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" aria-label="Add a tag" aria-pressed={tagMode} title="Toggle tag mode" disabled={running} onClick={() => { setTagMode((mode) => !mode); if (tagMode) requestAnimationFrame(() => textInput.current?.focus()); }}><Tags aria-hidden />{selectedTags.length > 0 && <span className="sr-only">{selectedTags.length} selected</span>}</Button>
+        {running ? (
+          <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" aria-label="Stop after this batch" title="Stop after this batch" onClick={() => (cancelled.current = true)}>
+            <Square aria-hidden className="size-3.5 fill-current" />
+          </Button>
+        ) : (
+            <Button type="submit" size="icon" className="size-10 shrink-0 rounded-full" aria-label="Add" disabled={!text.trim() || loading || saving}>
+              <ArrowUp aria-hidden />
             </Button>
-            {running ? (
-              <Button variant="outline" onClick={() => (cancelled.current = true)}>
-                Stop after this batch
-              </Button>
-            ) : mode === "link" ? (
-              preview ? (
-                <Button onClick={save} disabled={loading || saving || !!preview.duplicate}>
-                  {saving ? "Saving…" : "Save"}
-                </Button>
-              ) : (
-                <Button onClick={() => submit(url)} disabled={!url.trim() || loading}>
-                  Add
-                </Button>
-              )
-            ) : (
-              <Button onClick={runImport} disabled={!list.trim() || !!bulkBlocked}>
-                Add links
-              </Button>
-            )}
-          </DialogFooter>
-      </DockPanel>
+        )}
+        </div>
+        <CollapsibleContent className="composer-tags-reveal"><ComposerTags disabled={running} value={selectedTags} onChange={setSelectedTags} existing={existingTags} rootColors={rootColors} onExit={() => { setTagMode(false); textInput.current?.focus(); }} /></CollapsibleContent>
+      </form>
+      </Collapsible>
+    </div>
   );
 }

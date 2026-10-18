@@ -105,6 +105,44 @@ A dark, content-first **visual graph of your design inspirations** — save a li
 - FR-41 The mesh gently drifts, with a Background motion setting to pause it and automatic reduced-motion handling (D-58).
 - FR-42 The graph header has no brand icon/text. Popular / Your tags sits at the left, profile at the right; the selected segment matches Add’s pastel gradient (D-60).
 
+- FR-43 Populated libraries use a darker flat canvas with no full-screen mesh. A localized blue/pink/coral mesh wash appears behind the dock only while Add or Search is open, and disappears on close or switching to other tools. Empty libraries retain the mesh (D-71/D-72). This supersedes FR-30/FR-35 populated wash guidance.
+
+- FR-44 Dock wash is subdued and uneven, with gentle task-like drift; active/open controls use subtle grey, including while hovered. Focus never outlines whole cards/menus, and keyboard controls keep a visible indicator (D-77).
+- FR-45 Profile menu provides JSON, CSV and Markdown graph exports, including tags and manual connections. Export is authenticated, uncached and isolated by RLS; secrets and thumbnail binaries are excluded (D-78).
+
+- FR-46 Canvas activity wash must be noticeable and include a crisp, decorative ASCII texture (+, :, .) over the multicolour mesh. Keep the uneven localized fade, motion pause and reduced-motion fallback (D-80).
+
+- FR-47 Checked switches/toggles/checkboxes and selected tag tabs share a soft mesh-derived gradient accent. Selected hover stays readable; open tool buttons remain grey (D-76).
+
+- FR-48 Empty personal canvas presents a central design-link composer. Submitting a valid URL opens the existing Add preview/tag/save flow with the link filled in. Popular remains its own curated graph (D-79).
+
+- FR-49 Bottom activity glow uses the smooth blue/cyan Gemini talk reference with no ASCII texture; empty-state colours and control accents stay as approved (D-83, supersedes FR-46).
+- FR-50 Node preview cards are 288px wide where space permits, with comfortable padding and viewport containment/internal scrolling (D-84).
+
+- FR-51 Bottom glow stays continuous behind the toolbar with no central gap. During pending canvas work it forms liquid waves; when work ends it becomes static. Reduced motion and Background motion off pause both shader and wrapper movement (D-85).
+
+- FR-52 Search keystrokes must not reset glow transforms or flash a dark patch. Upper glow edge is softly wavy and gently dynamic; the lower glow stays continuous behind the toolbar. Motion preferences remain respected (D-87).
+
+- FR-53 Dock glow uses a blurred SVG with stationary X coordinates and gently changing peak heights; no lateral drift. Its continuous fill stays behind the toolbar (D-88, supersedes FR-51 motion).
+- FR-54 Search card appears with its existing entrance; dock glow waits 400ms before smoothly rising/fading. Closing has no delay. Motion preferences remain respected (D-89).
+
+- FR-55 Bottom glow blends three independently moving, softly blurred wave layers using the approved blue/pink/coral mesh palette. Motion stays anchored horizontally; retain the 400ms entrance delay and reduced-motion/Background motion controls (D-91).
+
+- FR-56 Dock glow is visible only while canvas work is pending, including unsettled/AI search, adding/saving/tagging/importing, Popular loading and queued sync. Opening a tool alone never activates it; completion/error clears it (D-110).
+- FR-57 AI provider/model dropdowns use the shared shadcn Select, with dark menu styling and keyboard selection (D-111).
+
+- FR-58 Empty composer is a single rounded row with inline transparent field, plus and submit actions (D-122).
+- FR-59 Filters hide Forces and Reset inside a keyboard-accessible Advanced collapsible, closed initially and preserving values (D-123).
+- FR-60 Add/Search use matching round composer toolbars, compact AI tooltip icons, smooth dock switching and no field hover fill (D-124).
+- FR-61 Node cards hide their action footer during tag editing, remove More details, and offer icon-only Delete with 10s Undo before commit (D-125).
+- FR-62 Main Add text accepts explicit #tag/path shorthand for all links in the submission, without a separate extra-tags field (D-126).
+
+- FR-63 Search includes Filters without losing its query; unavailable AI uses Cloud Alert with the existing status tooltip (D-127).
+- FR-64 Switching regular/Add/Search toolbars animates width only, with an optional opacity fade and no vertical movement (D-128).
+
+- FR-65 Tag mode expands the composer with the draft text above and a #tag entry/chip row below. Existing-tag suggestions support mouse and keyboard; Enter commits a canonical chip. Toggling mode keeps the draft and committed tags (D-129).
+- FR-66 The unavailable-AI status hint includes an accessible Enable AI in Settings action, preserving the Add draft (D-130).
+
 ## 7. Non-functional requirements
 
 | Area | Requirement |

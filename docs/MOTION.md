@@ -31,3 +31,33 @@ These are motion treatments for existing features, not additional product scope.
 ## Checks
 
 Check repeated opening, rapid tool switching, Escape/Close focus restoration, outside click, desktop/mobile panel bounds and live reduced-motion changes. Test the real behaviour in Playwright; do not rely only on animation durations. Further GSAP implementation should use the [official React guidance](https://gsap.com/resources/React/) and [matchMedia documentation](https://gsap.com/docs/v3/GSAP/gsap.matchMedia()/).
+
+D-71: populated libraries do not mount or animate the mesh. The bottom capture glow fades over 180ms only when Add/Search is open; reduced motion changes it immediately.
+
+D-72: the localized capture wash reuses WorkspaceMesh, including its motion preference and reduced-motion handling. Populated idle libraries still mount no shader; Add/Search mount only the cropped dock wash.
+
+D-77: dock variant uses a 6-second sine drift with unequal fade peaks and 28% opacity. Empty state keeps its 16-second motion. Both obey Background motion and system reduced motion. The visual wash indicates tool activity, not a claim that a network request is running.
+
+D-80: shader and crisp ASCII texture now share the same GSAP wrapper/drift. Blur applies only to `data-mesh-field`. Dock opacity is 55%/height 280px to make activity visible. No flashing or extra animation loop is added. The open-tool activity trigger remains unchanged.
+
+D-81 supersedes D-80 texture motion: only `data-mesh-field` receives GSAP transforms. ASCII is fixed and reveals underlying light with a masked backdrop brightness effect; it never translates. Motion preferences still revert the field tween.
+
+D-83 supersedes ASCII revisions: remove the texture layer entirely. Only the smooth blue/cyan dock field drifts, using the existing pause/reduced-motion handling. Empty mesh motion is unchanged.
+
+D-85: dock uses Paper MeshGradient for liquid waves, speed .65 while pending work and zero when idle. A continuous linear fade replaces the two-lobe mask (no centre cutout). Empty state still uses StaticMeshGradient. Both shader speed and GSAP drift obey reduced motion/Background motion; the dock shader is capped at 400k pixels.
+
+D-86: outer dock layer handles the shoreline reveal via 900ms opacity and 1400ms eased 80px vertical transition. Keep it mounted to interpolate on open/close; shader remains conditional. This outer CSS transform is separate from GSAP’s inner field transform. Reduced motion and Background motion off disable the reveal.
+
+D-87: GSAP tweens must not recreate/revert on query or busy changes. Shader time persists across speed changes (.12 idle/.65 busy). Dock shoreline mask position eases 20% ↔ 80% over 8s; its lower fill stays continuous. Remove navy stop/drop shadow. Media cleanup still reverts all movement.
+
+D-88/D-89 supersede dock shader/mask motion: inline SVG path morphs only peak Y coordinates over three 3s sine segments, fixed X positions. No lateral translation. Mounted SVG preserves phase across typing and retreat. Active CSS reveal waits 1s, then uses existing 900ms opacity/1400ms vertical rise; exit has no delay. Reduced motion/Background motion off remove all motion and delay. Empty Paper mesh unchanged.
+
+D-91: three SVG paths with phase-offset starting shapes and 3.8/2.7/3.3s sine segments replace the single dock layer. Animate only path Y coordinates; vertical offsets 0/14/28 are static. Blur each path by 22px. Blue/pink/coral base and radial overlays use existing tokens. Existing GSAP matchMedia cleanup stops all three timelines; delay/exit unchanged.
+
+D-92: entrance delay is now 400ms (was 1s); preserve rise/fade durations, zero exit delay and reduced-motion handling.
+
+D-110: visibility follows data-loading, never panel-open state. Pending work can outlive a panel; completion/error starts the retreat. Keep existing 400ms entry delay and reduced-motion handling.
+
+D-124: shared dock shell max-width interpolates 22rem/42rem over 320ms; incoming content uses a 220ms opacity/5px vertical reveal. No horizontal content translation. Existing reduced-motion override disables both.
+
+D-128 supersedes the vertical part of D-124: remove translateY from composer reveal. Only max-width and opacity animate; dock and composer minimum height is 58px.

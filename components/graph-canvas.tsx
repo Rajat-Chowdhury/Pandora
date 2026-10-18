@@ -1,11 +1,11 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, ExternalLink, PanelRight, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import ForceGraph2D, { type ForceGraphMethods, type NodeObject } from "react-force-graph-2d";
-import { deleteItems, setItemTags } from "@/app/app/actions";
+import { setItemTags } from "@/app/app/actions";
 import { LinkThumb, thumbSrc } from "@/components/link-thumb";
 import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
@@ -53,10 +53,9 @@ export default function GraphCanvas({
   links,
   review,
   onReview,
-  onDeleted,
+  onDelete,
   matches: matchesProp,
   display,
-  onDetails,
 }: {
   items: GraphItem[];
   rootColors: [string, string][];
@@ -73,13 +72,11 @@ export default function GraphCanvas({
   /** Links just added in bulk: their cards show "3 / 20" with previous/next (D-104). */
   review?: { ids: string[]; index: number } | null;
   onReview?: (index: number) => void;
-  onDeleted?: (id: string) => void;
+  onDelete?: (item: GraphItem) => void;
   /** Ids to keep lit, computed by the workspace (smart search, Dead / Untagged views); defaults to fuzzy search on `query`. */
   matches?: Set<string> | null;
   /** Filters panel settings (D-109): visibility, forces, colour groups. */
   display?: Pick<GraphView, "tags" | "orphans" | "manual" | "arrows" | "repel" | "distance" | "pull" | "groups">;
-  /** Opens the detail panel for a link. */
-  onDetails?: (item: GraphItem) => void;
 }) {
   const fg = useRef<ForceGraphMethods<Node> | undefined>(undefined);
   const box = useRef<HTMLDivElement>(null);
@@ -275,6 +272,19 @@ export default function GraphCanvas({
     return img.complete && img.naturalWidth ? img : null;
   };
 
+  // Warm every thumbnail in idle time, a few at a time, so hover cards and zoomed nodes show images at once (D-142).
+  useEffect(() => {
+    const queue = items.filter((i) => i.thumb && !images.current.has(i.id));
+    let timer = 0;
+    const step = () => {
+      queue.splice(0, 6).forEach(thumb);
+      if (queue.length) timer = window.setTimeout(step, 80); // small batches keep the first frames smooth
+    };
+    timer = window.setTimeout(step, 300);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- thumb only reads refs
+  }, [items]);
+
   const paint = (node: Node, ctx: CanvasRenderingContext2D, scale: number) => {
     const id = String(node.id);
     const dimmed = (focus.current && !focus.current.has(id)) || (matchRef.current && node.kind === "item" && !matchRef.current.has(id));
@@ -406,7 +416,9 @@ export default function GraphCanvas({
           onRenderFramePost={() => {
             if (!card.current || !active || !fg.current) return;
             const p = fg.current.graph2ScreenCoords(active.x ?? 0, active.y ?? 0);
-            card.current.style.transform = `translate(${Math.round(p.x + 14)}px, ${Math.round(p.y - 20)}px)`;
+            const x = Math.max(12, Math.min(p.x + 14, size.w - card.current.offsetWidth - 12));
+            const y = Math.max(12, Math.min(p.y - 20, size.h - card.current.offsetHeight - 12));
+            card.current.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
           }}
         />
       )}
@@ -414,9 +426,9 @@ export default function GraphCanvas({
       {item && (
         <div
           ref={card}
-          role="dialog"
+          data-node-preview role="dialog"
           aria-label={item.title}
-          className="pointer-events-auto absolute top-0 left-0 z-20 w-60 space-y-2 rounded-xl border bg-popover p-2 shadow-lg"
+          className="pointer-events-auto absolute top-0 left-0 z-20 flex max-h-[calc(100%-1.5rem)] w-72 max-w-[calc(100%-1.5rem)] flex-col gap-3 overflow-y-auto overscroll-contain rounded-xl border bg-popover p-3 shadow-lg *:shrink-0"
           onPointerEnter={() => window.clearTimeout(hideTimer.current)}
           onFocus={() => (pinned.current = true)} // typing in the card shouldn't let it vanish
           onPointerLeave={() => showCard(null)}
@@ -469,28 +481,16 @@ export default function GraphCanvas({
             />
             </>
           )}
-          <div className="flex gap-2">
+          <div data-card-actions className="flex gap-2">
             <a href={item.url} target="_blank" rel="noopener noreferrer" className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-foreground text-sm text-background shadow-inset">
               Open <ExternalLink aria-hidden className="size-3.5" />
             </a>
-            {!onAdd && onDetails && (
-              <Button variant="ghost" size="icon" className="size-8" aria-label={`Details for “${item.title}”`} title="Details" onClick={() => onDetails(item)}>
-                <PanelRight aria-hidden className="size-4" />
-              </Button>
-            )}
-            {!onAdd && (
-              <DeleteLink
-                key={item.id}
-                itemId={item.id}
-                title={item.title}
-                onDeleted={() => {
-                  pinned.current = false;
-                  setFocus(null);
-                  setActive(null);
-                  onDeleted?.(item.id);
-                }}
-              />
-            )}
+            {!onAdd && onDelete && <Button variant="ghost" size="icon" className="size-8" aria-label={"Delete “" + item.title + "”"} title="Delete" onClick={() => {
+              pinned.current = false;
+              setFocus(null);
+              setActive(null);
+              onDelete(item);
+            }}><Trash2 aria-hidden className="size-4" /></Button>}
           </div>
         </div>
       )}
@@ -559,7 +559,7 @@ function TagEditor({ itemId, current, waiting, existing, roots, onSaved }: { ite
       </div>
     );
   return (
-    <div className="space-y-2 px-1">
+    <div data-editing-tags className="space-y-2 px-1">
       <label htmlFor="tags" className="block text-xs text-muted-foreground">
         {current.length ? "Edit tags" : waiting ? "Your AI will tag this when it's back. Or tag it yourself now." : "Not connected yet. Add tags to link it into your graph."}
       </label>
@@ -589,24 +589,3 @@ function AddToMine({ onAdd }: { onAdd: () => Promise<void> }) {
   );
 }
 
-/** Two-step delete: the first click asks, the second deletes (there is no undo for a delete). */
-function DeleteLink({ itemId, title, onDeleted }: { itemId: string; title: string; onDeleted: () => void }) {
-  const router = useRouter();
-  const [sure, setSure] = useState(false);
-  const [deleting, startDeleting] = useTransition();
-  const remove = () =>
-    startDeleting(async () => {
-      const res = await deleteItems([itemId]);
-      if ("error" in res) return void toast.error(res.error);
-      if (!res.deleted) return void toast.error("That link was already gone.");
-      toast(`Deleted “${title}”`);
-      onDeleted();
-      router.refresh();
-    });
-  return (
-    <Button variant="ghost" size="sm" aria-label={sure ? `Confirm: delete “${title}” for good` : `Delete “${title}”`} className={sure ? "gap-1.5 text-destructive" : "gap-1.5"} disabled={deleting} onClick={() => (sure ? remove() : setSure(true))} onBlur={() => setSure(false)}>
-      <Trash2 aria-hidden className="size-3.5" />
-      {deleting ? "Deleting…" : sure ? "Delete for good?" : "Delete"}
-    </Button>
-  );
-}

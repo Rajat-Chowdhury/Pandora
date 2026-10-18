@@ -1,8 +1,9 @@
 "use client";
 
-import { Plus, Sparkles, Trash2, X } from "lucide-react";
+import { ChevronDown, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
@@ -88,23 +89,33 @@ export function GraphFilters({ view, onViewChange, counts, onTagUntagged, taggin
           ))}
       </section>
 
-      <section aria-labelledby="filters-forces" className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 id="filters-forces" className="text-xs text-muted-foreground">Forces</h3>
-          <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => onViewChange({ repel: graphView.repel.defaultValue, distance: graphView.distance.defaultValue, pull: graphView.pull.defaultValue })}>
-            Reset
+      <Collapsible className="space-y-3">
+        <CollapsibleTrigger asChild>
+          <Button variant="ghost" className="group w-full justify-between px-0">
+            Advanced<ChevronDown aria-hidden className="size-4 group-data-[state=open]:rotate-180" />
           </Button>
-        </div>
-        {FORCES.map(([key, name]) => (
-          <label key={key} className="block space-y-2 text-sm">
-            <span className="flex justify-between">
-              {name}
-              <span className="font-mono text-xs tabular-nums text-muted-foreground">{view[key]}</span>
-            </span>
-            <Slider aria-label={name} value={[view[key]]} {...FORCE_RANGES[key]} onValueChange={([v]) => onViewChange({ [key]: v })} />
-          </label>
-        ))}
-      </section>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <section aria-labelledby="filters-forces" className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 id="filters-forces" className="text-xs text-muted-foreground">Forces</h3>
+              <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => onViewChange({ repel: graphView.repel.defaultValue, distance: graphView.distance.defaultValue, pull: graphView.pull.defaultValue })}>
+                Reset
+              </Button>
+            </div>
+            {FORCES.map(([key, name]) => (
+              <label key={key} className="block space-y-2 text-sm">
+                <span className="flex justify-between">
+                  {name}
+                  <span className="font-mono text-xs tabular-nums text-muted-foreground">{view[key]}</span>
+                </span>
+                <Slider aria-label={name} value={[view[key]]} {...FORCE_RANGES[key]} onValueChange={([v]) => onViewChange({ [key]: v })} />
+              </label>
+            ))}
+          </section>
+
+        </CollapsibleContent>
+      </Collapsible>
 
       <section aria-labelledby="filters-groups" className="space-y-2">
         <h3 id="filters-groups" className="text-xs text-muted-foreground">Groups: links matching a search take its colour</h3>

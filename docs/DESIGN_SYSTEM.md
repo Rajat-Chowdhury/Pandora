@@ -128,6 +128,46 @@ Only **Add** uses a masked coral/pink conic-gradient border on hover (D-51–D-5
 
 ## 8. Layout
 
+**Expanded tag mode (D-129/D-130):** keep Add text in the top row; toggle a chip/combobox row below with the tag button. Use the same muted pill chips, root-colour dots and canonical tag paths as the graph. shadcn/cmdk suggestions open upward at the bottom of the canvas; Enter selects/creates tags. Preserve drafts and committed tags on toggling. Expanded container uses 28px corners. AI unavailable opens an interactive status popover with Enable AI in Settings; keyboard activation and hover are supported.
+
+
+**Latest toolbar refinement (D-127/D-128):** Search includes Filters, which opens a nonmodal popover while the query remains in place. AI unavailable uses Lucide CloudAlert; available uses Sparkles. Switching animates width and opacity only, with no vertical transforms. Toolbars/composers share a 58px baseline height. D-128 supersedes the vertical reveal below.
+
+
+**Current composers/cards (D-122–D-126):** empty starter and dock Add/Search use fully round pills with transparent fields and round buttons. Close leads dock composers; Add uses a trailing tag icon inserting #. AI availability is a sparkle/slashed sparkle with tooltip; only real progress/errors use status text. Shell width transitions 22rem→42rem over 320ms, content fades/rises over 220ms; reduced motion is immediate. Search has no hover fill. Forces are under default-closed Advanced. Node footer hides while editing tags; Delete is icon-only with an Undo toast; More details is removed.
+
+
+**Current activity trigger (D-110):** dock glow follows data-loading only, including search debounce/AI search, capture work, Popular loading/save and queued sync/on-open processing. Idle open panels have no glow. Preserve 400ms delay and layered motion. **AI selectors (D-111):** shared shadcn/Radix Select uses dark popover and workspace-menu tokens, standard keyboard navigation and a selected checkmark.
+
+
+**Current layered glow (D-91):** three separately blurred SVG paths reuse workspace blue, pink and coral tokens. A continuous base and translucent radial colour layers create a soft mesh; independent 3.8/2.7/3.3s peak morphs add fine motion. Keep X positions fixed and the existing 400ms delayed entrance. This replaces the single blue/cyan path below; empty mesh, controls and motion preferences stay unchanged.
+
+
+**Current dock motion (D-88/D-89, supersedes the dock implementations below):** blurred inline SVG, gradient from shared blue/cyan tokens, continuous lower fill. Only path peak heights animate (3s sine segments); all X coordinates stay fixed. No shader, sliding mask or ASCII in the dock glow. Preserve the card entrance, wait 400ms, then fade/rise over 900/1400ms. Exit has no delay. Keep the SVG mounted to preserve phase and retreat; idle opacity is zero. System reduced motion and Background motion off disable animation/transitions. Empty canvas retains its Paper mesh.
+
+
+**Stable wavy shoreline (D-87):** GSAP lifecycle depends only on mount, motion preference, WebGL support and dock variant; never query/busy state. The open-tool field flows at .12 speed and accelerates to .65 during work without resetting its clock. Dock palette contains blue/cyan only, no navy hole. Remove the dock drop shadow. `public/dock-wave-mask.svg` defines a soft continuous upper wave and fully filled bottom; GSAP eases its mask position over 8s without reintroducing the two-hill gap. Motion off/reduced motion stop all movement.
+
+**Shoreline reveal (D-86):** the dock light gently washes upward from 80px below its settled position over 1400ms with an eased 900ms fade; close reverses it. Keep the outer decorative layer mounted so CSS can interpolate. Only the active shader mounts; idle populated canvases have no GPU field. Reduced motion and Background motion off show/hide immediately.
+
+**Continuous loading waves (D-85):** replace the two-lobed mask with one vertical fade so light is connected behind the toolbar. The blue/cyan dock field uses Paper MeshGradient at speed .65 only during real canvas work, capped at 400k pixels; open idle tools keep speed zero. Preview/save/import/AI-tagging, Popular load/save and deferred local search drive the loading flag. Motion off/reduced motion stop shader and GSAP motion. Empty-state StaticMeshGradient remains unchanged.
+
+**Current glow/card revision (D-83/D-84):** dock activity glow is smooth blue/cyan, no glyph texture or grain, 320px high at 90% opacity with the uneven fade and gentle field drift. Dock colours live in `DOCK_GLOW_COLORS`, CSS fallback uses shared blue/cyan tokens. Empty-state mesh/control accents stay unchanged. Node preview cards use 288px width, 12px padding and spacing, capped to canvas bounds with 12px margins and internal scrolling. This supersedes the ASCII dock treatments described below.
+
+**Stationary texture (D-81):** GSAP moves only the mesh field. The ASCII mask stays fixed; its backdrop brightness/saturation treatment reveals the passing light through glyph shapes. It has no transform or independent animation. This supersedes the shared moving texture described in D-80.
+
+**Empty composer (D-79):** replace the personal empty illustration/copy with “What inspired you?”, a short link prompt and a wide dark squircle composer. Use shadcn Input, accessible URL label, browser URL validation, and an accent arrow submit button. The form fits 360px layouts and opens the existing dock capture flow; no extra suggestions or fake links.
+
+**Shared accent (D-76):** checked switches/checkboxes, pressed toggles, slider ranges and selected tag tabs use `--control-accent`: the soft peach-to-lilac gradient from existing mesh-adjacent pastel tokens. Use dark thumbs/checks/text; tab hover preserves its selected fill and contrast. Open Search/Profile controls stay grey. This supersedes white checked controls and grey selected tabs.
+
+**Activity texture (D-80):** populated Add/Search wash uses 55% opacity and a 280px layer, with the existing uneven fade. The mesh alone blurs; a separate crisp tiled ASCII mask (`public/task-ascii.svg`, + / : / .) gets a lilac/pink/peach tint at 60% opacity within the wash. Both move together via the existing GSAP wrapper and become static under reduced motion or Background motion off. This supersedes D-77’s overly faint 28% wash. Pattern is decorative, hidden from assistive tech and pointer-transparent.
+
+**Current polish (D-77):** dock wash opacity is 28%, height 250px/bottom -90px, with two unequal mask peaks and 6-second GSAP drift. It must not become a uniform luminous bar. Reduced motion/Background motion pause apply. Open/selected buttons and tabs use `--control-selected` (white 12% over dark chrome), with foreground text and identical active-hover treatment. Checked switches stay white. Focus selectors apply only to interactive elements: buttons retain a thin keyboard outline, inputs change border, menu rows use highlight; cards/menus themselves get no extra outline. Supersedes the white open/tab states and stronger wash below.
+
+**Dock wash revision (D-72):** reuse the empty-state Paper mesh/palette behind the dock during populated Add/Search. Crop it to a 320px layer extending 100px below the canvas, blur 24px, fade vertically from transparent to visible, opacity 65%. This replaces D-71’s circular orange radial gradient with an uneven blue/pink/coral wash. Idle populated libraries still mount no mesh. Background motion and reduced motion apply to both mesh presentations.
+
+**Populated canvas revision (D-71):** `--workspace-canvas` is a darker neutral field; saved libraries never mount the Paper mesh. The only ambient colour is a decorative, pointer-transparent coral radial glow confined to the bottom 220px behind the dock while Add/Search is open. Other tools and idle populated canvases have no glow. Empty libraries retain the original mesh and motion setting. This supersedes all populated 10% mesh references below.
+
 **Current interaction states (D-62):** common controls use a soft white 8% hover fill over the existing surface, without glow. Selected tabs, open/pressed buttons, checked switch tracks and slider ranges use white; white controls use dark text/thumbs. Add keeps its pastel fill and one-pass border trace on hover only. Keyboard focus uses a thin white 65% outline, 3px offset, with no shadow or orange border. These rules supersede the state colours described in the earlier revisions below. Tokens live in `globals.css` (`--control-hover`, `--control-active`, `--control-focus`).
 
 **D-60 header revision:** no brand icon or wordmark in the graph header. Left-align Popular / Your tags; profile stays right. Active segment uses exactly Add’s peach-to-lilac gradient and dark text. This supersedes the centred layout and brown/coral segment described below; switch and focus accents remain coral. Landing/sign-in keep the supplied brand SVG.
@@ -144,7 +184,7 @@ The mesh field is still static-rendered, but its wrapper gently drifts/scales vi
 
 **Latest interaction update (D-44–D-46):** bottom dock order is **Add new → Search → Filters → Reset view**. Search is a labelled button, not a permanently visible field. Add/Search/Filters open non-modal Radix Popover panels centred 12px above the dock; there is no backdrop and the graph remains interactive. Only one tool panel is open. Panels are at most 65dvh and also capped to available space, with internal scrolling; widths are at most 480px for Add and 384px for Search/Filters, always leaving 12px viewport margins. Profile/Settings keep their existing dialogs. Escape and Close return focus to the original trigger.
 
-Workspace shape tokens override the original radius scale: `--workspace-control-radius: 20px` and `--workspace-panel-radius: 32px`. Apply native `corner-shape: squircle` behind `@supports`, with the same rounded radii as fallback. This includes the dock, tool panels, workspace buttons/inputs, brand mark and profile panels/menu; avatars and switch tracks stay circular. Motion follows [MOTION.md](MOTION.md).
+Workspace shape tokens override the original radius scale: `--workspace-control-radius: 20px` and `--workspace-panel-radius: 32px`. Apply shared `--workspace-corner-shape: superellipse(1.6)` behind `@supports` (D-144: visual approximation of requested 60% iOS smoothing, not a direct Figma percentage conversion), with the same rounded radii as fallback. This includes the dock, tool panels, workspace buttons/inputs, brand mark and profile panels/menu; avatars and switch tracks stay circular. Motion follows [MOTION.md](MOTION.md).
 
 **Current layout: D-35/D-39 supersede the original top-bar sketch below.** The graph owns the full viewport with no persistent toolbar row or sidebar taking canvas space. Brand sits at top left, profile icon at top right. A bordered `bg-card` dock floats at bottom centre, above the mobile safe area: **Add new → search → Filters → Reset view**. Add becomes icon-only on mobile and search contracts to keep the dock inside the viewport. Filters open from the dock; future item detail behaviour remains as specified in FR-20.
 

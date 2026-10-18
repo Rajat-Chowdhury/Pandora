@@ -41,6 +41,8 @@ Priorities: **P0** = v1 must ship · **P1** = v1 if time, else v1.1 · **P2** = 
 | Filters panel: toggles, views, forces, colour groups (URL-synced) | P0 | D-109; built |
 | Detail panel: edit title/note/tags, manual "Link to…" | P0 | D-109; built |
 | Keyboard shortcuts + `?` cheatsheet | P1 | D-109; built |
+| Add pill in natural language (links + context), replacing the dock | P0 | D-121; built |
+| Flat canvas whenever nodes show; moving mesh on the empty canvas | P1 | D-120; built |
 | Popular graph (curated CollectUI set) with Add to mine | P1 | D-73; built |
 | Edit tags on any node from its card; fly to a link right after saving it | P0 | Phase 3; built |
 | Re-tag library (reviewed suggestions) | P1 | Phase 7c, D-66 |
@@ -78,7 +80,7 @@ Priorities: **P0** = v1 must ship · **P1** = v1 if time, else v1.1 · **P2** = 
 | Dock-anchored Add/Search/Filters | P0 | D-45; Search button opens input, non-modal panels above toolbar, no backdrop |
 | GSAP motion direction | P0 | D-46; GSAPify reference catalogue; implementation and future plan in `MOTION.md` |
 | Temporary supplied brand icon | P0 | D-49; graph header icon-only; shared SVG on landing/sign-in |
-| Library mesh with populated-state glow | P0 | D-50; Paper StaticMeshGradient; 10% with saved items, CSS fallback without WebGL |
+| Empty mesh and populated capture glow | P0 | D-71; Paper mesh only while empty, flat dark populated canvas, continuous blue/cyan dock glow with shoreline reveal and pending-work waves (D-83–D-86) |
 | Add-only coral border trace | P0 | D-51–D-53; one growing sweep, holds fully covered; other buttons use a faint coral hover glow |
 | Rounded profile pill | P0 | D-53; 44px high, account avatar with UserRound fallback, chevron on right; round instead of squircle |
 | Popular / Your tags selector | P0 | D-55; curated resources versus personal graph; curated collection pending |
@@ -98,5 +100,5 @@ Priorities: **P0** = v1 must ship · **P1** = v1 if time, else v1.1 · **P2** = 
 | Google + magic-link sign-in | P0 | |
 | Invite-only (Supabase sign-ups disabled) | P0 | D-25 |
 | Landing waitlist form | P0 | D-25 |
-| JSON export of all data | P0 | Cheap, builds trust |
+| Graph export: JSON, CSV, Markdown | P0 | D-78; profile menu, authenticated paginated downloads, graph records only |
 | Account deletion | P1 | |

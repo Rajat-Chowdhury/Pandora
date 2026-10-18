@@ -5,6 +5,9 @@ test("landing renders in dark mode with the waitlist", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Find it again.");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(18, 18, 17)");
   await expect(page.getByRole("button", { name: "Join waitlist" })).toBeVisible();
+  const join = page.getByRole("button", { name: "Join waitlist" });
+  await join.hover();
+  await expect(join).toHaveCSS("background-color", /oklab\(0\.96\d+ .* \/ 0\.9\)/);
 });
 
 test("signed-out visitors are sent from /app to sign-in", async ({ page }) => {

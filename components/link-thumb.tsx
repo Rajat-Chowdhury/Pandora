@@ -9,8 +9,9 @@ export function LinkThumb({ path, src, host, className }: { path?: string | null
   return (
     <div className={cn("relative aspect-[1.6] overflow-hidden rounded-lg border bg-card", className)}>
       {url ? (
+        // Stored thumbnails load in CORS mode like the canvas's, so the card reuses the copy the graph already fetched.
         // eslint-disable-next-line @next/next/no-img-element -- arbitrary remote/storage images; no optimizer needed
-        <img src={url} alt="" referrerPolicy="no-referrer" className="size-full object-cover" />
+        <img src={url} alt="" referrerPolicy="no-referrer" crossOrigin={path ? "anonymous" : undefined} decoding="async" className="size-full object-cover" />
       ) : (
         // shortcut: plain-text placeholder until the ASCII renderer lands in Phase 5
         <div aria-hidden className="flex size-full items-center justify-center font-mono text-xs text-muted-foreground">

@@ -130,7 +130,7 @@ export type AddResult =
  * unless `orphanIfAiDown`: then they're saved untagged and tagged later by `tagPending` (D-103).
  * shortcut: tags from title/description only, no page-text scrub; add it if tags miss the mark.
  */
-export async function addWithAi(rawUrls: string[], opts: { parentId?: string; extraTags?: string[]; orphanIfAiDown?: boolean } = {}): Promise<AddResult> {
+export async function addWithAi(rawUrls: string[], opts: { parentId?: string; extraTags?: string[]; orphanIfAiDown?: boolean; /** What you typed around the links (D-121). */ context?: string } = {}): Promise<AddResult> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
   if (!rateLimit(`ai-add:${userId}`, 30, 60_000)) return { error: "Too many links at once. Wait a minute." };
@@ -150,7 +150,8 @@ export async function addWithAi(rawUrls: string[], opts: { parentId?: string; ex
   const { data: rows } = await supabase.from("tags").select("path").order("path").limit(400);
   const existing = (rows ?? []).map((r) => r.path);
   const pages = fresh.map((u, i) => ({ url: u.href, title: previews[i].title, description: previews[i].description.slice(0, 400), siteName: previews[i].siteName, text: previews[i].text.slice(0, 600) }));
-  const res = await runAi(supabase, TAG_SYSTEM, tagBatchPrompt(pages, existing, await recentExamples(supabase)));
+  const context = (opts.context ?? "").slice(0, 500);
+  const res = await runAi(supabase, TAG_SYSTEM, tagBatchPrompt(pages, existing, await recentExamples(supabase), context));
   const picked = res.ok ? pickBatch(res.text, fresh.length, existing) : null;
   const failure = !res.ok ? { reason: res.reason, error: res.message } : !picked ? { reason: "unavailable" as const, error: "Your AI's answer couldn't be used." } : null;
   if (failure && (!opts.orphanIfAiDown || failure.reason === "not_connected")) return { aiError: failure };
@@ -160,7 +161,9 @@ export async function addWithAi(rawUrls: string[], opts: { parentId?: string; ex
   for (const [i, u] of fresh.entries()) {
     const p = previews[i];
     const tags = [...(opts.extraTags ?? []), ...(picked?.[i] ?? [])];
-    const saved = await saveItem({ url: u.href, title: p.title, description: p.description, image: p.image, favicon: p.favicon, siteName: p.siteName, tags, needsTag: !!failure });
+    // Your words become the note on the links you pasted, not on every component of a website.
+    const note = opts.parentId ? undefined : context || undefined;
+    const saved = await saveItem({ url: u.href, title: p.title, description: p.description, note, image: p.image, favicon: p.favicon, siteName: p.siteName, tags, needsTag: !!failure });
     if (!("id" in saved)) {
       skipped.push({ url: u.href, reason: saved.error, duplicateId: saved.duplicateId });
       continue;
