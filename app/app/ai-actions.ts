@@ -9,7 +9,7 @@ import { safeFetch } from "@/lib/safe-fetch";
 import { open, seal } from "@/lib/secret-box";
 import { COMPONENT_SYSTEM, componentPrompt, isSiteIndex, pageLinks, pickComponents, siteCandidates, sitemapUrls } from "@/lib/site-links";
 import { createClient } from "@/lib/supabase/server";
-import { normalizeUrl, parseUrl } from "@/lib/url";
+import { normalizeUrl, parseUrl, repeatedImages } from "@/lib/url";
 import { saveItem, setItemTags } from "./actions";
 
 type Fail = { error: string };
@@ -147,7 +147,10 @@ export async function addWithAi(rawUrls: string[], opts: { parentId?: string; ex
   if (!fresh.length) return { added: [], skipped };
 
   const previews = await Promise.all(fresh.map(getPreview));
-  const shots = await Promise.all(previews.map((p) => aiScreenshot(p.image)));
+  // One image for several links describes none of them reliably (D-171): no screenshot, no thumbnail for those.
+  const repeated = repeatedImages(previews.map((p) => p.image));
+  const images = previews.map((p) => (p.image && !repeated.has(p.image) ? p.image : null));
+  const shots = await Promise.all(images.map(aiScreenshot));
   const { data: rows } = await supabase.from("tags").select("path").order("path").limit(400);
   const existing = (rows ?? []).map((r) => r.path);
   const approved = checkApproved(opts.approved, existing); // came through the browser: re-checked
@@ -167,7 +170,7 @@ export async function addWithAi(rawUrls: string[], opts: { parentId?: string; ex
     const tags = [...(opts.extraTags ?? []), ...(picked?.[i] ?? [])];
     // Your words become the note on the links you pasted, not on every component of a website.
     const note = opts.parentId ? undefined : context || undefined;
-    const saved = await saveItem({ url: u.href, title: p.title, description: p.description, note, image: p.image, favicon: p.favicon, siteName: p.siteName, tags, needsTag: !!failure });
+    const saved = await saveItem({ url: u.href, title: p.title, description: p.description, note, image: images[i], favicon: p.favicon, siteName: p.siteName, tags, needsTag: !!failure });
     if (!("id" in saved)) {
       skipped.push({ url: u.href, reason: saved.error, duplicateId: saved.duplicateId });
       continue;

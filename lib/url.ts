@@ -31,3 +31,30 @@ export function normalizeUrl(url: URL): string {
 export function findUrl(text: string): string | null {
   return text.match(/https?:\/\/[^\s<>"']+/i)?.[0] ?? null;
 }
+
+/**
+ * The image an OG-image generator wraps (`…/generate?imageUrl=https://cdn…`). Such generators break (CollectUI's returns
+ * 502), but the image inside is usually fine, so previews fall back to it. Null when there is none.
+ */
+export function wrappedImage(imageUrl: string): string | null {
+  try {
+    const params = new URL(imageUrl).searchParams;
+    for (const key of ["imageUrl", "image_url", "image", "img", "src", "url"]) {
+      const inner = parseUrl(params.get(key) ?? "");
+      if (inner && /^https?:$/.test(inner.protocol)) return inner.href;
+    }
+  } catch {}
+  return null;
+}
+
+/**
+ * Preview images shared by two or more different links in one add. A site that gives every page the same preview
+ * (CollectUI shows each design page the category's latest post) would otherwise tag and thumbnail the wrong design.
+ * shortcut: compares within one add batch only; a lone link from such a site still gets the shared image.
+ */
+export function repeatedImages(images: (string | null)[]): Set<string> {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const img of images) if (img) (seen.has(img) ? repeated : seen).add(img);
+  return repeated;
+}

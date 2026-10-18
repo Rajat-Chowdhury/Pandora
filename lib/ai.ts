@@ -12,12 +12,13 @@ export type Provider = (typeof PROVIDERS)[number];
 export type AiReason = "not_connected" | "auth" | "quota" | "model" | "unavailable";
 export type AiResult = { ok: true; text: string; model: string } | { ok: false; reason: AiReason; message: string };
 
+// Shared by adding and searching, so no "tag it by hand": each flow shows its own fallback.
 export const AI_MESSAGES: Record<AiReason, string> = {
-  not_connected: "No AI connected. Tag this one by hand, or connect an AI in Settings.",
+  not_connected: "No AI connected. Connect one in Settings.",
   auth: "Your AI key was rejected. Reconnect it in Settings.",
-  quota: "Your AI account is out of credits or rate-limited. Tag this one by hand for now.",
+  quota: "Your AI account is out of credits or rate-limited. Try again in a minute.",
   model: "The selected AI model isn't available. Pick another in Settings.",
-  unavailable: "Your AI isn't responding right now. Tag this one by hand.",
+  unavailable: "Your AI isn't responding right now. Try again in a minute.",
 };
 
 export class AiError extends Error {
@@ -40,10 +41,20 @@ async function call(url: string, init: RequestInit, timeout = TIMEOUT) {
   let res: Response;
   try {
     res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeout) });
-  } catch {
-    throw new AiError("unavailable"); // network error or timeout
+    // A provider's 5xx ("high demand", overloaded) is usually over in a second or two: one retry, like the Anthropic SDK's.
+    if (res.status >= 500) {
+      await new Promise((r) => setTimeout(r, 1500));
+      res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeout) });
+    }
+  } catch (err) {
+    console.warn(`AI call failed: ${new URL(url).host}`, err instanceof Error ? err.name : err); // network error or timeout
+    throw new AiError("unavailable");
   }
-  if (!res.ok) throw new AiError(classify(res.status));
+  if (!res.ok) {
+    // The provider's own reason, server-side only (never the key): "unavailable" alone can't be diagnosed.
+    console.warn(`AI call ${res.status}: ${new URL(url).host}`, (await res.text().catch(() => "")).slice(0, 300));
+    throw new AiError(classify(res.status));
+  }
   return res.json();
 }
 

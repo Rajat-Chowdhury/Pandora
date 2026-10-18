@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { findUrl, normalizeUrl, parseUrl } from "./url";
+import { findUrl, normalizeUrl, parseUrl, repeatedImages, wrappedImage } from "./url";
 
 const norm = (s: string) => normalizeUrl(parseUrl(s)!);
 
@@ -28,4 +28,15 @@ test("normalizeUrl keeps meaningful params, order-independent", () => {
 test("findUrl extracts a link from shared text", () => {
   expect(findUrl("ASCII cards https://x.com/p/status/2092 via @someone")).toBe("https://x.com/p/status/2092");
   expect(findUrl("no link here")).toBeNull();
+});
+
+test("the image inside an OG-image generator URL is found, so a broken generator still gives a preview", () => {
+  expect(wrappedImage("http://ogenerate.panda.network/generate?imageUrl=https%3A%2F%2Fcdn.collectui.com%2Fa%2Fthumb.mp4&name=Harshit")).toBe("https://cdn.collectui.com/a/thumb.mp4");
+  expect(wrappedImage("https://example.com/og.png")).toBeNull();
+  expect(wrappedImage("https://og.example/x?image=javascript:alert(1)")).toBeNull();
+});
+
+test("a preview image shared by several links in one add is flagged, so it can't mislabel them", () => {
+  expect([...repeatedImages(["a.png", "b.png", "a.png", null, null, "a.png"])]).toEqual(["a.png"]);
+  expect(repeatedImages(["a.png", "b.png", null]).size).toBe(0);
 });
