@@ -97,6 +97,24 @@ export async function updateItem(id: string, fields: { title?: string; note?: st
   return error ? { error: "Couldn't save that. Try again." } : { ok: true };
 }
 
+/** The share prompt was shown and answered (D-213); it doesn't come back. */
+export async function markSharePrompted(): Promise<{ ok: true } | Fail> {
+  const { supabase, userId } = await session();
+  if (!userId) return { error: "Your session expired. Sign in again." };
+  const { error } = await supabase.from("profiles").update({ share_prompted_at: new Date().toISOString() }).eq("id", userId);
+  return error ? { error: "Couldn't save that." } : { ok: true };
+}
+
+/** Heart or un-heart one of your links (D-211). RLS limits it to your own. */
+export async function setFavorite(id: string, favorite: boolean): Promise<{ ok: true } | Fail> {
+  const { supabase, userId } = await session();
+  if (!userId) return { error: "Your session expired. Sign in again." };
+  if (typeof id !== "string" || typeof favorite !== "boolean") return { error: "Couldn't update that. Try again." };
+  if (!rateLimit(`save:${userId}`, 120, 60_000)) return { error: "Too many changes at once. Wait a minute." };
+  const { error } = await supabase.from("items").update({ favorite }).eq("id", id);
+  return error ? { error: "Couldn't update that. Try again." } : { ok: true };
+}
+
 /** Manual link between two of your links ("Link to…" in the detail panel). Stored once per pair, smaller id first. */
 export async function linkItems(a: string, b: string): Promise<{ ok: true } | Fail> {
   const { supabase, userId } = await session();

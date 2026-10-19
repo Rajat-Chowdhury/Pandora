@@ -1,10 +1,11 @@
 "use server";
 
-import { AI_MESSAGES, AiError, listModels, PROVIDERS, runAi, runJson, type AiReason, type Provider } from "@/lib/ai";
+import { AI_MESSAGES, AiError, listModels, PROVIDERS, runAi, runJson, type AiReason, type AiSwitch, type Provider } from "@/lib/ai";
 import { parseSearch, SEARCH_SYSTEM, searchPrompt } from "@/lib/ai-search";
 import { ADD_CHUNK, checkApproved, pickBatch, pickPlan, planPrompt, TAG_SYSTEM, tagBatchPrompt } from "@/lib/ai-tags";
 import { aiScreenshot, getPreview } from "@/lib/link-preview";
 import { rateLimit } from "@/lib/rate-limit";
+import { validAiOrder } from "@/lib/ai-order";
 import { safeFetch } from "@/lib/safe-fetch";
 import { open, seal } from "@/lib/secret-box";
 import { COMPONENT_SYSTEM, componentPrompt, isSiteIndex, pageLinks, pickComponents, siteCandidates, sitemapUrls } from "@/lib/site-links";
@@ -13,9 +14,12 @@ import { normalizeUrl, parseUrl, repeatedImages } from "@/lib/url";
 import { saveItem, setItemTags } from "./actions";
 
 type Fail = { error: string };
-export type AiStatus =
-  | { connected: false }
-  | { connected: true; provider: Provider; model: string | null; keyHint: string | null; status: "ok" | "error"; lastError: string | null; checkedAt: string | null };
+export type AiConnection = { provider: Provider; model: string | null; keyHint: string | null; status: "ok" | "error"; lastError: string | null; checkedAt: string | null };
+/** `status` is "ok" when any connection works: Pandora falls through to it (D-178). */
+export type AiStatus = { connected: false } | { connected: true; status: "ok" | "error"; connections: AiConnection[] };
+
+/** Provider names arrive from the browser: only the known ones get through. */
+const asProvider = (value: unknown): Provider | null => (PROVIDERS.includes(value as Provider) ? (value as Provider) : null);
 
 /** Your 5 most recent hand-checked links and their tags: few-shot examples so the AI tags in your style (LLM_TAGGING §7). */
 async function recentExamples(supabase: Awaited<ReturnType<typeof createClient>>) {
@@ -32,95 +36,128 @@ async function session() {
   return { supabase, userId: data?.claims.sub ?? null };
 }
 
-/** What Settings shows. Never includes the key. */
+/** What Settings shows, in fallback order. Never includes the key. */
 export async function getAiStatus(): Promise<AiStatus> {
   const { supabase, userId } = await session();
   if (!userId) return { connected: false };
-  const { data } = await supabase.from("ai_connections").select("provider,model,key_hint,status,last_error,checked_at").maybeSingle();
-  if (!data) return { connected: false };
-  return {
-    connected: true,
-    provider: data.provider as Provider,
-    model: data.model,
-    keyHint: data.key_hint,
-    status: data.status as "ok" | "error",
-    lastError: data.last_error,
-    checkedAt: data.checked_at,
-  };
+  const { data } = await supabase.from("ai_connections").select("provider,model,key_hint,status,last_error,checked_at").order("position");
+  if (!data?.length) return { connected: false };
+  const connections = data.map((c) => ({ provider: c.provider as Provider, model: c.model, keyHint: c.key_hint, status: c.status as "ok" | "error", lastError: c.last_error, checkedAt: c.checked_at }));
+  return { connected: true, status: connections.some((c) => c.status === "ok") ? "ok" : "error", connections };
 }
 
-/** Validates a key (by listing models, which is free), then stores it encrypted with the best default model. */
-export async function connectWithKey(provider: string, rawKey: string): Promise<{ models: string[]; model: string } | Fail> {
+/**
+ * Validates a key (by listing models, which is free), then stores it encrypted (D-70) with the best default model.
+ * One connection per provider: a new provider joins the end of the fallback order; a provider you reconnect keeps its place.
+ */
+export async function connectWithKey(rawProvider: string, rawKey: string): Promise<{ models: string[]; model: string } | Fail> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
   if (!rateLimit(`ai-connect:${userId}`, 10, 60_000)) return { error: "Too many attempts. Wait a minute." };
-  const key = rawKey.trim();
-  if (!PROVIDERS.includes(provider as Provider) || key.length < 10 || key.length > 500 || /\s/.test(key)) {
-    return { error: "That doesn't look like an API key." };
-  }
+  const provider = asProvider(rawProvider);
+  const key = typeof rawKey === "string" ? rawKey.trim() : "";
+  if (!provider || key.length < 10 || key.length > 500 || /\s/.test(key)) return { error: "That doesn't look like an API key." };
 
   let models: string[];
   try {
-    models = await listModels(provider as Provider, key);
+    models = await listModels(provider, key);
   } catch (err) {
     return { error: err instanceof AiError ? err.message : AI_MESSAGES.unavailable };
   }
   if (!models.length) return { error: "This key works, but has no models that can tag links." };
 
-  const { error } = await supabase.from("ai_connections").upsert({
-    user_id: userId,
-    provider,
-    model: models[0],
-    key_ciphertext: seal(key),
-    key_hint: key.slice(-4),
-    status: "ok",
-    last_error: null,
-    checked_at: new Date().toISOString(),
-  });
+  const { data: rows } = await supabase.from("ai_connections").select("provider,position");
+  const mine = rows?.find((r) => r.provider === provider);
+  const position = mine ? mine.position : Math.max(-1, ...(rows ?? []).map((r) => r.position)) + 1;
+  const { error } = await supabase.from("ai_connections").upsert(
+    { user_id: userId, provider, position, model: models[0], key_ciphertext: seal(key), key_hint: key.slice(-4), status: "ok", last_error: null, checked_at: new Date().toISOString() },
+    { onConflict: "user_id,provider" },
+  );
   return error ? { error: "Couldn't save the connection. Try again." } : { models: models.slice(0, 200), model: models[0] };
 }
 
-/** Models the connected key can use (for the model picker). */
-export async function listAiModels(): Promise<string[] | Fail> {
+/** Models one connected key can use (for its model picker). */
+export async function listAiModels(rawProvider: string): Promise<string[] | Fail> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
-  const { data } = await supabase.from("ai_connections").select("provider,key_ciphertext").maybeSingle();
+  const provider = asProvider(rawProvider);
+  if (!provider) return { error: AI_MESSAGES.not_connected };
+  const { data } = await supabase.from("ai_connections").select("key_ciphertext").eq("provider", provider).maybeSingle();
   if (!data) return { error: AI_MESSAGES.not_connected };
   try {
-    return (await listModels(data.provider as Provider, open(data.key_ciphertext))).slice(0, 200);
+    return (await listModels(provider, open(data.key_ciphertext))).slice(0, 200);
   } catch (err) {
     return { error: err instanceof AiError ? err.message : AI_MESSAGES.unavailable };
   }
 }
 
-export async function setAiModel(model: string): Promise<{ ok: true } | Fail> {
+export async function setAiModel(rawProvider: string, model: string): Promise<{ ok: true } | Fail> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
-  const m = model.trim();
-  if (!m || m.length > 200) return { error: "Pick a model from the list." };
-  const { error } = await supabase.from("ai_connections").update({ model: m }).eq("user_id", userId);
+  const provider = asProvider(rawProvider);
+  const m = typeof model === "string" ? model.trim() : "";
+  if (!provider || !m || m.length > 200) return { error: "Pick a model from the list." };
+  const { error } = await supabase.from("ai_connections").update({ model: m, status: "ok", last_error: null }).eq("user_id", userId).eq("provider", provider);
   return error ? { error: "Couldn't change the model. Try again." } : { ok: true };
 }
 
-/** Sends one tiny prompt on the user's own key (a fraction of a cent, or free) and records the result. */
-export async function testAi(): Promise<{ ok: true } | Fail> {
+/** Sends one tiny prompt on one of your keys (a fraction of a cent, or free) and records the result. */
+export async function testAi(rawProvider: string): Promise<{ ok: true } | Fail> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
   if (!rateLimit(`ai-test:${userId}`, 5, 60_000)) return { error: "Too many tests. Wait a minute." };
-  const res = await runAi(supabase, "Reply with the single word OK.", "Are you there?");
+  const provider = asProvider(rawProvider);
+  if (!provider) return { error: AI_MESSAGES.not_connected };
+  const res = await runAi(supabase, "Reply with the single word OK.", "Are you there?", {}, provider);
   return res.ok ? { ok: true } : { error: res.message };
 }
 
-export async function disconnectAi(): Promise<{ ok: true } | Fail> {
+/** Removes one connection, key included. */
+export async function disconnectAi(rawProvider: string): Promise<{ ok: true } | Fail> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
-  const { error } = await supabase.from("ai_connections").delete().eq("user_id", userId);
+  const provider = asProvider(rawProvider);
+  if (!provider) return { error: "Couldn't disconnect. Try again." };
+  const { error } = await supabase.from("ai_connections").delete().eq("user_id", userId).eq("provider", provider);
   return error ? { error: "Couldn't disconnect. Try again." } : { ok: true };
+}
+
+/** Moves a connection one place earlier in the fallback order, or to the top with `first` (the switch notice, D-185). */
+export async function moveAiUp(rawProvider: string, first = false): Promise<{ ok: true } | Fail> {
+  const { supabase, userId } = await session();
+  if (!userId) return { error: "Your session expired. Sign in again." };
+  const provider = asProvider(rawProvider);
+  const { data } = await supabase.from("ai_connections").select("provider").order("position");
+  const order = (data ?? []).map((r) => r.provider);
+  const i = provider ? order.indexOf(provider) : -1;
+  if (i === 0 && first === true) return { ok: true }; // already first
+  if (i < 1) return { error: "Couldn't reorder. Try again." };
+  order.splice(i, 1);
+  order.splice(first === true ? 0 : i - 1, 0, provider!);
+  const results = await Promise.all(order.map((p, position) => supabase.from("ai_connections").update({ position }).eq("user_id", userId).eq("provider", p)));
+  return results.some((r) => r.error) ? { error: "Couldn't reorder. Try again." } : { ok: true };
+}
+
+/** Save the order chosen with the Settings drag handles. Keys and models are untouched. */
+export async function reorderAiConnections(rawOrder: unknown): Promise<{ ok: true } | Fail> {
+  const { supabase, userId } = await session();
+  if (!userId) return { error: "Your session expired. Sign in again." };
+  const { data, error } = await supabase.from("ai_connections").select("provider").eq("user_id", userId).order("position");
+  const previous = (data ?? []).map((row) => row.provider);
+  if (error || !validAiOrder(rawOrder, previous)) return { error: "Your connections changed. Reopen Settings and try again." };
+  // shortcut: writes are separate for this five-row list; use an atomic RPC if concurrent priority editing is supported.
+  const write = (order: string[]) => Promise.all(order.map((provider, position) => supabase.from("ai_connections").update({ position }).eq("user_id", userId).eq("provider", provider)));
+  const results = await write(rawOrder);
+  if (results.some((result) => result.error)) {
+    await write(previous);
+    return { error: "Couldn't save the order. Try again." };
+  }
+  return { ok: true };
 }
 
 export type Added = { id: string; url: string; title: string; tags: string[] };
 export type AddResult =
-  | { added: Added[]; skipped: { url: string; reason: string; duplicateId?: string }[]; aiDown?: string }
+  | { added: Added[]; skipped: { url: string; reason: string; duplicateId?: string }[]; aiDown?: string; switched?: AiSwitch }
   | { aiError: { reason: AiReason; error: string } }
   | Fail;
 
@@ -182,7 +219,7 @@ export async function addWithAi(rawUrls: string[], opts: { parentId?: string; ex
       await supabase.from("item_links").insert({ source_id, target_id });
     }
   }
-  return failure ? { added, skipped, aiDown: failure.error } : { added, skipped };
+  return failure ? { added, skipped, aiDown: failure.error } : { added, skipped, switched: res.ok ? res.switched : undefined };
 }
 
 /**
@@ -190,7 +227,7 @@ export async function addWithAi(rawUrls: string[], opts: { parentId?: string; ex
  * needs (planBudget). The batches then use existing tags plus only these, so a 100-component website adds a handful of
  * well-named branches instead of a hundred near-duplicates.
  */
-export async function planImportTags(rawUrls: string[], context = ""): Promise<{ approved: string[] } | { aiError: { reason: AiReason; error: string } } | Fail> {
+export async function planImportTags(rawUrls: string[], context = ""): Promise<{ approved: string[]; switched?: AiSwitch } | { aiError: { reason: AiReason; error: string } } | Fail> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
   if (!rateLimit(`ai-plan:${userId}`, 10, 60_000)) return { error: "Too many imports at once. Wait a minute." };
@@ -198,7 +235,7 @@ export async function planImportTags(rawUrls: string[], context = ""): Promise<{
   const { data: rows } = await supabase.from("tags").select("path").order("path").limit(400);
   const existing = (rows ?? []).map((r) => r.path);
   const res = await runJson(supabase, TAG_SYSTEM, planPrompt(links, existing, context.slice(0, 500)), (raw) => pickPlan(raw, existing, links.length), { maxTokens: 4000 });
-  return res.ok ? { approved: res.value } : { aiError: { reason: res.reason, error: res.message } };
+  return res.ok ? { approved: res.value, switched: res.switched } : { aiError: { reason: res.reason, error: res.message } };
 }
 
 const MAX_CANDIDATES = 1500; // shortcut: pages shown to the AI; raise (or page through) for giant sitemaps
@@ -208,7 +245,7 @@ const MAX_COMPONENTS = 300; // shortcut: safety ceiling per website; "all compon
  * A website's component pages (D-100), for "paste a whole library": its own links plus its sitemap, filtered to the same
  * site, then the user's AI picks the pages that are single components. Deep links aren't libraries: empty list.
  */
-export async function discoverComponents(raw: string): Promise<{ components: string[] } | { aiError: { reason: AiReason; error: string } } | Fail> {
+export async function discoverComponents(raw: string): Promise<{ components: string[]; switched?: AiSwitch } | { aiError: { reason: AiReason; error: string } } | Fail> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
   if (!rateLimit(`ai-discover:${userId}`, 10, 60_000)) return { error: "Too many websites at once. Wait a minute." };
@@ -230,13 +267,13 @@ export async function discoverComponents(raw: string): Promise<{ components: str
   const res = await runAi(supabase, COMPONENT_SYSTEM, componentPrompt(url.href, candidates), { maxTokens: 16000, json: true });
   if (!res.ok) return { aiError: { reason: res.reason, error: res.message } };
   const components = pickComponents(res.text, candidates);
-  return components ? { components: components.slice(0, MAX_COMPONENTS) } : { aiError: { reason: "unavailable", error: "Your AI's answer couldn't be used." } };
+  return components ? { components: components.slice(0, MAX_COMPONENTS), switched: res.switched } : { aiError: { reason: "unavailable", error: "Your AI's answer couldn't be used." } };
 }
 
 type Taggable = { id: string; url: string; title: string | null; description: string | null; site_name: string | null; thumb_path?: string | null; note?: string | null };
 
 /** Tags existing links with one AI call (guardrails in pickBatch) and logs the suggestion. Returns the ids it tagged. */
-async function tagExisting(supabase: Awaited<ReturnType<typeof createClient>>, items: Taggable[]): Promise<{ tagged: string[] } | { aiError: { reason: AiReason; error: string } }> {
+async function tagExisting(supabase: Awaited<ReturnType<typeof createClient>>, items: Taggable[]): Promise<{ tagged: string[]; switched?: AiSwitch } | { aiError: { reason: AiReason; error: string } }> {
   if (!items.length) return { tagged: [] };
   const { data: rows } = await supabase.from("tags").select("path").order("path").limit(400);
   const existing = (rows ?? []).map((r) => r.path);
@@ -254,14 +291,14 @@ async function tagExisting(supabase: Awaited<ReturnType<typeof createClient>>, i
     tagged.push(item.id);
     await supabase.from("tag_suggestions").upsert({ item_id: item.id, suggested: picked[i], final: null, model: res.model });
   }
-  return { tagged };
+  return { tagged, switched: res.switched };
 }
 
 /**
  * Tags links saved while the AI was down (D-103), 10 at a time. Called when the workspace opens and when the device comes
  * back online; skips quietly while the AI has failed in the last 5 minutes, so a dead key isn't retried on every load.
  */
-export async function tagPending(): Promise<{ tagged: number; remaining: boolean }> {
+export async function tagPending(): Promise<{ tagged: number; remaining: boolean; switched?: AiSwitch }> {
   const { supabase, userId } = await session();
   const none = { tagged: 0, remaining: false };
   if (!userId) return none;
@@ -275,7 +312,7 @@ export async function tagPending(): Promise<{ tagged: number; remaining: boolean
   const res = await tagExisting(supabase, items.filter((i) => !i.item_tags.length));
   if ("aiError" in res) return { tagged: 0, remaining: true };
   await supabase.from("items").update({ needs_tag: false }).in("id", items.map((i) => i.id));
-  return { tagged: res.tagged.length, remaining: items.length === ADD_CHUNK };
+  return { tagged: res.tagged.length, remaining: items.length === ADD_CHUNK, switched: res.switched };
 }
 
 /**
@@ -283,7 +320,7 @@ export async function tagPending(): Promise<{ tagged: number; remaining: boolean
  * `skip` holds ids the AI already passed over this run, so the client's loop ends instead of retrying them.
  * shortcut: finds orphans by loading every item's tag ids; use a SQL view once libraries reach thousands of links.
  */
-export async function tagOrphans(skip: string[] = []): Promise<{ tagged: string[]; tried: string[]; remaining: number } | { aiError: { reason: AiReason; error: string } } | Fail> {
+export async function tagOrphans(skip: string[] = []): Promise<{ tagged: string[]; tried: string[]; remaining: number; switched?: AiSwitch } | { aiError: { reason: AiReason; error: string } } | Fail> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
   if (!rateLimit(`ai-orphans:${userId}`, 20, 60_000)) return { error: "Too many at once. Wait a minute." };
@@ -292,7 +329,7 @@ export async function tagOrphans(skip: string[] = []): Promise<{ tagged: string[
   const batch = orphans.slice(0, ADD_CHUNK);
   const res = await tagExisting(supabase, batch);
   if ("aiError" in res) return res;
-  return { tagged: res.tagged, tried: batch.map((i) => i.id), remaining: Math.max(0, orphans.length - ADD_CHUNK) };
+  return { tagged: res.tagged, tried: batch.map((i) => i.id), remaining: Math.max(0, orphans.length - ADD_CHUNK), switched: res.switched };
 }
 
 const SEARCH_LIMIT = 400; // shortcut: links shown to the AI per search; past this, a word-overlap prefilter picks them. Use embeddings when libraries get big.
@@ -301,7 +338,7 @@ const SEARCH_LIMIT = 400; // shortcut: links shown to the AI per search; past th
  * AI search (D-154): your AI reads the library itself (title, tags, site, date, a little description per link) and
  * returns only the links that meet every part of the request. Ids never leave the server; the model sees numbers.
  */
-export async function smartSearch(query: string): Promise<{ ids: string[]; reading: string } | { error: string }> {
+export async function smartSearch(query: string): Promise<{ ids: string[]; reading: string; switched?: AiSwitch } | { error: string }> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
   if (!rateLimit(`ai-search:${userId}`, 10, 60_000)) return { error: "Too many AI searches at once. Wait a minute." };
@@ -324,5 +361,5 @@ export async function smartSearch(query: string): Promise<{ ids: string[]; readi
   }
   const res = await runJson(supabase, SEARCH_SYSTEM, searchPrompt(q, links, new Date().toISOString().slice(0, 10)), (raw) => parseSearch(raw, links.length), { maxTokens: 6000 });
   if (!res.ok) return { error: `${res.message} The regular search still works.` };
-  return { ids: res.value.matches.map((n) => links[n].id), reading: res.value.reading };
+  return { ids: res.value.matches.map((n) => links[n].id), reading: res.value.reading, switched: res.switched };
 }

@@ -1,5 +1,13 @@
 # Pandora — Design System
 
+**Latest typography (D-194, supersedes Rubik below):** headings and large landing copy use Inter from Google Fonts through next/font; weight 550, -0.06em tracking and white heading foreground. The desktop hero is 70px / 63px, scaling to 44px on mobile. Section/dialog sizes stay proportional; compact UI stays Geist. The unused Rubik font download is removed. Inter supersedes the AV Estiana trial at the user's request.
+
+**Product landing and typography (D-191–D-193):** dark product marketing uses broad blue/pink/coral gradients and optimized images captured from Pandora's public demo. Rubik from Google Fonts is the heading and large-copy family, replacing Fraunces and superseding the prior Camera Plain/Geist/Brockmann heading trials. All headings and shared panel titles are bold (700), with -0.04em tracking; 48px headings use 53px line-height, with responsive marketing sizes and compact dialog sizes. Geist remains the compact UI family. Search chrome, modal dialogs, sheets, dock panels, menus and popovers share `--surface-glass` (76% card surface) and `--surface-glass-filter` (20px blur, 1.1 saturation), with solid card fallback when unsupported or reduced transparency is preferred.
+
+**Landing page (D-199, supersedes the D-197 plan):** Lovable-style layout in dark mode: glass header and footer, coloured glows as shadows (layered box-shadows / blurred radials from workspace tokens), one light cream card for contrast, a gradient-filled closing headline, GSAP reveals that switch off with reduced motion. Styles live in `app/landing.css`. D-200 adds slide-over sections, the real graph demo with a mesh aura, a Duet-style footer horizon, and logo marks from simple-icons and LobeHub drawn as CSS masks.
+
+**Current control contract (D-188/D-189; supersedes historical control notes below):** dark only, with Appearance switching deferred. Home and Filters use `components/ui/segmented-control.tsx`, including the home capsule's pastel selection. Compact tags use `components/tag-chip.tsx`; full colour editing remains in TagInput. Keep the existing 4px spacing scale, 8px dock insets/gaps, 12px compact-card padding, 16px section spacing and 24px dialog padding. Composer corners use `--workspace-composer-radius` (28px); selected tags use `--workspace-tag-corner` (20px) below. Add is a grey plus/text pill with blue/pink/coral aurora hover; Send is pastel. Search/Add/Send share the workspace glow palette. Processing mesh exists only while pending and through its exit fade. Settings is 576px on desktop, with title/Close in one row. See `UI_AUDIT.md` for intentional component differences and remaining limits.
+
 Base: **[Lovable DESIGN.md](https://github.com/VoltAgent/awesome-design-md/tree/main/design-md/lovable)**, **inverted to dark mode**.
 Mood: **[meetduet.in](https://meetduet.in/)** (soft mesh gradient + film grain, mono labels).
 Texture: **ASCII cards** ([@praveenisomer](https://x.com/praveenisomer/status/2092222962153697540)): images re-drawn as colour-sampled ASCII characters that slowly animate.
@@ -215,6 +223,22 @@ The shell is reviewable at `/tokens#workspace` with a synthetic account and disa
 
 ## 9. Review gates
 
+**Settings loading (D-187):** keep the heading and description visible while service cards load. Neon Drift is the theme-coloured 5×5 dot matrix with alternating diagonal brightness waves, adapted from Dot Matrix's DotmSquare1 timing. Use 24px in initial loading rows and 12–16px in Connecting chips/model/action rows. Reduced motion holds the alternating bright/dim pattern still. Remembered cards retain their layout while status refreshes; no initial claim of Active. The Background motion switch has visible explanatory text connected through aria-describedby.
+
+**AI connection cards (D-183):** neutral bordered cards with provider/order at top left and a compact status chip at right. Model selection is always a dropdown; Test sits below, with reorder/remove icons aligned right. Add new lives in the section header and inserts a matching setup card in the ordered list. Labels remain visible on provider/key fields; model and icon controls have provider-specific accessible names.
+
+**Glow palette and tag corners (D-181/D-182):** Search, Add and Send glow share blue/pink/coral; the masked borders share `--workspace-aurora-stops`. Selected chips below Add have equal left/bottom insets; lower parent corners become 20px while upper corners remain 28px.
+
+**Current Add pill (D-179, supersedes D-178's fill):** neutral popover background and foreground text. Hover/focus-visible reveal a clipped 0.3-opacity blurred aurora wash and 0.65-opacity masked 1px edge, using existing workspace colour tokens. A 6s colour cycle runs only during interaction; reduced motion and Background motion off keep it static. No new dependency.
+
+**Add opener (D-178):** the Search dock's Add action is a 40px-high pastel pill with a plus icon, visible Add label and 14px horizontal padding. Uses the existing control-accent token and overrides D-173's plain icon treatment.
+
+**D-175 glow refinement:** current mesh spill opacity is 0.12 (increased from 0.06 to restore a small visible surrounding glow). Border opacity, motion, 8px extension and 12px blur are unchanged.
+
+**Current processing border (D-175, supersedes the halo dimensions below):** a 2px masked conic gradient uses existing coral/pink/blue tokens, 0.55 opacity and 0.6px softness. Colour cycles around the actual Search/Add composer perimeter every 6s; it inherits the radius and does not intercept pointer input. Pending-only visibility retains a 400ms entrance delay and 600ms fade. The mesh spill is reduced to 8px extension, 12px blur and 0.06 opacity; Search spill height follows the measured dock plus 16px. Reduced motion and Background motion off keep the edge static.
+
+**Add submit interaction (D-174):** the Add composer's pastel arrow button shares Search Send's clipped pointer cloud and activation ripple, including keyboard centre origin and reduced-motion suppression. The Add-new opener remains a plain icon.
+
 Before any UI PR merges:
 
 1. Web Interface Guidelines checklist (skill) passes.
@@ -230,4 +254,6 @@ Before any UI PR merges:
 
 **Processing halo refinement (D-155):** the current mesh follows the toolbar outline with an even 18px inset, 94px height and 10px blur. It has no oval mask; it stays close to the controls. This supersedes the wider elliptical footprint of D-153.
 
-**Current aura and Add interaction (D-163–D-165):** processing halo extends 32px around the toolbar with 24px blur, 122px height, 0.45 opacity, shader speed 1.2 and 3s drift. Add hover uses a pointer-following gradient cloud; activation disperses a 550ms ripple from that point (button centre for keyboard). Reduced motion skips dispersal and stops ambient mesh movement. These values supersede the earlier halo dimensions and border trace.
+**Current aura and Add interaction (D-163–D-165):** processing halo extends 32px around the toolbar with 24px blur, 122px desktop / 166px mobile height, 0.225 opacity, shader speed 1.2 and 3s drift. Add hover uses a pointer-following gradient cloud; activation disperses a 550ms ripple from that point (button centre for keyboard). Reduced motion skips dispersal and stops ambient mesh movement. These values supersede the earlier halo dimensions and border trace.
+
+**Search composer (D-173, supersedes the Add styling above):** transparent textarea without an inset grey fill or search icon; plain Add icon, with the pastel background and pointer cloud/dispersal moved to Send. Send appears for nonblank drafts; Filters and Fit remain visible in every state. Compact fields use the existing capsule (28px mobile radius); multiline fields use 28px corners, text above the action row and an expand/collapse icon at top right. Keep 8px control gaps/inset. Aura height follows the measured search dock plus 64px; typing alone never activates it. Enter submits, Shift+Enter inserts a line, and Escape collapses an expanded field before clearing a draft.

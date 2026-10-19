@@ -7,10 +7,12 @@ import { open } from "./secret-box";
 // Users bring their own AI (D-64); Pandora holds no key and pays for nothing (D-69).
 // Any failure means "do it by hand" plus a message saying why.
 
-export const PROVIDERS = ["openrouter", "gemini", "openai", "anthropic"] as const;
+export const PROVIDERS = ["openrouter", "gemini", "openai", "anthropic", "groq"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 export type AiReason = "not_connected" | "auth" | "quota" | "model" | "unavailable";
-export type AiResult = { ok: true; text: string; model: string } | { ok: false; reason: AiReason; message: string };
+/** Set when a provider failed and a later one answered (D-185): the workspace tells you above the search box. */
+export type AiSwitch = { from: Provider; to: Provider; reason: AiReason };
+export type AiResult = { ok: true; text: string; model: string; switched?: AiSwitch } | { ok: false; reason: AiReason; message: string };
 
 // Shared by adding and searching, so no "tag it by hand": each flow shows its own fallback.
 export const AI_MESSAGES: Record<AiReason, string> = {
@@ -37,6 +39,9 @@ export function classify(status: number | undefined): AiReason {
 
 const TIMEOUT = 20_000;
 
+/** Anything that could be a key or token (24+ key-like characters in a row) becomes [redacted]. */
+export const redact = (text: string) => text.replace(/[A-Za-z0-9_\-]{24,}/g, "[redacted]");
+
 async function call(url: string, init: RequestInit, timeout = TIMEOUT) {
   let res: Response;
   try {
@@ -51,8 +56,9 @@ async function call(url: string, init: RequestInit, timeout = TIMEOUT) {
     throw new AiError("unavailable");
   }
   if (!res.ok) {
-    // The provider's own reason, server-side only (never the key): "unavailable" alone can't be diagnosed.
-    console.warn(`AI call ${res.status}: ${new URL(url).host}`, (await res.text().catch(() => "")).slice(0, 300));
+    // The provider's own reason, server-side only: "unavailable" alone can't be diagnosed. Long token-like runs are
+    // redacted, so a provider that echoes (part of) a key into its error never puts it in our logs.
+    console.warn(`AI call ${res.status}: ${new URL(url).host}`, redact(await res.text().catch(() => "")).slice(0, 800));
     throw new AiError(classify(res.status));
   }
   return res.json();
@@ -79,6 +85,12 @@ export async function listModels(provider: Provider, key: string): Promise<strin
     const { data } = (await call("https://api.openai.com/v1/models", { headers: bearer(key) })) as { data: { id: string }[] };
     const chat = data.map((m) => m.id).filter((id) => /^(gpt-|o\d)/.test(id) && !/(audio|realtime|tts|transcribe|image|embed|search|instruct)/.test(id));
     return chat.sort((a, b) => Number(b.includes("mini")) - Number(a.includes("mini")));
+  }
+  if (provider === "groq") {
+    // Groq's free tier (~1,000 requests a day, D-177). Llama 4 Scout first: fast and it reads screenshots.
+    const { data } = (await call("https://api.groq.com/openai/v1/models", { headers: bearer(key) })) as { data: { id: string; active?: boolean }[] };
+    const chat = data.filter((m) => m.active !== false && !/(whisper|tts|guard|orpheus)/.test(m.id)).map((m) => m.id);
+    return chat.sort((a, b) => Number(b.includes("llama-4-scout")) - Number(a.includes("llama-4-scout")));
   }
   if (provider === "gemini") {
     // Gemini answers a bad key with 400 (API_KEY_INVALID); listing involves no model, so 400 here means the key.
@@ -110,13 +122,14 @@ export type AiImage = { mediaType: "image/jpeg"; data: string };
  * against max_tokens, so a small cap returns an empty answer). json: ask for JSON where the API supports it safely.
  */
 export type AiOptions = { maxTokens?: number; images?: AiImage[]; json?: boolean };
+const RETRY_AFTER_MS = 10 * 60_000;
 const LONG = 45_000; // tagging a batch with screenshots, or reading a whole library, takes longer than a ping
 
 /** One completion with the user's own key, optionally with screenshots. Throws AiError. */
 export async function complete(provider: Provider, key: string, model: string, system: string, prompt: string, opts: AiOptions = {}): Promise<string> {
   const { maxTokens = 8000, images = [], json = false } = opts;
-  if (provider === "openrouter" || provider === "openai") {
-    const url = provider === "openrouter" ? "https://openrouter.ai/api/v1/chat/completions" : "https://api.openai.com/v1/chat/completions";
+  if (provider === "openrouter" || provider === "openai" || provider === "groq") {
+    const url = { openrouter: "https://openrouter.ai/api/v1", openai: "https://api.openai.com/v1", groq: "https://api.groq.com/openai/v1" }[provider] + "/chat/completions";
     const headers = provider === "openrouter" ? { ...bearer(key), "X-OpenRouter-Title": "Pandora" } : bearer(key);
     const content = images.length ? [{ type: "text", text: prompt }, ...images.map((i) => ({ type: "image_url", image_url: { url: `data:${i.mediaType};base64,${i.data}` } }))] : prompt;
     // No temperature or JSON mode here: reasoning models and some OpenRouter providers reject them; the prompt asks for JSON.
@@ -126,15 +139,27 @@ export async function complete(provider: Provider, key: string, model: string, s
   }
   if (provider === "gemini") {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-    const parts = [{ text: prompt }, ...images.map((i) => ({ inline_data: { mime_type: i.mediaType, data: i.data } }))];
-    const body = {
+    // Gemini 3.x (D-176): low thinking and low image resolution (280 instead of 1,120 tokens per screenshot) are plenty
+    // for tagging and search, and cut each call's tokens several times over. A model that rejects them is asked again without.
+    const body = (lean: boolean) => ({
       systemInstruction: { parts: [{ text: system }] },
-      contents: [{ role: "user", parts }],
-      generationConfig: { temperature: 0, maxOutputTokens: maxTokens, ...(json ? { responseMimeType: "application/json" } : {}) },
-    };
-    const res = (await call(url, { method: "POST", headers: { "x-goog-api-key": key, "content-type": "application/json" }, body: JSON.stringify(body) }, LONG)) as {
-      candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
-    };
+      contents: [{ role: "user", parts: [{ text: prompt }, ...images.map((i) => ({ inline_data: { mime_type: i.mediaType, data: i.data }, ...(lean ? { mediaResolution: { level: "MEDIA_RESOLUTION_LOW" } } : {}) }))] }],
+      generationConfig: {
+        temperature: 0,
+        maxOutputTokens: maxTokens,
+        ...(json ? { responseMimeType: "application/json" } : {}),
+        ...(lean ? { thinkingConfig: { thinkingLevel: "low" } } : {}),
+      },
+    });
+    const send = (lean: boolean) =>
+      call(url, { method: "POST", headers: { "x-goog-api-key": key, "content-type": "application/json" }, body: JSON.stringify(body(lean)) }, LONG) as Promise<{
+        candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
+      }>;
+    const lean = /^gemini-3/.test(model);
+    const res = await send(lean).catch((err) => {
+      if (lean && err instanceof AiError && err.reason === "model") return send(false);
+      throw err;
+    });
     return res.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text ?? "").join("") ?? "";
   }
   try {
@@ -160,44 +185,56 @@ export async function complete(provider: Provider, key: string, model: string, s
 }
 
 /**
- * Runs a prompt on the signed-in user's connected AI and records the outcome on the connection,
- * so Settings shows "working" or the last error. Never throws: failure = manual fallback (D-69).
+ * Runs a prompt on the signed-in user's connected AIs (D-178): healthy connections first, in your order, then the ones
+ * that failed last time (quota resets, outages end). Whatever fails is recorded on its connection, so Settings shows it,
+ * and the next one answers. Never throws: all failing = manual fallback (D-69). `only` limits it to one provider (Test).
  * A model that can't read images (a 400) is asked again without them, so screenshots never cost a working setup.
  */
-export async function runAi(supabase: SupabaseClient<Database>, system: string, prompt: string, opts: AiOptions = {}): Promise<AiResult> {
-  const { data: conn } = await supabase.from("ai_connections").select("user_id,provider,model,key_ciphertext").maybeSingle();
-  if (!conn?.model) return { ok: false, reason: "not_connected", message: AI_MESSAGES.not_connected };
+export async function runAi(supabase: SupabaseClient<Database>, system: string, prompt: string, opts: AiOptions = {}, only?: Provider): Promise<AiResult> {
+  let query = supabase.from("ai_connections").select("user_id,provider,model,key_ciphertext,status,position,checked_at").order("position");
+  if (only) query = query.eq("provider", only);
+  // A failure from the last 10 minutes waits at the back; an older one may have recovered (quotas reset), so it gets its turn again (D-184).
+  const resting = (c: { status: string; checked_at: string | null }) => c.status === "error" && !!c.checked_at && Date.now() - Date.parse(c.checked_at) < RETRY_AFTER_MS;
+  const conns = (await query).data?.filter((c) => c.model).sort((a, b) => Number(resting(a)) - Number(resting(b))) ?? [];
+  if (!conns.length) return { ok: false, reason: "not_connected", message: AI_MESSAGES.not_connected };
 
-  const checked_at = new Date().toISOString();
-  const ask = (o: AiOptions) => complete(conn.provider as Provider, open(conn.key_ciphertext), conn.model!, system, prompt, o);
-  try {
-    let text: string;
+  let failure: AiReason = "unavailable";
+  let first: { provider: Provider; reason: AiReason } | null = null; // the one you expected to answer
+  for (const conn of conns) {
+    const checked_at = new Date().toISOString();
+    const mark = (fields: { status: "ok" | "error"; last_error: string | null }) =>
+      supabase.from("ai_connections").update({ ...fields, checked_at }).eq("user_id", conn.user_id).eq("provider", conn.provider);
+    const ask = (o: AiOptions) => complete(conn.provider as Provider, open(conn.key_ciphertext), conn.model!, system, prompt, o);
     try {
-      text = await ask(opts);
+      let text: string;
+      try {
+        text = await ask(opts);
+      } catch (err) {
+        if (!(err instanceof AiError && err.reason === "model" && opts.images?.length)) throw err;
+        text = await ask({ ...opts, images: [] });
+      }
+      await mark({ status: "ok", last_error: null });
+      return { ok: true, text, model: conn.model!, ...(first ? { switched: { from: first.provider, to: conn.provider as Provider, reason: first.reason } } : {}) };
     } catch (err) {
-      if (!(err instanceof AiError && err.reason === "model" && opts.images?.length)) throw err;
-      text = await ask({ ...opts, images: [] });
+      failure = err instanceof AiError ? err.reason : "unavailable";
+      first ??= { provider: conn.provider as Provider, reason: failure };
+      await mark({ status: "error", last_error: AI_MESSAGES[failure] });
     }
-    await supabase.from("ai_connections").update({ status: "ok", last_error: null, checked_at }).eq("user_id", conn.user_id);
-    return { ok: true, text, model: conn.model };
-  } catch (err) {
-    const reason = err instanceof AiError ? err.reason : "unavailable";
-    await supabase.from("ai_connections").update({ status: "error", last_error: AI_MESSAGES[reason], checked_at }).eq("user_id", conn.user_id);
-    return { ok: false, reason, message: AI_MESSAGES[reason] };
   }
+  return { ok: false, reason: failure, message: AI_MESSAGES[failure] };
 }
 
 /**
  * runAi for JSON answers: parses with `parse`, and if the model wrapped or broke the JSON, asks once more for the bare
  * object. Different models drift differently; one repair turn makes every connected model usable.
  */
-export async function runJson<T>(supabase: SupabaseClient<Database>, system: string, prompt: string, parse: (raw: string) => T | null, opts: AiOptions = {}): Promise<{ ok: true; value: T; model: string } | { ok: false; reason: AiReason; message: string }> {
+export async function runJson<T>(supabase: SupabaseClient<Database>, system: string, prompt: string, parse: (raw: string) => T | null, opts: AiOptions = {}): Promise<{ ok: true; value: T; model: string; switched?: AiSwitch } | { ok: false; reason: AiReason; message: string }> {
   const first = await runAi(supabase, system, prompt, { ...opts, json: true });
   if (!first.ok) return first;
   const value = parse(first.text);
-  if (value !== null) return { ok: true, value, model: first.model };
+  if (value !== null) return { ok: true, value, model: first.model, switched: first.switched };
   const again = await runAi(supabase, system, `${prompt}\n\nYour previous reply could not be read. Reply again with only the JSON object described above: no prose, no code fences.`, { ...opts, json: true });
   if (!again.ok) return again;
   const second = parse(again.text);
-  return second !== null ? { ok: true, value: second, model: again.model } : { ok: false, reason: "unavailable", message: "Your AI's answer couldn't be used. Try again, or pick another model in Settings." };
+  return second !== null ? { ok: true, value: second, model: again.model, switched: first.switched ?? again.switched } : { ok: false, reason: "unavailable", message: "Your AI's answer couldn't be used. Try again, or pick another model in Settings." };
 }

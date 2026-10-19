@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   if (!claims) return Response.json({ error: "Sign in to export your graph." }, { status: 401, headers });
   try {
     const [items, tags, item_tags, item_links] = await Promise.all([
-      readExportRows((from, to) => supabase.from("items").select("id,url,url_normalized,title,description,note,site_name,favicon_url,thumb_path,created_at").order("id").range(from, to)),
+      readExportRows((from, to) => supabase.from("items").select("id,url,url_normalized,title,description,note,site_name,favicon_url,thumb_path,favorite,created_at").order("id").range(from, to)),
       readExportRows((from, to) => supabase.from("tags").select("id,path,color,created_at").order("id").range(from, to)),
       readExportRows((from, to) => supabase.from("item_tags").select("item_id,tag_id,position").order("item_id").order("tag_id").range(from, to)),
       readExportRows((from, to) => supabase.from("item_links").select("source_id,target_id,created_at").order("source_id").order("target_id").range(from, to)),

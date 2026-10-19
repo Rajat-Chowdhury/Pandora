@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-test("landing renders in dark mode with the waitlist", async ({ page }) => {
+test("landing renders in dark mode and invites sign-up", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Find it again.");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("finally in one place.");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(18, 18, 17)");
-  await expect(page.getByRole("button", { name: "Join waitlist" })).toBeVisible();
-  const join = page.getByRole("button", { name: "Join waitlist" });
-  await join.hover();
-  await expect(join).toHaveCSS("background-color", /oklab\(0\.96\d+ .* \/ 0\.9\)/);
+  await expect(page.getByRole("button", { name: "Join waitlist" })).toHaveCount(0);
+  await page.getByRole("main").getByRole("link", { name: "Create an account" }).first().click();
+  await expect(page).toHaveURL(/\/signup$/);
+  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
 });
 
 test("signed-out visitors are sent from /app to sign-in", async ({ page }) => {
@@ -15,6 +15,45 @@ test("signed-out visitors are sent from /app to sign-in", async ({ page }) => {
   await expect(page).toHaveURL(/\/login\?next=%2Fapp$/);
   await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
   await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
+});
+
+test("sign-up, sign-in and reset link to each other", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Forgot password?" }).click();
+  await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
+  await expect(page.getByLabel("Password", { exact: true }).filter({ visible: true })).toHaveCount(0);
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await page.getByRole("link", { name: "Create an account" }).click();
+  await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute("autocomplete", "new-password");
+});
+
+for (const path of ["/login", "/signup"]) {
+  test(`password on ${path} can be shown and hidden from the keyboard`, async ({ page }) => {
+    await page.goto(path);
+    const password = page.getByLabel("Password", { exact: true });
+    const autocomplete = await password.getAttribute("autocomplete");
+    await password.fill("hunter22");
+    await expect(password).toHaveAttribute("type", "password");
+    await page.keyboard.press("Tab");
+    const show = page.getByRole("button", { name: "Show password" });
+    await expect(show).toBeFocused();
+    await expect(show).toHaveAttribute("aria-pressed", "false");
+    await expect(show).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Enter");
+    await expect(password).toHaveAttribute("type", "text");
+    const hide = page.getByRole("button", { name: "Hide password" });
+    await expect(hide).toHaveAttribute("aria-pressed", "true");
+    await expect(password).toHaveValue("hunter22");
+    await expect(password).toHaveAttribute("autocomplete", autocomplete!);
+    await page.keyboard.press("Space");
+    await expect(password).toHaveAttribute("type", "password");
+  });
+}
+
+test("setting a new password needs the reset session", async ({ page }) => {
+  await page.goto("/reset/new");
+  await expect(page).toHaveURL(/\/reset$/);
 });
 
 test("keyboard focus has a subtle neutral outline without glow", async ({ page }) => {
@@ -31,8 +70,12 @@ test("keyboard focus has a subtle neutral outline without glow", async ({ page }
   await expect(google).toHaveCSS("box-shadow", "none");
 
   await page.keyboard.press("Tab"); // email
+  await page.keyboard.press("Tab"); // forgot password
+  await expect(page.getByRole("link", { name: "Forgot password?" })).toBeFocused();
+  await page.keyboard.press("Tab"); // password
+  await page.keyboard.press("Tab"); // show password
   await page.keyboard.press("Tab"); // cream submit button
-  const submit = page.getByRole("button", { name: "Email me a sign-in link" });
+  const submit = page.getByRole("button", { name: "Sign in" });
   await expect(submit).toBeFocused();
   await expect(submit).toHaveCSS("outline-style", "solid");
   await expect(submit).toHaveCSS("box-shadow", "none");

@@ -1,0 +1,345 @@
+/* Landing page (D-199, D-200). Dark only; colour only from globals.css tokens. */
+.landing {
+  --line: color-mix(in oklch, var(--foreground) 10%, transparent);
+  --line-strong: color-mix(in oklch, var(--foreground) 18%, transparent);
+  --glass-edge: inset 0 1px 0 color-mix(in oklch, var(--foreground) 10%, transparent);
+  --wrap: min(1200px, calc(100% - 48px));
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  position: relative; isolation: isolate; overflow-x: clip; background: var(--background);
+}
+.landing :is(h1, h2, h3) { text-wrap: balance; }
+.landing p { text-wrap: pretty; }
+.landing :is(a, button, input):focus-visible { outline: 2px solid var(--workspace-peach) !important; outline-offset: 3px; }
+.landing :is(a, button) { touch-action: manipulation; }
+.landing-skip { position: fixed; top: 12px; left: 12px; z-index: 50; transform: translateY(-200%); padding: 10px 16px; border-radius: 999px; background: var(--foreground); color: var(--background); }
+.landing-skip:focus { transform: none; }
+
+/* Buttons. `.landing-orb` is the app's Add button (D-201): the peach-to-lilac pill, with a coral, pink and blue cloud that follows the pointer. */
+.landing-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding-inline: 16px; border-radius: 999px; font-size: 14px; font-weight: 500; white-space: nowrap; transition: background-color .2s, transform .2s var(--ease); }
+.landing-btn:active { transform: scale(.98); }
+.landing-btn-lg { height: 46px; padding-inline: 22px; font-size: 15px; }
+.landing-btn-ghost { border: 1px solid var(--line-strong); color: var(--foreground); background: color-mix(in oklch, var(--background) 40%, transparent); backdrop-filter: blur(12px); }
+.landing-btn-ghost:hover { background: var(--control-hover); }
+.landing-orb { position: relative; isolation: isolate; overflow: hidden; background: var(--control-accent); color: var(--control-accent-foreground); }
+.landing-orb::before { content: ""; position: absolute; z-index: -1; left: var(--pointer-x, 50%); top: var(--pointer-y, 50%); width: 56px; height: 56px; border-radius: 50%; pointer-events: none;
+  filter: blur(10px); transform: translate(-50%, -50%); opacity: 0; transition: opacity .15s ease-out;
+  background: radial-gradient(circle at 25% 35%, var(--workspace-coral), transparent 65%), radial-gradient(circle at 75% 35%, var(--workspace-pink), transparent 65%), radial-gradient(circle at 50% 80%, var(--workspace-blue), transparent 70%); }
+@media (hover: hover) { .landing-orb:hover::before { opacity: 1; } }
+.landing-orb:focus-visible::before { opacity: 1; }
+
+/* Header */
+.landing-header { position: sticky; top: 12px; z-index: 40; width: var(--wrap); margin: 12px auto 0; display: flex; align-items: center; gap: 24px; padding: 8px 8px 8px 16px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--surface-glass); backdrop-filter: var(--surface-glass-filter); box-shadow: var(--glass-edge); }
+.landing-brand { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-heading); font-weight: 600; font-size: 18px; letter-spacing: -0.04em; color: var(--heading-foreground); }
+.landing-header nav { display: flex; gap: 4px; margin-inline: auto; }
+.landing-header nav a { padding: 8px 12px; border-radius: 999px; font-size: 14px; color: var(--muted-foreground); transition: color .15s, background-color .15s; }
+.landing-header nav a:hover { color: var(--foreground); background: var(--control-hover); }
+.landing-header-actions { display: flex; gap: 8px; }
+
+/* Hero */
+/* D-201: the portfolio's hero type. Manrope 500 with tight tracking; the accent words in Instrument Serif italic, a size up. */
+.landing-hero { position: relative; isolation: isolate; width: var(--wrap); margin-inline: auto; text-align: center; }
+/* D-218: leave enough of the demo visible on the first screen. */
+.landing-hero-copy { min-height: clamp(500px, 64svh, 760px); display: flex; flex-direction: column; justify-content: center; align-items: center; padding-block: 56px; }
+.landing h1 { max-width: 11.5em; margin-inline: auto; font-family: var(--font-hero), var(--font-heading); font-weight: 500; font-size: clamp(46px, 7.2vw, 104px); line-height: 1.09; letter-spacing: -0.06em; }
+/* Lovable's gradient words: they arrive left to right through a soft, blurred edge, then their colours keep flowing. */
+@property --reveal { syntax: "<percentage>"; inherits: false; initial-value: 130%; }
+.landing-flow { display: inline-block; padding: 0 .08em .06em; font-family: var(--font-hero-serif), serif; font-style: italic; font-weight: 400; font-size: 1.11em; line-height: 1; letter-spacing: -0.035em;
+  background: linear-gradient(90deg, var(--workspace-pink), var(--workspace-coral), var(--workspace-peach), var(--workspace-lilac), var(--workspace-pink)) 0 0 / 300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--reveal) - 24%), transparent var(--reveal)); mask-image: linear-gradient(90deg, #000 calc(var(--reveal) - 24%), transparent var(--reveal)); }
+@media (prefers-reduced-motion: no-preference) {
+  .landing-flow { animation: landing-reveal 1.8s .35s cubic-bezier(.33, 0, .2, 1) both, landing-flow 9s 2.2s linear infinite; }
+}
+@keyframes landing-reveal { from { --reveal: -10%; filter: blur(6px); } 70% { filter: blur(0); } to { --reveal: 130%; filter: blur(0); } }
+@keyframes landing-flow { to { background-position: 300% 0; } }
+.landing-lede { max-width: 30em; margin: 22px auto 0; font-size: 18px; line-height: 1.55; color: var(--muted-foreground); }
+.landing-cta { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+@media (prefers-reduced-motion: no-preference) {
+  .landing-hero-copy > *, .landing-demo-wrap { animation: landing-rise .9s var(--ease) both; }
+  .landing-hero-copy > :nth-child(2) { animation-delay: .08s; } .landing-hero-copy > :nth-child(3) { animation-delay: .16s; } .landing-demo-wrap { animation-delay: .3s; }
+}
+@keyframes landing-rise { from { opacity: 0; transform: translateY(18px); } }
+
+/* Hero demo (D-202): the real graph in a 16:10 tablet, with the flowing Your-tags mesh as an aurora behind it. The text above stays dark. */
+.landing-demo-wrap { position: relative; isolation: isolate; width: min(1080px, 100%); margin: 0 auto; text-align: left; }
+/* A rounded rectangle a little larger than the tablet, blurred hard: the colour bleeds out evenly from every edge (D-203). */
+/* D-207: one aurora canvas for the whole hero, from the top of the page to the bottom of the demo tablet, full-bleed.
+   The shader keeps the top dark; the bottom edge fades so the next section starts clean. */
+.landing-sky { position: absolute; z-index: -1; top: -88px; bottom: 0; left: 50%; width: 100vw; transform: translate(-50%, -12%); pointer-events: none; filter: blur(2px) saturate(.9);
+  -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent); mask-image: linear-gradient(to bottom, #000 82%, transparent); }
+.landing-sky-canvas { width: 100%; height: 100%; }
+.landing-demo { position: relative; aspect-ratio: 16 / 10; max-height: 86vh; overflow: hidden; border: 1px solid var(--line-strong); border-radius: var(--workspace-panel-radius); background: var(--workspace-canvas); box-shadow: var(--glass-edge), 0 40px 80px -40px color-mix(in oklch, var(--background) 80%, transparent); }
+.landing-demo-canvas { position: absolute; inset: 0; }
+.landing-demo-poster { object-fit: cover; }
+.landing-demo-tools { position: absolute; top: 16px; right: 16px; display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-glass); backdrop-filter: var(--surface-glass-filter); }
+.landing-demo-tools button, .landing-stories-nav button { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; color: var(--muted-foreground); transition: background-color .15s, color .15s; }
+.landing-demo-tools button:hover, .landing-stories-nav button:hover { background: var(--control-hover); color: var(--foreground); }
+.landing-demo-dock { position: absolute; left: 50%; bottom: 20px; width: min(600px, calc(100% - 32px)); transform: translateX(-50%); display: grid; gap: 10px; justify-items: center; }
+.landing-search { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 6px 6px 22px; border: 1px solid color-mix(in oklch, var(--foreground) 22%, transparent); border-radius: 999px; background: var(--surface-glass); backdrop-filter: var(--surface-glass-filter); box-shadow: var(--glass-edge); }
+.landing-search:focus-within { border-color: var(--control-focus); }
+.landing-search input { flex: 1; min-width: 0; height: 44px; background: transparent; font-size: 16px; outline: none !important; }
+.landing-search input::placeholder { color: var(--muted-foreground); }
+.landing-search button { position: relative; display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; background: var(--control-accent); color: var(--control-accent-foreground); }
+.landing-demo-hint { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; font-size: 13px; color: var(--muted-foreground); }
+.landing-demo-hint button { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 12px; border-radius: 999px; background: var(--surface-glass); backdrop-filter: blur(12px); border: 1px solid var(--line); color: var(--foreground); }
+.landing-demo-hint button:hover { background: var(--control-selected); }
+
+/* Sections. Stacked sections stay behind while the next sheet slides over them (LandingMotion). */
+.landing-section { width: var(--wrap); margin-inline: auto; padding-block: 220px 140px; }
+.landing-stack { background: var(--background); }
+.landing-sheet { position: relative; z-index: 1; background: var(--background); border-top: 1px solid var(--line); border-radius: 40px 40px 0 0; box-shadow: 0 -40px 80px -20px color-mix(in oklch, var(--background) 90%, transparent); }
+.landing-heading { max-width: 620px; margin-bottom: 48px; }
+.landing-heading-center { margin-inline: auto; text-align: center; }
+.landing h2 { font-size: clamp(32px, 4.4vw, 54px); line-height: 1.04; letter-spacing: -0.05em; }
+.landing-heading p { margin-top: 16px; font-size: 17px; line-height: 1.55; color: var(--muted-foreground); }
+.landing h3 { font-size: 17px; letter-spacing: -0.02em; line-height: 1.3; }
+.landing article > p:not([class]) { margin-top: 6px; font-size: 14px; line-height: 1.5; color: var(--muted-foreground); }
+
+/* Product cards: real captures, soft coral glows standing in for shadows. */
+.landing-cards { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 16px; }
+.landing-card { padding: 24px; border: 1px solid var(--line); border-radius: 28px; background: var(--card); }
+.landing-card-art { position: relative; isolation: isolate; height: 240px; margin: -24px -24px 24px; display: grid; place-items: center; overflow: hidden; border-radius: 27px 27px 0 0; }
+.landing-card-art::before { content: ""; position: absolute; z-index: -1; inset: 20% 12%; filter: blur(44px); opacity: .5; background: radial-gradient(ellipse at 25% 60%, var(--workspace-coral), transparent 65%), radial-gradient(ellipse at 75% 40%, var(--workspace-pink), transparent 65%); }
+.landing-card-art img { width: 100%; height: auto; }
+.landing-card-art-composer img { width: 88%; border-radius: 22px; box-shadow: var(--glass-edge); }
+.landing-card-art-tags img { position: absolute; width: 220%; max-width: none; left: -78%; top: -46%; }
+.landing-card-art-graph img { position: absolute; width: 190%; max-width: none; left: -38%; top: -20%; }
+.landing-card-light { background: var(--foreground); border-color: transparent; }
+.landing .landing-card-light :is(h3, p) { color: var(--control-accent-foreground); }
+.landing .landing-card-light > p { opacity: .7; }
+.landing-card-light .landing-card-art { margin: -16px -16px 24px; height: 248px; border-radius: 20px; background: var(--workspace-canvas); }
+.landing-card-light .landing-card-art::before { opacity: .3; }
+
+/* How it works, after Lovable's dark "For building and beyond" band. */
+.landing-how-section { background: var(--card); }
+.landing-how { width: var(--wrap); margin-inline: auto; min-height: 100vh; padding-block: 140px 80px; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 64px; }
+.landing-how-copy { display: flex; flex-direction: column; justify-content: space-between; gap: 48px; }
+.landing-how-copy > div > p { margin-top: 16px; font-size: 17px; line-height: 1.55; color: var(--muted-foreground); max-width: 22em; }
+.landing-step-list li { position: relative; padding-block: 18px; border-bottom: 1px solid var(--line); }
+.landing-step-list button { width: 100%; text-align: left; font-family: var(--font-heading); font-size: 18px; font-weight: 550; letter-spacing: -0.02em; color: var(--muted-foreground); transition: color .2s; }
+.landing-step-list [data-active] button, .landing-step-list button:hover { color: var(--heading-foreground); }
+.landing-step-list p { margin-top: 10px; font-size: 14px; line-height: 1.55; color: var(--muted-foreground); }
+.landing-step-line { position: absolute; left: 0; bottom: -1px; height: 1.5px; width: 0; background: linear-gradient(90deg, var(--workspace-pink), var(--workspace-coral), var(--workspace-peach)); transition: width .3s; }
+.landing-step-list [data-active] .landing-step-line { width: calc(20% + 80% * var(--progress, 1)); }
+.landing-how-art { display: grid; grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; height: calc(100vh - 144px); min-height: 560px; }
+.landing-stage { position: relative; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--line); border-radius: 24px;
+  background: radial-gradient(ellipse 55% 55% at 50% 55%, color-mix(in oklch, var(--workspace-coral) 14%, transparent), transparent), var(--background); }
+.landing-stage-ghosts span { position: absolute; border: 1px solid var(--line); border-radius: 24px; background: color-mix(in oklch, var(--foreground) 2%, transparent); }
+.landing-stage-ghosts span:nth-child(1) { width: 44%; height: 22%; top: -12%; left: 28%; } .landing-stage-ghosts span:nth-child(2) { width: 44%; height: 22%; bottom: -12%; left: 28%; }
+.landing-stage-ghosts span:nth-child(3) { width: 22%; height: 44%; top: 28%; left: -12%; } .landing-stage-ghosts span:nth-child(4) { width: 22%; height: 44%; top: 28%; right: -12%; }
+.landing-stage-ghosts span:nth-child(5) { width: 20%; height: 22%; top: -12%; left: -6%; } .landing-stage-ghosts span:nth-child(6) { width: 20%; height: 22%; bottom: -12%; right: -6%; }
+.landing-orbit { position: absolute; inset: 22% 4%; width: 92%; height: 56%; overflow: visible; }
+.landing-orbit ellipse { fill: none; stroke: var(--line-strong); stroke-dasharray: 3 6; }
+.landing-window { position: relative; width: min(500px, 74%); aspect-ratio: 16 / 10; border-radius: 20px; overflow: hidden; background: var(--workspace-canvas);
+  box-shadow: 0 -10px 40px -12px color-mix(in oklch, var(--workspace-peach) 35%, transparent), 0 24px 60px -16px color-mix(in oklch, var(--workspace-pink) 55%, transparent), 0 10px 40px -10px color-mix(in oklch, var(--workspace-coral) 45%, transparent); }
+/* Gradient border: peach light on top, coral into pink below. */
+.landing-window::after { content: ""; position: absolute; inset: 0; z-index: 2; padding: 1.5px; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, var(--workspace-peach), var(--workspace-coral) 55%, var(--workspace-pink)); mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0); mask-composite: exclude; }
+.landing-window-bar { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; height: 36px; padding-inline: 14px; border-bottom: 1px solid var(--line); background: var(--card); }
+.landing-window-bar span { width: 9px; height: 9px; border-radius: 50%; background: var(--line-strong); }
+.landing-window-bar p { margin-inline: auto; padding: 3px 24px; border-radius: 999px; background: var(--muted); font-size: 11px; color: var(--muted-foreground); }
+.landing-window-body { position: absolute; inset: 36px 0 0; }
+.landing-window-body img { opacity: 0; transform: scale(1.03); transition: opacity .6s var(--ease), transform .8s var(--ease); }
+.landing-window-body img[data-on] { opacity: 1; transform: none; }
+.landing-window-body img[data-fit="cover"] { object-fit: cover; object-position: 60% 40%; }
+.landing-window-body img[data-fit="contain"] { object-fit: contain; padding: 0 14px; }
+.landing-nodes { position: absolute; left: 6%; right: 6%; top: 50%; display: flex; justify-content: space-between; transform: translateY(-50%); pointer-events: none; }
+.landing-nodes span { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line-strong); color: var(--muted-foreground); background: radial-gradient(circle at 50% 30%, color-mix(in oklch, var(--foreground) 14%, var(--popover)), var(--popover)); box-shadow: var(--glass-edge), 0 8px 20px -6px color-mix(in oklch, var(--background) 80%, transparent); transition: color .4s, box-shadow .4s; }
+.landing-nodes span:nth-child(2), .landing-nodes span:nth-child(4) { transform: translateY(46%); }
+.landing-nodes span:nth-child(3) { transform: translateY(70%); }
+.landing-nodes span[data-on] { color: var(--heading-foreground); box-shadow: var(--glass-edge), 0 0 28px -2px color-mix(in oklch, var(--workspace-coral) 70%, transparent); }
+.landing-logos { display: grid; grid-template-columns: repeat(5, 1fr); grid-auto-rows: 1fr; gap: 10px; padding: 20px; border: 1px solid var(--line); border-radius: 24px; background: var(--background);
+  mask-image: radial-gradient(ellipse 75% 85% at 50% 50%, black 45%, transparent 100%); }
+.landing-logos li { display: grid; place-items: center; border-radius: 16px; background: color-mix(in oklch, var(--foreground) 3%, transparent); box-shadow: var(--glass-edge); color: var(--muted-foreground); opacity: .35; transition: opacity .5s, color .5s; }
+.landing-logos li[data-on] { opacity: 1; color: var(--foreground); }
+.landing-logos svg, .landing-mask { width: 26px; height: 26px; fill: currentColor; }
+.landing-mask { display: block; background: currentColor; mask-size: contain; mask-repeat: no-repeat; mask-position: center; }
+.landing-logo-brand { color: var(--heading-foreground) !important; background: linear-gradient(160deg, var(--workspace-peach), var(--workspace-coral) 50%, var(--workspace-pink)) !important; box-shadow: 0 0 44px -4px color-mix(in oklch, var(--workspace-coral) 75%, transparent) !important; }
+
+/* Bento: a real capture in the middle, functions around it (Apple's feature grids). */
+.landing-bento { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, minmax(190px, auto)); gap: 14px; }
+.landing-bento-hero { position: relative; isolation: isolate; grid-column: 2 / span 2; grid-row: 1 / span 2; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 28px; background: var(--workspace-canvas); }
+.landing-bento-hero img { width: 100%; height: 100%; object-fit: cover; }
+.landing-bento-hero figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 48px 24px 20px; font-size: 14px; color: var(--foreground); background: linear-gradient(transparent, color-mix(in oklch, var(--workspace-canvas) 90%, transparent)); }
+.landing-tile { display: flex; flex-direction: column; justify-content: flex-end; padding: 22px; border: 1px solid var(--line); border-radius: 28px; background: var(--card); box-shadow: var(--glass-edge); }
+.landing-tile-big { margin-bottom: auto; font-family: var(--font-heading); font-size: 34px; font-weight: 550; line-height: 1.05; letter-spacing: -0.045em; color: var(--heading-foreground); }
+.landing-tile-big span { color: var(--workspace-coral); }
+.landing-tile-big s { display: block; font-size: 22px; color: var(--muted-foreground); text-decoration-thickness: 1.5px; }
+.landing-tile-query { margin-bottom: auto; font-size: 17px; line-height: 1.35; color: var(--foreground); }
+.landing-tile-icon { margin-bottom: auto; width: 34px; height: 34px; color: var(--workspace-peach); }
+.landing-tile-logos { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: auto; color: var(--foreground); }
+.landing-tile-ai .landing-tile-logos { margin: 12px 0 0; }
+.landing-tile-ai { background: radial-gradient(ellipse at 100% 0%, color-mix(in oklch, var(--workspace-coral) 45%, transparent), transparent 70%), radial-gradient(ellipse at 0% 100%, color-mix(in oklch, var(--workspace-pink) 30%, transparent), transparent 70%), var(--card); }
+.landing-tile-ai .landing-tile-big { font-size: 64px; }
+.landing-tile-logos svg, .landing-tile-logos .landing-mask { width: 22px; height: 22px; }
+.landing-tile-nest { background: radial-gradient(ellipse at 0% 0%, color-mix(in oklch, var(--workspace-peach) 18%, transparent), transparent 60%), var(--card); }
+
+/* Stories */
+.landing-stories-section > * { width: var(--wrap); margin-inline: auto; }
+.landing-stories-section { padding-block: 180px 140px; }
+.landing-stories { display: grid; grid-auto-flow: column; grid-auto-columns: min(560px, 86%); gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.landing-stories::-webkit-scrollbar { display: none; }
+.landing-stories li { scroll-snap-align: start; }
+.landing-stories article { display: flex; flex-direction: column; height: 100%; min-height: 380px; padding: 32px; border: 1px solid var(--line); border-radius: 28px; background: var(--card); }
+.landing-stories h3 { font-size: 14px; color: var(--muted-foreground); font-weight: 500; }
+.landing-stories blockquote { margin-top: 20px; padding-left: 16px; border-left: 2px solid; border-image: linear-gradient(var(--workspace-pink), var(--workspace-coral), var(--workspace-peach)) 1; font-family: var(--font-heading); font-size: 22px; line-height: 1.35; letter-spacing: -0.02em; color: var(--heading-foreground); }
+.landing-stories dl { margin-top: auto; padding-top: 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.landing-stories dl div { display: flex; flex-direction: column-reverse; gap: 4px; }
+.landing-stories dd { font-family: var(--font-heading); font-size: 30px; font-weight: 550; letter-spacing: -0.04em; color: var(--heading-foreground); }
+.landing-stories dt { font-size: 13px; color: var(--muted-foreground); }
+.landing-stories-nav { display: flex; justify-content: center; gap: 8px; margin-top: 24px; }
+.landing-stories-nav button { border: 1px solid var(--line-strong); }
+
+
+/* Footer: centred like Duet, over a grainy coral horizon. */
+.landing-footer { position: relative; z-index: 1; isolation: isolate; overflow: hidden; padding-top: 180px; background: var(--background); text-align: center; }
+.landing-footer-inner { position: relative; z-index: 1; width: var(--wrap); margin-inline: auto; display: grid; justify-items: center; }
+.landing-footer-mark { width: 40px; height: 40px; color: var(--heading-foreground); }
+.landing-footer h2 { margin-top: 24px; font-size: clamp(36px, 5vw, 64px); }
+.landing-footer-inner > p:not([class]) { margin-top: 14px; max-width: 30em; font-size: 16px; line-height: 1.55; color: var(--muted-foreground); }
+.landing-footer-actions { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 32px; }
+.landing-share-status { position: absolute; top: calc(100% + 8px); left: 0; right: 0; font-size: 12px; color: var(--muted-foreground); }
+.landing-footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; margin-top: 56px; font-size: 14px; }
+.landing-footer nav a { color: var(--muted-foreground); text-underline-offset: 4px; } .landing-footer nav a:hover { color: var(--foreground); text-decoration: underline; }
+.landing-footer-small { margin-top: 16px; font-size: 12px; color: var(--muted-foreground); }
+/* Duet-style horizon: a wide soft ellipse rising from the bottom edge, peach at the crest. */
+.landing-arc { position: relative; height: clamp(240px, 34vw, 480px); margin-top: 24px; pointer-events: none;
+  background: radial-gradient(ellipse 85% 100% at 50% 100%, var(--workspace-blue) 0%, var(--workspace-pink) 34%, var(--workspace-coral) 58%, var(--workspace-peach) 76%, transparent 92%); }
+/* Grain: fractal noise blended over the colour only. */
+.landing-arc::after { content: ""; position: absolute; inset: 0; opacity: .45; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mask-image: radial-gradient(ellipse 85% 100% at 50% 100%, black 70%, transparent 92%); }
+
+@media (min-width: 900px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
+  .landing-stories-section { min-height: 100vh; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
+  .landing-stories { overflow: visible; }
+  .landing-stories-nav { display: none; }
+}
+@media (max-width: 899px) {
+  .landing-header nav { display: none; }
+  .landing-header-actions { margin-left: auto; }
+  .landing-cards { grid-template-columns: 1fr; }
+  .landing-how { grid-template-columns: 1fr; min-height: 0; padding-block: 128px; gap: 40px; }
+  .landing-how-art { height: auto; min-height: 0; grid-template-rows: none; }
+  .landing-stage { min-height: 380px; }
+  .landing-logos { min-height: 280px; }
+  .landing-bento { grid-template-columns: 1fr 1fr; grid-template-rows: none; }
+  .landing-bento-hero { grid-column: 1 / -1; grid-row: auto; aspect-ratio: 3 / 2; }
+  .landing-tile { min-height: 180px; }
+  .landing-section { padding-block: 144px 96px; }
+}
+@media (max-width: 600px) {
+  .landing { --wrap: calc(100% - 32px); }
+  .landing-header { padding-left: 12px; gap: 8px; }
+  .landing-header .landing-btn { padding-inline: 12px; }
+  .landing-hero-copy { min-height: 464px; padding-block: 40px; }
+  .landing-lede { font-size: 16px; }
+  .landing-demo { margin-inline: -8px; aspect-ratio: 4 / 5; max-height: none; border-radius: 24px; }
+  .landing-demo-hint button { max-width: 150px; }
+  .landing-sheet { border-radius: 28px 28px 0 0; }
+  .landing-stage { min-height: 300px; }
+  .landing-window { width: 82%; }
+  .landing-nodes span { width: 38px; height: 38px; }
+  .landing-logos { gap: 6px; padding: 12px; min-height: 220px; }
+  .landing-logos svg, .landing-mask { width: 20px; height: 20px; }
+  .landing-tile { padding: 18px; border-radius: 22px; }
+  .landing-tile-big { font-size: 26px; } .landing-tile-ai .landing-tile-big { font-size: 48px; }
+  .landing-stories article { padding: 24px; }
+  .landing-stories blockquote { font-size: 18px; }
+  .landing-stories dd { font-size: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .landing *, .landing *::before, .landing *::after { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-transparency: reduce) { .landing :is(.landing-header, .landing-search, .landing-demo-tools, .landing-btn-ghost, .landing-demo-hint button) { backdrop-filter: none; background: var(--card); } }
+@supports not (backdrop-filter: blur(1px)) { .landing :is(.landing-header, .landing-search, .landing-demo-tools) { background: var(--card); } }
+/* Annotation refinement: shared spacing, physical surfaces and scene lighting. */
+.landing { --section-space: clamp(80px, 9vw, 144px); }
+.landing-section { padding-block: var(--section-space); }
+.landing-heading { margin-bottom: 48px; }
+.landing-sky-canvas { position: absolute; inset: 0; }
+.landing-demo-wrap { width: 100%; padding: 14px; border: 1px solid var(--line-strong); border-radius: 38px; background: linear-gradient(140deg, var(--muted), var(--background) 35%, var(--muted)); box-shadow: inset 0 1px 2px var(--line-strong), 0 32px 90px color-mix(in oklch, var(--background) 85%, transparent); }
+.landing-demo { border-radius: 26px; max-height: none; }
+.landing-rim-light { position: absolute; inset: -1px; border-radius: inherit; overflow: hidden; pointer-events: none; opacity: .95; mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0); mask-composite: exclude; padding: 4px; }
+.landing-rim-light .landing-sky-canvas { transform: scaleY(2.7); transform-origin: bottom; }
+.landing-device-camera { position: absolute; top: 4px; left: 50%; width: 5px; height: 5px; border-radius: 50%; background: var(--workspace-canvas); box-shadow: inset 0 0 2px var(--workspace-blue); }
+.landing-demo-canvas { isolation: isolate; }
+.landing-demo-canvas > .absolute { z-index: 0; }
+.landing-demo-tools, .landing-demo-dock { z-index: 1; }
+.landing-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.landing-card { padding: 28px; overflow: hidden; border-radius: 24px; }
+.landing-card-art { height: 270px; margin: -28px -28px 24px; border-radius: 0; mask-image: linear-gradient(black 65%, transparent 100%); }
+.landing-card-art::before { inset: 8% 0; background: radial-gradient(ellipse at 20% 50%, var(--workspace-blue), transparent 65%), radial-gradient(ellipse at 80% 35%, var(--workspace-pink), transparent 65%), radial-gradient(ellipse at 60% 80%, var(--workspace-coral), transparent 70%); }
+.landing-card-art-composer img { width: 150%; max-width: none; margin-left: 65%; box-shadow: 0 0 35px color-mix(in oklch, var(--workspace-lilac) 30%, transparent); }
+.landing-card-art-tags img { width: 220%; left: -75%; top: -30%; }
+.landing-card-art-graph img { width: 160%; left: -25%; top: -12%; }
+.landing-how-section { width: var(--wrap); margin: 0 auto; border: 1px solid var(--line); border-radius: 28px; box-shadow: none; }
+.landing-how { width: 100%; min-height: 0; padding: clamp(28px, 4vw, 64px); gap: 48px; align-items: start; }
+.landing-how-copy { justify-content: flex-start; gap: 40px; padding-top: 16px; }
+.landing-how-art { position: relative; display: block; height: auto; min-height: 0; aspect-ratio: 1.12; }
+.landing-how-art > :is(figure,ul) { width: 100%; height: 100%; min-height: 0; }
+.landing-how-art > [hidden] { display: none; }
+.landing-stage { background: radial-gradient(ellipse at 50% 70%, color-mix(in oklch, var(--workspace-pink) 18%, transparent), transparent 65%), radial-gradient(ellipse at 50% 10%, color-mix(in oklch, var(--workspace-blue) 22%, transparent), transparent 75%), var(--background); }
+.landing-stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 80px 25px var(--background); opacity: .65; }
+.landing-stage-ghosts { filter: blur(1.5px); opacity: .65; }
+.landing-window { box-shadow: 0 -16px 55px -15px color-mix(in oklch, var(--workspace-blue) 65%, transparent), 0 28px 65px -15px color-mix(in oklch, var(--workspace-pink) 65%, transparent); }
+.landing-nodes { z-index: 3; top: 58%; }
+.landing-nodes span { width: 52px; height: 52px; color: var(--workspace-peach); background: radial-gradient(circle at 40% 0%, color-mix(in oklch, var(--workspace-pink) 30%, var(--muted)), var(--muted) 50%, color-mix(in oklch, var(--workspace-blue) 22%, var(--background))); box-shadow: inset 0 2px 3px var(--line-strong), inset 0 -2px 4px color-mix(in oklch, var(--workspace-blue) 40%, transparent), 0 8px 15px var(--background); }
+.landing-nodes span:nth-child(3) { width: 64px; height: 64px; }
+.landing-logos { padding: 24px; gap: 12px; background: radial-gradient(ellipse at 50% 50%, color-mix(in oklch, var(--workspace-pink) 22%, transparent), transparent 68%), var(--background); mask-image: radial-gradient(ellipse at center, black 25%, transparent 78%); }
+.landing-logos li[data-on] { color: var(--brand-color); border: 1px solid color-mix(in oklch, var(--workspace-lilac) 14%, transparent); background: radial-gradient(circle at 50% 100%, color-mix(in oklch, var(--workspace-coral) 9%, transparent), var(--card)); box-shadow: inset 0 0 20px color-mix(in oklch, var(--workspace-pink) 7%, transparent); }
+.landing-logos li:nth-child(2n) { filter: blur(.2px); }
+.landing-logos svg, .landing-logos .landing-mask { width: 32px; height: 32px; }
+.landing-globe { overflow: hidden; border: 1px solid var(--line); border-radius: 24px; background: radial-gradient(ellipse 90% 50% at 50% 110%, var(--workspace-lilac), color-mix(in oklch, var(--workspace-blue) 40%, transparent) 50%, transparent), var(--background); }
+.landing-globe svg { width: 100%; height: 100%; }
+.landing-globe path { stroke: var(--line-strong); fill: none; }
+.landing-globe circle { fill: var(--foreground); }
+.landing-globe .landing-globe-arc { stroke: url(#tag-arc); stroke-width: 2.5; stroke-dasharray: 480; }
+.landing-globe .landing-globe-start { fill: var(--workspace-pink); stroke: var(--foreground); stroke-width: 2; }
+.landing-globe .landing-globe-end { fill: var(--workspace-blue); stroke: var(--foreground); stroke-width: 2; }
+@media (prefers-reduced-motion: no-preference) { .landing-how-art > :not([hidden]) { animation: landing-rise .6s var(--ease); } .landing-globe-arc { animation: landing-connect 1.4s var(--ease) both; } }
+@keyframes landing-connect { from { stroke-dashoffset: 480; } to { stroke-dashoffset: 0; } }
+.landing-stories-section { border-radius: 0; padding-block: var(--section-space); }
+.landing-bento { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: 240px 200px 200px; }
+.landing-bento > * { position: relative; isolation: isolate; overflow: hidden; border-radius: 24px; }
+.landing-bento-hero { grid-column: 1 / 4; grid-row: 1 / 3; }
+.landing-bento > :nth-child(2) { grid-column: 4 / 7; }
+.landing-bento > :nth-child(3) { grid-column: 4 / 6; }
+.landing-bento > :nth-child(4) { grid-column: 1 / 3; }
+.landing-bento > :nth-child(5) { grid-column: 6; grid-row: 2; }
+.landing-bento > :nth-child(6) { grid-column: 3; }
+.landing-bento > :nth-child(7) { grid-column: 4; }
+.landing-bento > :nth-child(8) { grid-column: 5; }
+.landing-bento > :nth-child(9) { grid-column: 6; }
+.landing-tile-big { font-size: clamp(22px, 2.2vw, 34px); overflow-wrap: anywhere; }
+.landing-tile-logos svg { fill: currentColor; }
+.landing-tile-logos, .landing-tile-icon { color: var(--workspace-peach); }
+.landing-bento > *::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; padding: 1px; opacity: 0; transition: opacity .25s; background: radial-gradient(350px circle at var(--pointer-x, -500px) var(--pointer-y, -500px), var(--workspace-peach), var(--workspace-pink) 35%, transparent 75%); mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0); mask-composite: exclude; }
+.landing-tile::before { content: ''; position: absolute; z-index: -1; inset: 0; opacity: 0; pointer-events: none; transition: opacity .25s; background: radial-gradient(220px circle at var(--pointer-x) var(--pointer-y), color-mix(in oklch, var(--workspace-coral) 22%, transparent), color-mix(in oklch, var(--workspace-blue) 10%, transparent) 45%, transparent 80%); }
+@media (hover: hover) { .landing-bento:hover > *::after, .landing-tile:hover::before { opacity: 1; } }
+@media (max-width: 899px) {
+ .landing-cards { grid-template-columns: 1fr; }
+ .landing-card-art { height: 300px; }
+ .landing-how { grid-template-columns: 1fr; gap: 32px; }
+ .landing-how-art { aspect-ratio: 1.2; }
+ .landing-bento { grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: none; }
+ .landing-bento > * { grid-column: auto; grid-row: auto; }
+ .landing-bento > :first-child { grid-column: 1 / -1; }
+ .landing-tile { min-height: 200px; }
+}
+@media (max-width: 600px) {
+ .landing-demo-wrap { padding: 9px; border-radius: 30px; }
+ .landing-demo { margin-inline: 0; border-radius: 22px; }
+ .landing-how-section { border-radius: 24px; }
+ .landing-how { padding: 24px 18px; }
+ .landing-how-copy { gap: 24px; }
+ .landing-nodes span { width: 34px; height: 34px; }
+ .landing-nodes span:nth-child(3) { width: 44px; height: 44px; }
+ .landing-logos { padding: 12px; gap: 6px; }
+ .landing-logos svg,.landing-logos .landing-mask { width: 24px; height: 24px; }
+ .landing-stories-section { border-radius: 0; }
+}
+
+.landing-logos { align-content: center; grid-template-rows: repeat(3, auto); }
+.landing-logos li { aspect-ratio: 1; }
+.landing-logos li:nth-child(11) { color: var(--foreground); }
+
+.landing section[id] { scroll-margin-top: 88px; }

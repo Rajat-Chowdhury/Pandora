@@ -1,7 +1,8 @@
 import { afterEach, expect, test, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { AI_MESSAGES, classify, complete, listModels } = await import("./ai");
+vi.mock("./secret-box", () => ({ open: (sealed: string) => sealed })); // keys in these tests are plain
+const { AI_MESSAGES, classify, complete, listModels, redact, runAi } = await import("./ai");
 
 afterEach(() => vi.unstubAllGlobals());
 const respond = (status: number, body: unknown = {}) =>
@@ -43,4 +44,42 @@ test("OpenAI and Gemini completions read their own response shapes", async () =>
   expect(await complete("openai", "k", "gpt-x", "sys", "hi")).toBe("OK");
   vi.stubGlobal("fetch", respond(200, { candidates: [{ content: { parts: [{ text: "O" }, { text: "K" }] } }] }));
   expect(await complete("gemini", "k", "gemini-x", "sys", "hi")).toBe("OK");
+});
+
+test("Groq lists chat models only, a vision model first, and completes on its OpenAI-compatible API", async () => {
+  const models = { data: [{ id: "openai/gpt-oss-120b" }, { id: "whisper-large-v3" }, { id: "meta-llama/llama-guard-4-12b" }, { id: "meta-llama/llama-4-scout-17b-16e-instruct" }, { id: "old", active: false }] };
+  vi.stubGlobal("fetch", respond(200, models));
+  expect(await listModels("groq", "gsk_x")).toEqual(["meta-llama/llama-4-scout-17b-16e-instruct", "openai/gpt-oss-120b"]);
+  const fetch = respond(200, { choices: [{ message: { content: "OK" } }] });
+  vi.stubGlobal("fetch", fetch);
+  expect(await complete("groq", "gsk_x", "openai/gpt-oss-120b", "sys", "hi")).toBe("OK");
+  expect(fetch.mock.calls[0][0]).toBe("https://api.groq.com/openai/v1/chat/completions");
+});
+
+test("provider errors are logged without anything that could be a key", () => {
+  expect(redact('{"error": "Incorrect API key provided: sk-proj-abcdefghijklmnopqrstuvwxyz123"}')).toBe('{"error": "Incorrect API key provided: [redacted]"}');
+  expect(redact("You exceeded your current quota")).toBe("You exceeded your current quota");
+});
+
+test("when one provider is out of quota the next answers, and a fresh failure waits at the back", async () => {
+  const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+  const rows = [
+    { user_id: "u", provider: "gemini", model: "gemini-x", key_ciphertext: "g", status: "ok", position: 0, checked_at: minutesAgo(60) },
+    { user_id: "u", provider: "groq", model: "llama", key_ciphertext: "q", status: "error", position: 1, checked_at: minutesAgo(1) },
+    { user_id: "u", provider: "openai", model: "gpt-x", key_ciphertext: "o", status: "ok", position: 2, checked_at: minutesAgo(60) },
+  ];
+  const marks: string[] = [];
+  const chain = { order: () => chain, eq: () => chain, then: (done: (r: { data: typeof rows }) => void) => done({ data: rows }) };
+  const supabase = { from: () => ({ select: () => chain, update: (f: { status: string }) => ({ eq: () => ({ eq: (_: string, p: string) => (marks.push(`${p}:${f.status}`), Promise.resolve({})) }) }) }) };
+  const hosts: string[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    hosts.push(new URL(url).host);
+    return url.includes("googleapis")
+      ? new Response("{}", { status: 429 })
+      : new Response(JSON.stringify({ choices: [{ message: { content: "OK" } }] }), { status: 200 });
+  }));
+  const res = await runAi(supabase as never, "sys", "hi");
+  expect(res).toMatchObject({ ok: true, text: "OK", model: "gpt-x", switched: { from: "gemini", to: "openai", reason: "quota" } });
+  expect(hosts).toEqual(["generativelanguage.googleapis.com", "api.openai.com"]); // Groq failed a minute ago: not tried while OpenAI works
+  expect(marks).toEqual(["gemini:error", "openai:ok"]);
 });

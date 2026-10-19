@@ -51,3 +51,21 @@ export function splitKnown<T extends { url: string }>(urls: string[], library: T
   }
   return { fresh, known };
 }
+
+/**
+ * The `#tag` being typed at the caret, Twitter-style (D-180): where it starts and what follows the `#`. Null when the
+ * caret isn't at the end of a `#word`, so Enter keeps submitting and Tab keeps moving focus.
+ */
+export function hashtagAt(text: string, caret: number): { start: number; query: string } | null {
+  const m = /(?:^|\s)#([\p{L}\p{N}_/-]*)$/u.exec(text.slice(0, caret));
+  if (!m || /^[\p{L}\p{N}_/-]/u.test(text.slice(caret))) return null; // caret in the middle of a word
+  return { start: caret - m[1].length - 1, query: m[1] };
+}
+
+/** `text` with the `#tag` from `start` to `caret` taken out, and where the caret goes. */
+export function dropHashtag(text: string, start: number, caret: number) {
+  const before = text.slice(0, start).replace(/[ \t]+$/, "");
+  const after = text.slice(caret).replace(/^[ \t]+/, "");
+  const joined = before && after && !/\s$/.test(before) ? `${before} ${after}` : before + after;
+  return { text: joined, caret: before.length + (before && after ? 1 : 0) };
+}

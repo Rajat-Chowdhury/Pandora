@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
@@ -10,13 +10,14 @@ const NOTICE = {
   cancelled: () => toast("AI connection cancelled. Tagging stays manual."),
 } as const;
 
-/** Shows the result of the OpenRouter round-trip (/ai/callback → /app?ai=…) once, then cleans the URL. */
+/** Shows the result of the OpenRouter round-trip (/ai/callback → /app?ai=…, or /app/welcome?ai=… mid-onboarding) once, then cleans the URL. */
 export function AiConnectNotice({ result }: { result?: string }) {
   const router = useRouter();
+  const pathname = usePathname(); // /app, or /app/welcome during onboarding
   useEffect(() => {
     if (!result || !(result in NOTICE)) return;
     NOTICE[result as keyof typeof NOTICE]();
-    router.replace("/app", { scroll: false });
-  }, [result, router]);
+    router.replace(pathname, { scroll: false });
+  }, [result, router, pathname]);
   return null;
 }

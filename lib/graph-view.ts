@@ -2,7 +2,7 @@ import { parseAsArrayOf, parseAsBoolean, parseAsFloat, parseAsString, parseAsStr
 
 /**
  * The Filters panel, kept in the URL (FR-20, D-109) so a view survives reloads and can be shared:
- * visibility toggles, Obsidian-style forces, colour groups (search queries) and the Dead / Untagged views.
+ * visibility toggles, Obsidian-style forces, colour groups (search queries) and the Favourites / Dead / Untagged views.
  */
 export const graphView = {
   tags: parseAsBoolean.withDefault(true),
@@ -13,7 +13,7 @@ export const graphView = {
   distance: parseAsFloat.withDefault(48),
   pull: parseAsFloat.withDefault(0.02),
   groups: parseAsArrayOf(parseAsString, "|").withDefault([]),
-  show: parseAsStringLiteral(["all", "dead", "untagged"] as const).withDefault("all"),
+  show: parseAsStringLiteral(["all", "favorites", "dead", "untagged"] as const).withDefault("all"),
   /** Graph or card grid over the same filtered set (Phase 4, D-146). */
   layout: parseAsStringLiteral(["graph", "grid"] as const).withDefault("graph"),
 };

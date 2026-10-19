@@ -97,8 +97,8 @@ Priorities: **P0** = v1 must ship · **P1** = v1 if time, else v1.1 · **P2** = 
 ## Account & data
 | Feature | Priority | Notes |
 |---|---|---|
-| Google + magic-link sign-in | P0 | |
-| Invite-only (Supabase sign-ups disabled) | P0 | D-25 |
-| Landing waitlist form | P0 | D-25 |
+| Google or email + password sign-in, code-verified sign-up, password reset | P0 | D-195 |
+| Open sign-up | P0 | D-195 |
+| First-run onboarding: name, DiceBear picture, AI, interests, share | P0 | D-196 |
 | Graph export: JSON, CSV, Markdown | P0 | D-78; profile menu, authenticated paginated downloads, graph records only |
 | Account deletion | P1 | |

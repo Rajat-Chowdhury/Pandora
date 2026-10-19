@@ -20,8 +20,8 @@ Reply with JSON only: no prose, no code fences.`;
 
 /** Most tags one link may carry (D-153). */
 export const MAX_TAGS = 8;
-/** Links per auto-add call: one AI call tags the whole chunk. */
-export const ADD_CHUNK = 10;
+/** Links per auto-add call: one AI call tags the whole chunk. 20 halves the requests of a bulk import (D-176). */
+export const ADD_CHUNK = 20;
 
 const json = (raw: string): unknown => {
   try {

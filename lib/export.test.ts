@@ -3,7 +3,7 @@ import { readExportRows, serializeGraph, type GraphExport } from "./export";
 
 const graph: GraphExport = {
   version: 1, exported_at: "2026-10-16T00:00:00Z",
-  items: [{ id: "item", url: "https://example.com", url_normalized: "https://example.com/", title: '=HYPERLINK("bad")', description: "<script>bad</script>", note: "a,b\n\"quoted\"", created_at: "now", site_name: null, favicon_url: null, thumb_path: null }],
+  items: [{ id: "item", url: "https://example.com", url_normalized: "https://example.com/", title: '=HYPERLINK("bad")', description: "<script>bad</script>", note: "a,b\n\"quoted\"", created_at: "now", site_name: null, favicon_url: null, thumb_path: null, favorite: true }],
   tags: [{ id: "tag", path: "motion/scroll", color: null, created_at: "now" }],
   item_tags: [{ item_id: "item", tag_id: "tag", position: 0 }],
   item_links: [{ source_id: "item", target_id: "other", created_at: "now" }],

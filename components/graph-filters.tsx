@@ -7,13 +7,14 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { FORCE_RANGES, graphView, type GraphView } from "@/lib/graph-view";
 import { rootColor } from "@/lib/tags";
 
 export type GraphFiltersProps = {
   view: GraphView;
   onViewChange: (patch: Partial<GraphView>) => void;
-  counts: { dead: number; untagged: number };
+  counts: { favorites: number; dead: number; untagged: number };
   /** Present only while an AI is answering (D-108). */
   onTagUntagged?: () => void;
   tagging?: boolean;
@@ -58,37 +59,31 @@ export function GraphFilters({ view, onViewChange, counts, onTagUntagged, taggin
 
       <section aria-labelledby="filters-view" className="space-y-2">
         <h3 id="filters-view" className="text-xs text-muted-foreground">Show</h3>
-        <div role="group" aria-labelledby="filters-view" className="grid grid-cols-3 gap-1 rounded-lg border p-1">
-          {(
-            [
-              ["all", "Everything"],
-              ["dead", `Dead (${counts.dead})`],
-              ["untagged", `Untagged (${counts.untagged})`],
-            ] as const
-          ).map(([value, label]) => (
-            <Button key={value} variant="ghost" size="sm" aria-pressed={view.show === value} className="aria-pressed:bg-foreground/10" onClick={() => (setSure(false), onViewChange({ show: value }))}>
-              {label}
-            </Button>
-          ))}
-        </div>
-        {view.show === "dead" &&
-          (counts.dead ? (
+        <SegmentedControl label="Show" value={view.show} onValueChange={(value) => { setSure(false); onViewChange({ show: value as GraphView["show"] }); }} options={[{ value: "all", label: "Everything" }, { value: "favorites", label: `Favourites (${counts.favorites})` }, { value: "dead", label: `Dead (${counts.dead})` }, { value: "untagged", label: `Untagged (${counts.untagged})` }]} />
+        <div className="grid">
+          <p aria-hidden={view.show !== "all"} className={`col-start-1 row-start-1 text-xs leading-5 text-muted-foreground ${view.show !== "all" ? "invisible" : ""}`}>Show all your saved links, including dead links and links without tags.</p>
+          <p aria-hidden={view.show !== "favorites"} className={`col-start-1 row-start-1 text-xs leading-5 text-muted-foreground ${view.show !== "favorites" ? "invisible" : ""}`}>{counts.favorites ? "Only the links you've hearted." : "No favourites yet. Tap the heart on a link's card to add one."}</p>
+          <div inert={view.show !== "dead"} aria-hidden={view.show !== "dead"} className={`col-start-1 row-start-1 ${view.show !== "dead" ? "invisible" : ""}`}>
+          {counts.dead ? (
             <Button variant="outline" size="sm" className={sure ? "w-full gap-1.5 text-destructive" : "w-full gap-1.5"} onClick={() => (sure ? (setSure(false), onRemoveDead()) : setSure(true))}>
               <Trash2 aria-hidden className="size-3.5" />
               {sure ? `Remove ${counts.dead} for good?` : `Remove all ${counts.dead} dead links`}
             </Button>
           ) : (
-            <p className="text-xs text-muted-foreground">No dead links. Each link is checked once a month when you open Pandora.</p>
-          ))}
-        {view.show === "untagged" &&
-          (onTagUntagged ? (
+            <p className="text-xs leading-5 text-muted-foreground">No dead links. Each link is checked once a month when you open Pandora.</p>
+          )}
+          </div>
+          <div inert={view.show !== "untagged"} aria-hidden={view.show !== "untagged"} className={`col-start-1 row-start-1 ${view.show !== "untagged" ? "invisible" : ""}`}>
+          {onTagUntagged ? (
             <Button variant="outline" size="sm" className="w-full gap-1.5" disabled={tagging || !counts.untagged} onClick={onTagUntagged}>
               <Sparkles aria-hidden className="size-3.5" />
               {tagging ? "Your AI is tagging…" : `Tag all ${counts.untagged} with AI`}
             </Button>
           ) : (
-            <p className="text-xs text-muted-foreground">Connect an AI in Settings to tag these in one go, or tag them from their cards.</p>
-          ))}
+            <p className="text-xs leading-5 text-muted-foreground">Connect an AI in Settings to tag these in one go, or tag them from their cards.</p>
+          )}
+          </div>
+        </div>
       </section>
 
       <Collapsible className="space-y-3">

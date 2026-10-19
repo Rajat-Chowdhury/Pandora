@@ -9,7 +9,7 @@ Rule: **public, maintained libraries over custom code; nothing added "for later"
 | Components | **shadcn/ui (Radix primitives)** | Same foundation as Lovable; we own the code; accessible by default | MUI, Chakra |
 | Icons | **lucide-react** | Explicit user choice, D-37; https://lucide.dev/icons/. Single icon family, default 2px stroke, accessible labels for icon-only actions | Additional icon libraries |
 | Backend | **Supabase** — Postgres, Auth, Storage | Cloud + login with one service; RLS for per-user data; free tier fits | Firebase, custom API |
-| Auth | Supabase Auth — **Google OAuth + email magic link** via `@supabase/ssr` | Your choice; cookie sessions work with App Router | NextAuth |
+| Auth | Supabase Auth — **Google OAuth + email/password** (code-verified sign-up, reset) via `@supabase/ssr` | Your choice; cookie sessions work with App Router | NextAuth |
 | Graph | **react-force-graph-2d** (d3-force on canvas) | Closest to Obsidian's look/feel; custom node painting; handles thousands of nodes | sigma.js (WebGL, heavier API), React Flow (not force-directed), cytoscape |
 | Fuzzy search | **Fuse.js** (client-side) | All nodes are already in memory for the graph | Postgres FTS — `shortcut:` revisit past ~10k items |
 | Metadata fetch | **open-graph-scraper** on HTML fetched by `lib/safe-fetch.ts` (undici + SSRF guard), in server actions (D-40/D-41) | Maintained, handles og/twitter/meta tags | Hand-rolled regex |
@@ -19,6 +19,7 @@ Rule: **public, maintained libraries over custom code; nothing added "for later"
 | LLM tagging (Phase 7) | **The user's own AI** (D-64): OpenRouter via OAuth PKCE, or a pasted Gemini/OpenAI/Anthropic key. `@anthropic-ai/sdk` for Claude; plain `fetch` for the others. Keys sealed with AES-256-GCM under `AI_KEY_SECRET` (D-70) | Pandora pays for no AI (D-69); one SDK only where it earns its place | Pandora-held key, Supabase Vault, OpenAI/Gemini SDKs |
 | Image processing | **sharp** (already shipped with Next) | og:image → 640px WebP thumbnails | |
 | URL state | **nuqs** | Type-safe search-param state for filters | hand-rolled `useSearchParams` |
+| Profile pictures | **@dicebear/core 10 + @dicebear/styles** (`voxel-art`, `voxel-bot`, CC0) | User choice, D-196. Drawn on the server at `/avatar/<style>/<seed>` so the ~160 KB style data never ships to the browser | Hand-drawn SVG set |
 | Toasts | **sonner** (shadcn) | Undo-delete, import progress | |
 | PWA | `app/manifest.ts` (built-in) + minimal service worker | Web Share Target needs manifest; keep SW tiny | next-pwa (unmaintained) |
 | Fonts | **Geist Sans + Geist Mono** (`next/font/google`), **AV Estiana** (`next/font/local`, licence pending Q-08; fallback Fraunces) | D-23 | Camera Plain (paid) |
@@ -46,7 +47,7 @@ tags (
 
 item_tags (item_id fk, tag_id fk, position int, pk (item_id, tag_id))   -- position 0 = primary colour
 item_links (source_id fk, target_id fk, pk (source_id, target_id), check source_id < target_id)   -- undirected, stored once
-waitlist (email text pk, created_at timestamptz)   -- insert-only for anon, no select
+profiles (id → auth.users, display_name, avatar, interests[], onboarded_at)  -- own row only (D-196)
 ```
 
 - Parent tags are **derived from `path`** — inserting `a/b/c` upserts `a`, `a/b`, `a/b/c`. No `parent_id` column to keep in sync.

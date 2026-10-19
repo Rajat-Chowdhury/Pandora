@@ -4,6 +4,7 @@ import { preconnect } from "react-dom";
 import { AiConnectNotice } from "@/components/ai-connect-notice";
 import { Workspace } from "@/components/workspace";
 import type { GraphItem } from "@/lib/graph";
+import { avatarSrc, isAvatar } from "@/lib/avatar";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../login/actions";
 
@@ -20,13 +21,21 @@ async function SignedInWorkspace({ searchParams }: Pick<PageProps<"/app">, "sear
   const { data } = await supabase.auth.getClaims();
   if (!data) redirect("/login?next=/app");
 
-  const [{ add, ai }, { data: tags }, { data: rows }, { data: links }] = await Promise.all([
+  const [{ add, ai }, { data: profile }, { data: tags }, { data: rows }, { data: links }] = await Promise.all([
     searchParams,
+    supabase.from("profiles").select("display_name,avatar,onboarded_at,share_prompted_at").maybeSingle(),
     supabase.from("tags").select("path,color").order("path"),
     // shortcut: loads the whole library for the graph; paginate or cluster past a few thousand links
-    supabase.from("items").select("id,url,title,description,note,site_name,thumb_path,needs_tag,health,created_at,item_tags(position,tags(path))").order("created_at"),
+    supabase.from("items").select("id,url,title,description,note,site_name,thumb_path,needs_tag,health,favorite,created_at,item_tags(position,tags(path))").order("created_at"),
     supabase.from("item_links").select("source_id,target_id"),
   ]);
+  // First run (D-196): onboarding once, keeping a shared link and the AI connect result.
+  if (!profile?.onboarded_at) {
+    const params = new URLSearchParams();
+    if (typeof add === "string") params.set("next", `/app?add=${encodeURIComponent(add)}`);
+    if (typeof ai === "string") params.set("ai", ai);
+    redirect(`/app/welcome${params.size ? `?${params}` : ""}`);
+  }
   const items: GraphItem[] = (rows ?? []).map((r) => ({
     id: r.id,
     url: r.url,
@@ -37,6 +46,7 @@ async function SignedInWorkspace({ searchParams }: Pick<PageProps<"/app">, "sear
     thumb: r.thumb_path,
     needsTag: r.needs_tag,
     health: r.health as GraphItem["health"],
+    favorite: r.favorite,
     added: r.created_at,
     tags: [...r.item_tags].sort((a, b) => a.position - b.position).flatMap((it) => (it.tags ? [it.tags.path] : [])),
   }));
@@ -47,7 +57,10 @@ async function SignedInWorkspace({ searchParams }: Pick<PageProps<"/app">, "sear
     items,
     links: (links ?? []).map((l) => ({ source: l.source_id, target: l.target_id })),
     sharedUrl: typeof add === "string" ? add : undefined,
+    // D-213: once the library reaches 5 links, ask once to share Pandora.
+    askToShare: items.length >= 5 && !profile.share_prompted_at,
   };
-  const avatar = data.claims.user_metadata?.avatar_url ?? data.claims.user_metadata?.picture;
-  return <><AiConnectNotice result={typeof ai === "string" ? ai : undefined} /><Workspace email={String(data.claims.email ?? "Your account")} avatarUrl={typeof avatar === "string" && avatar.startsWith("https://") ? avatar : undefined} signOutAction={signOut} library={library} /></>;
+  const google = data.claims.user_metadata?.avatar_url ?? data.claims.user_metadata?.picture;
+  const avatar = isAvatar(profile.avatar) ? avatarSrc(profile.avatar) : typeof google === "string" && google.startsWith("https://") ? google : undefined;
+  return <><AiConnectNotice result={typeof ai === "string" ? ai : undefined} /><Workspace email={String(data.claims.email ?? "Your account")} name={profile.display_name ?? undefined} avatarUrl={avatar} signOutAction={signOut} library={library} /></>;
 }

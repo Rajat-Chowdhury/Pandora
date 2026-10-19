@@ -38,7 +38,7 @@ test("dock light washes in and recedes instead of appearing instantly", async ({
   await expect(workspace).toHaveAttribute("data-loading", "false");
   const aura = workspace.locator(".workspace-aura");
   await expect(aura).toHaveCSS("opacity", "0");
-  await expect(aura).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 80)");
+  await expect(aura).toHaveCSS("transform", "matrix(0.97, 0, 0, 0.97, 0, 0)");
   await search.click();
   await expect(search).toBeFocused();
   await expect(workspace).toHaveAttribute("data-loading", "false");
@@ -47,14 +47,47 @@ test("dock light washes in and recedes instead of appearing instantly", async ({
   await expect(aura).toHaveCSS("transition-delay", "0.4s");
   await page.waitForTimeout(150);
   expect(Number(await aura.evaluate((el) => getComputedStyle(el).opacity))).toBe(0);
-  await expect(aura).toHaveCSS("opacity", "0.45");
+  await expect(aura).toHaveCSS("opacity", "0.12");
   await expect(aura).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
   await workspace.evaluate((el) => el.setAttribute("data-loading", "false"));
   await expect(aura).toHaveCSS("opacity", "0");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await workspace.evaluate((el) => el.setAttribute("data-loading", "true"));
   await expect(aura).toHaveCSS("transition-property", "none");
-  await expect(aura).toHaveCSS("opacity", "0.45");
+  await expect(aura).toHaveCSS("opacity", "0.12");
+});
+
+test("processing light travels along composer borders and stops with motion preferences", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/tokens#workspace");
+  await showDock(page);
+  const workspace = page.locator(".workspace");
+  const dock = page.getByRole("toolbar", { name: "Canvas tools" });
+  const edge = () => dock.evaluate((el) => {
+    const style = getComputedStyle(el, "::after");
+    return { opacity: style.opacity, angle: style.getPropertyValue("--processing-angle"), animation: style.animationName, state: style.animationPlayState, pointer: style.pointerEvents, mask: style.maskComposite };
+  });
+  await expect(workspace).toHaveAttribute("data-loading", "false");
+  await expect.poll(async () => (await edge()).opacity).toBe("0");
+  expect(await edge()).toMatchObject({ state: "paused", pointer: "none" });
+  expect((await edge()).mask).toContain("exclude");
+  await workspace.evaluate((el) => el.setAttribute("data-loading", "true"));
+  await expect.poll(async () => (await edge()).opacity).toBe("0.55");
+  const angle = (await edge()).angle;
+  await expect.poll(async () => (await edge()).angle).not.toBe(angle);
+  const box = (await dock.boundingBox())!;
+  await page.screenshot({ path: test.info().outputPath("processing-border.png"), clip: { x: box.x - 12, y: box.y - 16, width: box.width + 24, height: box.height + 32 } });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(async () => (await edge()).animation).toBe("none");
+  await expect.poll(async () => (await edge()).opacity).toBe("0.55");
+  await workspace.evaluate((el) => el.setAttribute("data-loading", "false"));
+  await expect.poll(async () => (await edge()).opacity).toBe("0");
+  await page.getByRole("button", { name: "Add new", exact: true }).click();
+  const form = page.getByRole("form", { name: "Add inspiration", exact: true });
+  await workspace.evaluate((el) => { el.setAttribute("data-loading", "true"); el.setAttribute("data-background-motion", "false"); });
+  await expect.poll(() => form.evaluate((el) => getComputedStyle(el, "::after").opacity)).toBe("0.55");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(() => form.evaluate((el) => getComputedStyle(el, "::after").animationName)).toBe("none");
 });
 
 test("empty canvas starts capture from the central link input", async ({ page }) => {
@@ -79,7 +112,7 @@ test("empty canvas starts capture from the central link input", async ({ page })
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(360);
   await link.fill("not-a-link");
   await link.press("Enter");
-  await expect(page.getByText(/no link in that/)).toBeVisible();
+  await expect(page.getByText("No asset found. Please attach a link to add.")).toBeVisible(); // D-212
   for (const url of ["https://example.com/design", "https://example.com/motion"]) {
     await link.fill(url);
     holdNextRequest = true;
@@ -136,10 +169,10 @@ test("populated canvas keeps capture glow confined behind the dock", async ({ pa
   });
   await expect(workspace).toHaveAttribute("data-loading", "false");
   await expect(workspace.locator(".workspace-aura")).toHaveCSS("opacity", "0");
-  expect(await glow()).toMatchObject({ opacity: "0", height: "122px", bottom: "-32px", pointerEvents: "none", transition: "none" });
-  await expect(workspace.locator(".workspace-aura")).toHaveCSS("filter", "blur(24px)");
+  expect(await glow()).toMatchObject({ opacity: "0", height: "74px", bottom: "-8px", pointerEvents: "none", transition: "none" });
+  await expect(workspace.locator(".workspace-aura")).toHaveCSS("filter", "blur(12px)");
   await expect(workspace.locator(".workspace-aura")).toHaveCSS("mask-image", "none");
-  await expect(workspace.locator(".workspace-aura [data-mesh-field]")).toHaveAttribute("data-mesh-moving", "false");
+  await expect(workspace.locator(".workspace-aura [data-mesh-field]")).toHaveCount(0);
   const auraBounds = (await workspace.locator(".workspace-aura").boundingBox())!;
   const dockBounds = (await page.getByRole("toolbar", { name: "Canvas tools" }).boundingBox())!;
   expect(Math.abs(auraBounds.y + auraBounds.height / 2 - (dockBounds.y + dockBounds.height / 2))).toBeLessThan(1);
@@ -154,8 +187,9 @@ test("populated canvas keeps capture glow confined behind the dock", async ({ pa
   await page.clock.install();
   const input = page.getByRole("searchbox", { name: "Search inspirations", exact: true });
   await input.fill("motion");
-  await expect(workspace).toHaveAttribute("data-loading", "true");
-  expect((await glow()).opacity).toBe("0.45");
+  await expect(workspace).toHaveAttribute("data-loading", "false");
+  await input.press("Enter");
+  expect((await glow()).opacity).toBe("0");
   await page.clock.runFor(1100);
   await expect(workspace).toHaveAttribute("data-loading", "false");
   expect((await glow()).opacity).toBe("0");
@@ -279,46 +313,96 @@ test("mesh has a safe fallback when WebGL is unavailable", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("Add has a pointer cloud and disperses it on activation", async ({ page }) => {
+test("Send retains the pointer cloud and dispersal alongside the Add pill", async ({ page }) => {
   await page.goto("/tokens#workspace");
   await showDock(page);
   const workspace = page.getByRole("region", { name: "Workspace preview" });
-  const profile = workspace.getByRole("button", { name: "Open profile menu" });
-  const bounds = await profile.boundingBox();
-  expect(bounds!.width).toBeGreaterThan(bounds!.height);
-  await expect(profile).toHaveCSS("border-radius", "9999px");
   const add = workspace.getByRole("button", { name: "Add new" });
-  await expect(add).toHaveCSS("overflow", "hidden");
-  const idleFill = await add.evaluate((el) => getComputedStyle(el).backgroundImage);
-  await add.hover();
-  await expect(add).toHaveCSS("background-image", idleFill);
-  await expect(add).toHaveCSS("transition-property", "opacity, box-shadow");
-  const addBounds = (await add.boundingBox())!;
-  await page.mouse.move(addBounds.x + 7, addBounds.y + 12);
-  await expect.poll(() => add.evaluate((el) => getComputedStyle(el, "::before").opacity)).toBe("1");
-  expect(await add.evaluate((el) => el.style.getPropertyValue("--pointer-x"))).toBe("7px");
-  expect(await add.evaluate((el) => getComputedStyle(el, "::before").backgroundImage)).toContain("radial-gradient");
-  await add.click();
+  await expect(add).toHaveAttribute("data-variant", "default");
+  const search = workspace.getByRole("searchbox", { name: "Search inspirations", exact: true });
+  await search.fill("motion");
+  const send = workspace.getByRole("button", { name: "Send search query", exact: true });
+  await expect(send).toHaveCSS("overflow", "hidden");
+  await send.hover();
+  const bounds = (await send.boundingBox())!;
+  await page.mouse.move(bounds.x + 7, bounds.y + 12);
+  await expect.poll(() => send.evaluate((el) => getComputedStyle(el, "::before").opacity)).toBe("1");
+  expect(await send.evaluate((el) => el.style.getPropertyValue("--pointer-x"))).toBe("7px");
+  await send.click();
   const ripple = workspace.locator(".workspace-add-ripple");
   await expect(ripple).toBeVisible();
   await expect(ripple).toHaveCSS("animation-name", "add-cloud-disperse");
-  await expect(page.getByLabel("Links, and what they are", { exact: true })).toBeVisible();
   await expect(ripple).toHaveCount(0);
-  await page.keyboard.press("Escape");
-  await page.mouse.move(0, 0);
-  await expect.poll(() => add.evaluate((el) => getComputedStyle(el, "::before").opacity)).toBe("0");
-  const search = workspace.getByRole("searchbox", { name: "Search inspirations", exact: true });
-  const idleSearch = await search.evaluate((el) => getComputedStyle(el).backgroundColor);
-  await search.hover();
-  await expect(search).toHaveCSS("box-shadow", "none");
-  await expect(search).toHaveCSS("background-color", idleSearch); // D-133: same soft fill on hover
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await search.press("Enter");
+  await expect(ripple).toHaveCount(0);
+});
+
+test("Add pill has a grey base and an aurora on hover and keyboard focus", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/tokens#workspace");
+  await showDock(page);
+  const add = page.getByRole("button", { name: "Add new", exact: true });
+  await expect(add).toHaveText("Add");
+  await expect(add).toHaveCSS("background-color", "rgb(35, 35, 34)");
+  const glow = () => add.evaluate((el) => ({ wash: getComputedStyle(el, "::before").opacity, edge: getComputedStyle(el, "::after").opacity, angle: getComputedStyle(el, "::after").getPropertyValue("--processing-angle"), animation: getComputedStyle(el, "::after").animationName }));
+  await expect.poll(async () => (await glow()).wash).toBe("0");
   await add.hover();
-  expect(await add.evaluate((el) => getComputedStyle(el, "::before").animationName)).toBe("none");
+  await expect.poll(async () => (await glow()).wash).toBe("0.3");
+  await expect.poll(async () => (await glow()).edge).toBe("0.65");
+  const angle = (await glow()).angle;
+  await expect.poll(async () => (await glow()).angle).not.toBe(angle);
+  const box = (await page.getByRole("toolbar", { name: "Canvas tools" }).boundingBox())!;
+  await page.screenshot({ path: test.info().outputPath("add-aurora.png"), clip: { x: box.x - 8, y: box.y - 8, width: box.width + 16, height: box.height + 16 } });
+  await page.mouse.move(0, 0);
+  await expect.poll(async () => (await glow()).wash).toBe("0");
+  await add.focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect.poll(async () => (await glow()).edge).toBe("0.65");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(async () => (await glow()).animation).toBe("none");
+  await page.getByRole("searchbox", { name: "Search inspirations", exact: true }).fill("motion");
+  const palettes = await page.locator(".workspace").evaluate((el) => {
+    const colors = (selector: string, pseudo: string) => [...new Set(getComputedStyle(el.querySelector(selector)!, pseudo).backgroundImage.match(/(?:oklch|lab)\([^)]+\)/g))].sort();
+    return [colors(".workspace-dock", "::after"), colors(".workspace-add-opener", "::before"), colors(".workspace-add", "::before")];
+  });
+  expect(palettes[0]).toHaveLength(3);
+  expect(palettes[1]).toEqual(palettes[0]);
+  expect(palettes[2]).toEqual(palettes[0]);
+  await add.press("Enter");
+  await expect(page.getByRole("form", { name: "Add inspiration", exact: true })).toBeVisible();
+});
+
+test("Add submit shares the search cloud and ripple with keyboard and reduced-motion support", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/tokens#workspace");
+  await showDock(page);
+  const workspace = page.getByRole("region", { name: "Workspace preview" });
+  await workspace.getByRole("button", { name: "Add new", exact: true }).click();
+  const form = workspace.getByRole("form", { name: "Add inspiration", exact: true });
+  const input = form.getByLabel("Links, and what they are", { exact: true });
+  // Text without a URL exercises activation without saving or fetching anything.
+  await input.fill("A motion reference");
+  const add = form.getByRole("button", { name: "Add", exact: true });
+  await expect(add).toHaveCSS("overflow", "hidden");
+  const bounds = (await add.boundingBox())!;
+  await page.mouse.move(bounds.x + 7, bounds.y + 12);
+  await expect.poll(() => add.evaluate((el) => getComputedStyle(el, "::before").opacity)).toBe("1");
+  expect(await add.evaluate((el) => el.style.getPropertyValue("--pointer-x"))).toBe("7px");
+  await add.click();
+  const ripple = form.locator(".workspace-add-ripple");
+  await expect(ripple).toBeVisible();
+  await expect(ripple).toHaveCSS("animation-name", "add-cloud-disperse");
+  await page.screenshot({ path: test.info().outputPath("add-cloud.png") });
+  await expect(ripple).toHaveCount(0);
+  await input.press("Enter");
+  await expect(ripple).toBeVisible();
+  await expect(ripple).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await add.focus();
   await add.press("Enter");
-  await expect(page.getByLabel("Links, and what they are", { exact: true })).toBeVisible();
-  await expect(workspace.locator(".workspace-add-ripple")).toHaveCount(0);
+  await expect(ripple).toHaveCount(0);
 });
 
 test("source toggle, frosted profile menu and motion setting work", async ({ page }) => {
@@ -376,6 +460,7 @@ test("AI provider uses the shared dark dropdown with keyboard selection", async 
   await page.goto("/tokens#workspace");
   await page.getByRole("button", { name: "Open profile menu" }).click();
   await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
+  await page.getByRole("dialog", { name: "Settings", exact: true }).getByRole("button", { name: "Add new", exact: true }).click();
   const provider = page.getByRole("combobox", { name: "Provider", exact: true });
   await provider.click();
   const list = page.getByRole("listbox");
@@ -422,7 +507,7 @@ test("force controls live in a collapsed keyboard-accessible Advanced section", 
   await expect(repel).toHaveAttribute("aria-valuenow", original!);
 });
 
-test("empty composer is a single pill row and plus opens capture", async ({ page }) => {
+test("empty mobile composer puts the text field above its controls", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await page.goto("/tokens#workspace");
   const composer = page.getByRole("form", { name: "Add inspiration", exact: true }); // same pill as the dock's Add (D-140)
@@ -432,7 +517,7 @@ test("empty composer is a single pill row and plus opens capture", async ({ page
   await expect(input).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   const a = (await input.boundingBox())!;
   const b = (await submit.boundingBox())!;
-  expect(Math.abs(a.y + a.height / 2 - b.y - b.height / 2)).toBeLessThan(1);
+  expect(a.y + a.height).toBeLessThanOrEqual(b.y - 3);
   await expect(composer.getByRole("button", { name: "Close" })).toHaveCount(0); // nothing to close back to
 });
 
@@ -508,22 +593,22 @@ test("tag mode preserves the main draft, suggests tags and commits chips on Ente
   await expect(search).toHaveCSS("background-color", idle); // D-133
 });
 
-test("Search keeps its query while Filters is open and Escape returns to search", async ({ page }) => {
+test("Filters stay available for setup before drafting a search", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/tokens#workspace");
   await showDock(page);
   const dock = page.getByRole("toolbar", { name: "Canvas tools" }); // D-132: search and Filters share the dock
   const input = dock.getByRole("searchbox", { name: "Search inspirations", exact: true });
-  await input.fill("motion");
   const filters = dock.getByRole("button", { name: "Filters", exact: true });
   await filters.click();
   const panel = page.getByRole("dialog", { name: "Filters", exact: true });
   await panel.getByRole("switch", { name: "Tags", exact: true }).click();
-  await expect(input).toHaveValue("motion");
+  await expect(input).toHaveValue("");
   await expect(dock).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
   await expect(filters).toBeFocused();
+  await input.fill("motion");
   await expect(input).toHaveValue("motion");
 });
 
@@ -563,10 +648,10 @@ test("dock search is ready to type without opening a panel", async ({ page }) =>
   const search = dock.getByRole("searchbox", { name: "Search inspirations", exact: true });
   await expect(search).toBeVisible();
   await expect(dock.getByRole("button", { name: "Search", exact: true })).toHaveCount(0);
-  await search.fill("motion");
   await dock.getByRole("button", { name: "Filters", exact: true }).click();
-  await expect(search).toHaveValue("motion");
+  await expect(search).toHaveValue("");
   await page.keyboard.press("Escape");
+  await search.fill("motion");
   await search.press("Escape");
   await expect(search).toHaveValue("");
   await page.keyboard.press("/");
@@ -577,21 +662,22 @@ test("dock search is ready to type without opening a panel", async ({ page }) =>
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(360);
 });
 
-test("provider aligns with API key and dock keeps its filled round search", async ({ page }) => {
+test("new AI connection card and search stay usable", async ({ page }) => {
   await page.goto("/tokens#workspace");
   await page.getByRole("radio", { name: "Popular", exact: true }).click();
   const dock = page.getByRole("toolbar", { name: "Canvas tools" });
   const search = dock.getByRole("searchbox");
   await expect(dock).toHaveCSS("border-top-left-radius", "9999px");
-  await expect(search).toHaveCSS("background-color", "rgba(247, 244, 237, 0.06)");
+  await expect(search).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await search.hover();
-  await expect(search).toHaveCSS("background-color", "rgba(247, 244, 237, 0.06)");
+  await expect(search).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await page.getByRole("button", { name: "Open profile menu" }).click();
   await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Add new", exact: true }).click();
   const provider = await page.getByRole("combobox", { name: "Provider", exact: true }).boundingBox();
   const key = await page.getByLabel("API key", { exact: true }).boundingBox();
   expect(provider!.height).toBe(key!.height);
-  expect(provider!.y).toBe(key!.y);
+  expect(key!.y).toBeGreaterThan(provider!.y + provider!.height);
 });
 
 test("AI offline notice opens Settings and stays dismissed during search", async ({ page }) => {
@@ -648,6 +734,17 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       }).toBe(true);
     }
     await expect(tags).toBeHidden();
+    await expect(form).toHaveCSS("border-bottom-left-radius", "20px");
+    await expect(form).toHaveCSS("border-bottom-right-radius", "20px");
+    const insets = await form.getByRole("button", { name: "Remove tag motion", exact: true }).evaluate((button) => {
+      const chip = button.parentElement!.getBoundingClientRect(), form = button.closest("form")!.getBoundingClientRect();
+      return { left: chip.left - form.left, bottom: form.bottom - chip.bottom };
+    });
+    expect(insets.left).toBeCloseTo(insets.bottom, 0);
+    const bounds = (await form.boundingBox())!;
+    await page.screenshot({ path: test.info().outputPath("concentric-tags.png"), clip: { x: bounds.x - 8, y: bounds.y - 8, width: bounds.width + 16, height: bounds.height + 16 } });
+    // Picked tags stay visible as chips after tag mode closes (D-180); removing the last one restores the pill.
+    await form.getByRole("button", { name: "Remove tag motion", exact: true }).click();
     await expect.poll(async () => (await form.boundingBox())!.height).toBe(height);
   });
 }
@@ -666,10 +763,10 @@ for (const width of [1280, 360]) {
     await page.getByRole("button", { name: "Open profile menu" }).click();
     await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
     const settings = page.getByRole("dialog", { name: "Settings", exact: true });
-    await expect(settings.getByRole("status", { name: "", exact: true })).toContainText("Checking your AI connection");
+    await expect(settings.getByText("Checking your AI connection…", { exact: true })).toBeVisible();
     const before = (await settings.boundingBox())!;
     release();
-    await expect(settings.getByRole("combobox", { name: "Provider", exact: true })).toBeVisible();
+    await expect(settings.getByRole("button", { name: "Add new", exact: true })).toBeVisible();
     const after = (await settings.boundingBox())!;
     expect(after.height).toBe(before.height);
     expect(after.y).toBe(before.y);
@@ -687,11 +784,13 @@ test("search shows matches on canvas and only notifies for no results", async ({
   await expect(notice).toHaveCount(0);
   await search.fill("qzxvplm987654");
   await expect(notice).toHaveCount(0);
+  await search.press("Enter");
   await expect(notice).toBeVisible();
   await notice.getByRole("button", { name: "Dismiss no results notice" }).click();
   await expect(notice).toHaveCount(0);
   await expect(search).toBeFocused();
   await search.fill("qzxvplm987655");
+  await search.press("Enter");
   await expect(notice).toBeVisible();
   await search.fill("");
   await expect(notice).toHaveCount(0);
@@ -706,6 +805,7 @@ test("search pager browses graph results while alternate view stays hidden", asy
   await expect(page.getByRole("button", { name: /Show as (grid|graph)/ })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Grid", exact: true })).toHaveCount(0);
   await search.fill("pricing");
+  await search.press("Enter");
   const counter = dock.getByRole("status", { name: "Search result position", exact: true });
   await expect(counter).toHaveText(/^1 \/ [2-9]\d*$/);
   const card = page.locator("[data-node-preview]");
@@ -730,9 +830,22 @@ test("search pager browses graph results while alternate view stays hidden", asy
   expect(bounds.x).toBeGreaterThanOrEqual(0);
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(360);
   await search.fill("button");
+  await search.press("Enter");
   await expect(counter).toHaveText(/^1 \/ /);
   await search.fill("qzxvplm987654");
+  await search.press("Enter");
   await expect(counter).toHaveCount(0);
   await search.fill("");
   await expect(counter).toHaveCount(0);
+});
+
+test("Add with words but no link shows a bottom toast and keeps the text", async ({ page }) => {
+  await page.goto("/tokens#workspace");
+  const box = page.getByRole("combobox", { name: "Links, and what they are" });
+  await box.fill("a calm onboarding flow");
+  await box.press("Enter");
+  const toast = page.locator("[data-sonner-toast]", { hasText: "No asset found. Please attach a link to add." });
+  await expect(toast).toBeVisible();
+  await expect(toast).toHaveAttribute("data-y-position", "bottom");
+  await expect(box).toHaveValue("a calm onboarding flow");
 });

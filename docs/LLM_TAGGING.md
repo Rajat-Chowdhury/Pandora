@@ -62,7 +62,7 @@ Validation on every LLM answer: valid JSON, tags must match the slug format, unk
 | Path | How the user connects | Who pays | Implementation |
 |---|---|---|---|
 | **Connect AI (main)** | One button → OpenRouter sign-in → approve. OpenRouter's OAuth PKCE flow returns a key the user owns and can cap | The user (OpenRouter free models, or their credits) | One API reaching Claude, GPT, Gemini and free models |
-| **Paste your own key** | Settings → Gemini, OpenAI or Anthropic key | The user (Gemini's key has a free tier) | One small adapter per provider, each on its official SDK (Anthropic SDK for Claude) |
+| **Paste your own key** | Settings → Gemini, OpenAI, Anthropic or Groq key; several at once, tried in your order when one runs out (D-178) | The user (Gemini and Groq keys have free tiers; Groq's is about 1,000 requests a day, D-177) | One small adapter per provider (Anthropic SDK for Claude; Groq reuses the OpenAI-compatible chat call) |
 | **Nothing connected** | — | Nobody | Manual tagging and the existing Fuse search, exactly as today (D-69). Pandora holds no AI key |
 
 **Not possible:** using people's ChatGPT/Claude/Gemini *chat subscriptions*. Anthropic restricts Pro/Max sign-in tokens to its own apps; OpenAI's in-app allowance scope is new and gated; Gemini is reportedly similar. Revisit if that changes.
@@ -73,7 +73,7 @@ Validation on every LLM answer: valid JSON, tags must match the slug format, unk
 
 **What a connected AI does in v1 (D-66):** auto-tag new links (this document), **AI search** (D-154: the model reads the library as numbered lines and returns only links meeting every part of "that blue glassy button from last week"; no embeddings yet), and **re-tag library** (suggestions for untagged or older links, reviewed before applying).
 
-**Bulk imports (D-153):** over 10 links, one planning call sees the whole list and approves at most 3–8 new tags (`planBudget`). Each batch may then use only existing and approved tags, so a whole website imported at once can't grow one sibling tag per link.
+**Bulk imports (D-153, D-176):** over 20 links (one batch), one planning call sees the whole list and approves at most 3–8 new tags (`planBudget`). Each batch may then use only existing and approved tags, so a whole website imported at once can't grow one sibling tag per link.
 
 ## 6. Prompt shape (built, D-153)
 

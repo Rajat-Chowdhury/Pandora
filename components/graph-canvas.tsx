@@ -6,7 +6,9 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import ForceGraph2D, { type ForceGraphMethods, type NodeObject } from "react-force-graph-2d";
 import { setItemTags } from "@/app/app/actions";
+import { FavoriteButton } from "@/components/favorite-button";
 import { LinkThumb, thumbSrc } from "@/components/link-thumb";
+import { TagChip } from "@/components/tag-chip";
 import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
 import { buildGraph, neighbours, searchItems, tagNodeId, type GraphItem, type GraphNode } from "@/lib/graph";
@@ -20,6 +22,20 @@ export type GraphApi = { fit: () => void };
 
 /** From this many links, the first layout runs hidden behind a status line instead of visibly untangling (D-159). */
 const LARGE_GRAPH = 300;
+/** A card image baked once at a fixed size, cropped like object-fit: cover, with rounded corners. */
+function bake(img: HTMLImageElement) {
+  const card = document.createElement("canvas");
+  card.width = CARD_PX[0];
+  card.height = CARD_PX[1];
+  const ctx = card.getContext("2d")!;
+  ctx.beginPath();
+  ctx.roundRect(0, 0, card.width, card.height, card.width * (1.5 / 22));
+  ctx.clip();
+  const s = Math.max(card.width / img.naturalWidth, card.height / img.naturalHeight);
+  ctx.drawImage(img, (card.width - img.naturalWidth * s) / 2, (card.height - img.naturalHeight * s) / 2, img.naturalWidth * s, img.naturalHeight * s);
+  return card;
+}
+const CARD_PX = [330, 210] as const; // shortcut: one bake size (~0.28 MB each); past ~7.5× zoom on 2× screens cards soften slightly, bake per zoom band if that shows
 const THUMB_ZOOM = 2.4; // Q-09: below this, items are dots; above, thumbnails (D-22)
 const DIM = 0.14;
 const FADE = 0.06; // search: everything unrelated to the results recedes further than a hover dim (D-150)
@@ -31,7 +47,6 @@ const HIT_PX = 14; // minimum on-screen hover radius, however far out you zoom
 const ZOOM_OUT_ROOM = 0.7; // at most zoomed out, the whole graph still fills 70% of the clear area
 const TAP_PX = 24; // finger-sized reach for a tap on touch screens (D-166)
 
-const BG = "#121211";
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const EMPTY = { nodes: [], links: [] };
 
@@ -51,11 +66,16 @@ export default function GraphCanvas({
   onDelete,
   matches: matchesProp,
   display,
+  readOnly = false,
+  wheelZoom = true,
 }: {
   items: GraphItem[];
   rootColors: [string, string][];
   existingTags?: string[];
   query: string;
+  /** Public demonstrations can inspect references without editing saved tags. */
+  readOnly?: boolean;
+  wheelZoom?: boolean;
   onApi?: (api: GraphApi | null) => void;
   /** Fly to this item and open its card once it's on the graph (e.g. just saved). */
   focusId?: string | null;
@@ -75,6 +95,13 @@ export default function GraphCanvas({
 }) {
   const fg = useRef<ForceGraphMethods<Node> | undefined>(undefined);
   const box = useRef<HTMLDivElement>(null);
+  const palette = useRef({ canvas: "transparent", text: "currentColor" });
+  useEffect(() => {
+    if (!box.current) return;
+    const style = getComputedStyle(box.current);
+    palette.current = { canvas: style.getPropertyValue("--workspace-canvas").trim(), text: style.getPropertyValue("--foreground").trim() };
+    if (fg.current) fg.current.zoom(fg.current.zoom(), 0);
+  }, []);
   const card = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [active, setActive] = useState<Node | null>(null); // hovered or pinned item with a card
@@ -103,7 +130,7 @@ export default function GraphCanvas({
   // Paint reads these refs; changing them only needs a repaint, not a React render of the canvas.
   const focus = useRef<Set<string> | null>(null);
   const matchRef = useRef(matches);
-  const images = useRef(new Map<string, { path: string | null; image: HTMLImageElement; ascii: HTMLImageElement; fallback: HTMLImageElement }>());
+  const images = useRef(new Map<string, { path: string | null; image: HTMLImageElement; ascii: HTMLImageElement; fallback: HTMLImageElement; baked?: { from: HTMLImageElement; card: HTMLCanvasElement } }>());
   const font = useRef("sans-serif");
   const [reduced] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches); // client-only component
   const fitted = useRef(false);
@@ -217,7 +244,7 @@ export default function GraphCanvas({
   function applyForces(g: ForceGraphMethods<Node>) {
     (g.d3Force("charge") as unknown as { strength: (n: number) => void } | undefined)?.strength(-repel);
     (g.d3Force("link") as unknown as { distance: (fn: (l: { kind: string }) => number) => void } | undefined)?.distance((l) => (l.kind === "tree" ? distance : distance * 0.625));
-    g.d3Force("pull", clusterPull(pull, Math.max(48, distance * 1.5), display?.tags ?? true) as never);
+    g.d3Force("pull", clusterPull(pull, Math.max(16, distance * 0.5), display?.tags ?? true) as never);
   }
   // Forces sliders (D-109): re-apply and let the layout settle again.
   useEffect(() => {
@@ -303,7 +330,12 @@ export default function GraphCanvas({
       entry = { path: item.thumb, image, ascii, fallback };
       images.current.set(item.id, entry);
     }
-    return [entry.image, entry.ascii, entry.fallback].find((img) => img.complete && img.naturalWidth) ?? null;
+    const img = [entry.image, entry.ascii, entry.fallback].find((i) => i.complete && i.naturalWidth);
+    if (!img) return null;
+    // Bake once (D-198): drawing the SVG ASCII fallback re-renders hundreds of glyphs every frame, and clipping every
+    // card is costly too. A pre-cropped, rounded bitmap is a cheap copy per frame, whatever the zoom.
+    if (entry.baked?.from !== img) entry.baked = { from: img, card: bake(img) };
+    return entry.baked.card;
   };
 
 
@@ -324,7 +356,7 @@ export default function GraphCanvas({
       const r = 3 + Math.sqrt(node.degree) * 1.1;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fillStyle = BG;
+      ctx.fillStyle = palette.current.canvas;
       ctx.fill();
       ctx.lineWidth = 1.4;
       ctx.strokeStyle = node.color;
@@ -337,13 +369,7 @@ export default function GraphCanvas({
     const img = scale >= THUMB_ZOOM && node.item ? thumb(node.item) : null;
     if (img) {
       const w = 22, h = 14;
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(x - w / 2, y - h / 2, w, h, 1.5);
-      ctx.clip();
-      const s = Math.max(w / img.naturalWidth, h / img.naturalHeight); // object-fit: cover
-      ctx.drawImage(img, x - (img.naturalWidth * s) / 2, y - (img.naturalHeight * s) / 2, img.naturalWidth * s, img.naturalHeight * s);
-      ctx.restore();
+      ctx.drawImage(img, x - w / 2, y - h / 2, w, h); // already cropped and rounded
       ctx.lineWidth = 0.6;
       ctx.strokeStyle = color;
       ctx.beginPath();
@@ -362,11 +388,11 @@ export default function GraphCanvas({
   const label = (ctx: CanvasRenderingContext2D, text: string, x: number, y: number, scale: number, alpha: number, strong = false) => {
     if (alpha <= 0) return;
     const px = (strong ? 12 : 11) / scale; // constant on-screen size
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha = alpha * (strong ? 0.9 : 0.66);
     ctx.font = `${strong ? 600 : 400} ${px}px ${font.current}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    ctx.fillStyle = strong ? "rgb(247 244 237 / 0.9)" : "rgb(247 244 237 / 0.66)";
+    ctx.fillStyle = palette.current.text;
     ctx.fillText(text.length > 32 ? `${text.slice(0, 31)}…` : text, x, y);
     ctx.globalAlpha = 1;
   };
@@ -418,6 +444,7 @@ export default function GraphCanvas({
           width={size.w}
           height={size.h}
           graphData={armed ? data : EMPTY}
+          enableZoomInteraction={wheelZoom}
           backgroundColor="rgba(0,0,0,0)"
           nodeRelSize={4}
           nodeLabel={() => ""}
@@ -433,9 +460,9 @@ export default function GraphCanvas({
           }}
           linkColor={(l) => {
             const ends = [l.source, l.target].map((e) => String(typeof e === "object" ? e.id : e));
-            if (relatedRef.current && !ends.every((e) => relatedRef.current!.has(e))) return "rgb(247 244 237 / 0.03)";
+            if (relatedRef.current && !ends.every((e) => relatedRef.current!.has(e))) return `color-mix(in srgb, ${palette.current.text} 3%, transparent)`;
             const touched = focus.current && [l.source, l.target].every((e) => focus.current!.has(String(typeof e === "object" ? e.id : e)));
-            return touched ? "rgb(247 244 237 / 0.55)" : l.kind === "tree" ? "rgb(247 244 237 / 0.16)" : "rgb(247 244 237 / 0.09)";
+            return `color-mix(in srgb, ${palette.current.text} ${touched ? 55 : l.kind === "tree" ? 16 : 9}%, transparent)`;
           }}
           linkLineDash={(l) => (l.kind === "manual" ? [2, 2] : null)}
           linkWidth={(l) => (l.kind === "tree" ? 1 : 0.6)}
@@ -508,6 +535,8 @@ export default function GraphCanvas({
               <p className="line-clamp-2 text-sm leading-snug">{item.title}</p>
               <p className="text-xs text-muted-foreground">{item.host}</p>
             </div>
+            {/* Beside the title (D-211), well away from Delete. */}
+            {!onAdd && !readOnly && <div className="-mr-1 -mt-1 shrink-0"><FavoriteButton key={item.id} itemId={item.id} title={item.title} favorite={item.favorite} /></div>}
             {review && reviewAt >= 0 && (
               <nav aria-label="Links you just added" className="flex shrink-0 items-center text-xs tabular-nums text-muted-foreground">
                 <Button variant="ghost" size="icon" className="size-7" aria-label="Previous added link" disabled={reviewAt === 0} onClick={() => onReview?.(reviewAt - 1)}>
@@ -522,7 +551,7 @@ export default function GraphCanvas({
               </nav>
             )}
           </div>
-          {onAdd ? (
+          {readOnly ? <TagList tags={item.tags} roots={roots} /> : onAdd ? (
             <>
               <TagList tags={item.tags} roots={roots} />
               <AddToMine onAdd={() => onAdd(item)} />
@@ -582,10 +611,7 @@ function TagList({ tags, roots }: { tags: string[]; roots: Map<string, string> }
   return (
     <ul aria-label="Tags" className="flex flex-wrap gap-1 px-1">
       {tags.map((t) => (
-        <li key={t} className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[11px]">
-          <span aria-hidden className="size-1.5 rounded-full" style={{ background: tagColor(t, roots) }} />
-          {t}
-        </li>
+        <li key={t}><TagChip name={t} color={tagColor(t, roots)} /></li>
       ))}
     </ul>
   );

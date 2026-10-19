@@ -5,8 +5,9 @@ import { Avatar, DropdownMenu } from "radix-ui";
 import { ChevronDown, Download, LogOut, MessageSquare, Settings, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export function ProfileMenu({ email, avatarUrl, signOutAction, onPanel, triggerRef }: {
+export function ProfileMenu({ email, name, avatarUrl, signOutAction, onPanel, triggerRef }: {
   email: string;
+  name?: string;
   avatarUrl?: string;
   signOutAction?: () => Promise<void>;
   onPanel: (panel: "profile" | "settings" | "export" | "feedback") => void;
@@ -31,7 +32,7 @@ export function ProfileMenu({ email, avatarUrl, signOutAction, onPanel, triggerR
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="end" sideOffset={8} onCloseAutoFocus={(event) => { if (openingPanel.current) { event.preventDefault(); openingPanel.current = false; } }} className="workspace-menu z-50 flex w-64 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-xl border bg-popover p-2">
-          <div className="mb-1 border-b px-3 py-3"><p className="text-sm">Your workspace</p><p className="mt-1 truncate text-xs text-muted-foreground">{email}</p></div>
+          <div className="mb-1 border-b px-3 py-3"><p className="truncate text-sm">{name || "Your workspace"}</p><p className="mt-1 truncate text-xs text-muted-foreground">{email}</p></div>
           <DropdownMenu.Item className={itemClass} onSelect={() => selectPanel("profile")}><UserRound aria-hidden="true" className="size-4" />Profile</DropdownMenu.Item>
           <DropdownMenu.Item className={itemClass} onSelect={() => selectPanel("settings")}><Settings aria-hidden="true" className="size-4" />Settings</DropdownMenu.Item>
           <DropdownMenu.Item className={itemClass} onSelect={() => selectPanel("export")}><Download aria-hidden="true" className="size-4" />Export graph</DropdownMenu.Item>

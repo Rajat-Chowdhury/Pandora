@@ -8,9 +8,9 @@ export type Database = {
   public: {
     Tables: {
       ai_connections: {
-        Row: { checked_at: string | null; created_at: string; key_ciphertext: string; key_hint: string | null; last_error: string | null; model: string | null; provider: string; status: string; user_id: string }
-        Insert: { checked_at?: string | null; created_at?: string; key_ciphertext: string; key_hint?: string | null; last_error?: string | null; model?: string | null; provider: string; status?: string; user_id?: string }
-        Update: { checked_at?: string | null; created_at?: string; key_ciphertext?: string; key_hint?: string | null; last_error?: string | null; model?: string | null; provider?: string; status?: string; user_id?: string }
+        Row: { checked_at: string | null; created_at: string; key_ciphertext: string; key_hint: string | null; last_error: string | null; model: string | null; position: number; provider: string; status: string; user_id: string }
+        Insert: { checked_at?: string | null; created_at?: string; key_ciphertext: string; key_hint?: string | null; last_error?: string | null; model?: string | null; position?: number; provider: string; status?: string; user_id?: string }
+        Update: { checked_at?: string | null; created_at?: string; key_ciphertext?: string; key_hint?: string | null; last_error?: string | null; model?: string | null; position?: number; provider?: string; status?: string; user_id?: string }
         Relationships: []
       }
       feedback: {
@@ -43,6 +43,7 @@ export type Database = {
           description: string | null
           checked_at: string | null
           favicon_url: string | null
+          favorite: boolean
           health: string
           id: string
           needs_tag: boolean
@@ -59,6 +60,7 @@ export type Database = {
           description?: string | null
           checked_at?: string | null
           favicon_url?: string | null
+          favorite?: boolean
           health?: string
           id?: string
           needs_tag?: boolean
@@ -75,6 +77,7 @@ export type Database = {
           description?: string | null
           checked_at?: string | null
           favicon_url?: string | null
+          favorite?: boolean
           health?: string
           id?: string
           needs_tag?: boolean
@@ -86,6 +89,12 @@ export type Database = {
           url_normalized?: string
           user_id?: string
         }
+        Relationships: []
+      }
+      profiles: {
+        Row: { avatar: string | null; created_at: string; display_name: string | null; id: string; interests: string[]; onboarded_at: string | null; share_prompted_at: string | null }
+        Insert: { avatar?: string | null; created_at?: string; display_name?: string | null; id?: string; interests?: string[]; onboarded_at?: string | null; share_prompted_at?: string | null }
+        Update: { avatar?: string | null; created_at?: string; display_name?: string | null; id?: string; interests?: string[]; onboarded_at?: string | null; share_prompted_at?: string | null }
         Relationships: []
       }
       tag_aliases: {
@@ -104,12 +113,6 @@ export type Database = {
         Row: { color: string | null; created_at: string; id: string; path: string; user_id: string }
         Insert: { color?: string | null; created_at?: string; id?: string; path: string; user_id?: string }
         Update: { color?: string | null; created_at?: string; id?: string; path?: string; user_id?: string }
-        Relationships: []
-      }
-      waitlist: {
-        Row: { created_at: string; email: string }
-        Insert: { created_at?: string; email: string }
-        Update: { created_at?: string; email?: string }
         Relationships: []
       }
     }

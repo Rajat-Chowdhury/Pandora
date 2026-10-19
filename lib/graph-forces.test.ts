@@ -46,3 +46,19 @@ test("hiding orphans still removes disconnected items from graph data", () => {
   const data = buildGraph([item("tagged", ["motion"]), item("loose", [])], new Map(), [], { showOrphans: false });
   expect(data.nodes.some((n) => n.id === "loose")).toBe(false);
 });
+
+test("nearby orphans target a narrow outer gap and distant ones return promptly", () => {
+  const tagged = node("tagged", ["motion"], 100);
+  const loose = node("loose", [], 125);
+  const force = clusterPull(0.02, 24, true);
+  force.initialize([tagged, loose]);
+  force(1);
+  expect(loose.vx).toBeCloseTo(-0.16); // target is 124, just outside the cluster
+  loose.x = 123; loose.vx = 0;
+  force(1);
+  expect(loose.vx).toBeCloseTo(0.16);
+  loose.x = 300; loose.vx = 0;
+  force(1);
+  expect(loose.vx).toBeCloseTo(-28.16);
+  expect(tagged.vx).toBeCloseTo(-6); // ordinary cluster pull stays unchanged
+});

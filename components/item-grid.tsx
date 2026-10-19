@@ -1,7 +1,9 @@
 "use client";
 
 import { ExternalLink, Trash2 } from "lucide-react";
+import { FavoriteButton } from "@/components/favorite-button";
 import { LinkThumb } from "@/components/link-thumb";
+import { TagChip } from "@/components/tag-chip";
 import { Button } from "@/components/ui/button";
 import type { GraphItem } from "@/lib/graph";
 import { tagColor } from "@/lib/tags";
@@ -19,11 +21,14 @@ export function ItemGrid({ items, rootColors, onOpen, onDelete }: { items: Graph
         <li key={item.id} className="group flex flex-col gap-2 rounded-xl border bg-card p-2">
           <LinkThumb path={item.thumb} host={item.host} seed={item.id} />
           <div className="min-w-0 flex-1 space-y-1 px-1">
-            <h3 className="text-sm leading-snug">
-              <button type="button" className="line-clamp-2 text-left hover:underline" onClick={() => onOpen(item)}>
-                {item.title}
-              </button>
-            </h3>
+            <div className="flex items-start gap-1">
+              <h3 className="min-w-0 flex-1 text-sm leading-snug">
+                <button type="button" className="line-clamp-2 text-left hover:underline" onClick={() => onOpen(item)}>
+                  {item.title}
+                </button>
+              </h3>
+              <div className="-mr-1 -mt-1 shrink-0"><FavoriteButton itemId={item.id} title={item.title} favorite={item.favorite} /></div>
+            </div>
             <p className="truncate text-xs text-muted-foreground">
               {item.host}
               {item.health === "dead" && <span className="text-destructive"> · looks dead</span>}
@@ -31,10 +36,7 @@ export function ItemGrid({ items, rootColors, onOpen, onDelete }: { items: Graph
             {item.tags.length > 0 ? (
               <ul aria-label="Tags" className="flex flex-wrap gap-1 pt-1">
                 {item.tags.map((t) => (
-                  <li key={t} className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[11px]">
-                    <span aria-hidden className="size-1.5 rounded-full" style={{ background: tagColor(t, roots) }} />
-                    {t}
-                  </li>
+                  <li key={t}><TagChip name={t} color={tagColor(t, roots)} /></li>
                 ))}
               </ul>
             ) : (

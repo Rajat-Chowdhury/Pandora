@@ -17,7 +17,7 @@ export function clusterPull(strength: number, gap: number, showTags: boolean) {
       const x = n.x ?? 0, y = n.y ?? 0, distance = Math.hypot(x, y);
       const angle = distance ? Math.atan2(y, x) : index * Math.PI * 2 / loose.length;
       const target = core.length ? radius + gap : 0;
-      const k = Math.max(strength * 2, 0.08) * alpha;
+      const k = Math.max(strength * 4, 0.16) * alpha;
       n.vx = (n.vx ?? 0) + (Math.cos(angle) * target - x) * k;
       n.vy = (n.vy ?? 0) + (Math.sin(angle) * target - y) * k;
     });

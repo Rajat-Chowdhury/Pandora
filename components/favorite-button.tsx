@@ -1,0 +1,26 @@
+"use client";
+
+import { Heart } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
+import { setFavorite } from "@/app/app/actions";
+import { Button } from "@/components/ui/button";
+
+/** The heart on a saved link's card (D-211): outlined, filled when it's a favourite. Flips at once, reverts if saving fails. */
+export function FavoriteButton({ itemId, title, favorite = false }: { itemId: string; title: string; favorite?: boolean }) {
+  const router = useRouter();
+  const [on, setOn] = useState(favorite);
+  const toggle = async () => {
+    const next = !on;
+    setOn(next);
+    const res = await setFavorite(itemId, next).catch(() => ({ error: "Couldn't reach Pandora. Try again." }));
+    if ("error" in res) {
+      setOn(!next);
+      toast.error(res.error);
+    } else router.refresh(); // the Favourites filter and its count follow
+  };
+  return <Button variant="ghost" size="icon" className="size-8" aria-pressed={on} aria-label={on ? `Remove “${title}” from favourites` : `Add “${title}” to favourites`} title={on ? "Remove from favourites" : "Add to favourites"} onClick={toggle}>
+    <Heart aria-hidden className={on ? "size-4 fill-[var(--workspace-pink)] text-[var(--workspace-pink)]" : "size-4"} />
+  </Button>;
+}

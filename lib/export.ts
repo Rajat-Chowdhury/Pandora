@@ -41,7 +41,7 @@ export function serializeGraph(data: GraphExport, format: "json" | "csv" | "mark
     itemTags.set(link.item_id, list);
   }
   if (format === "csv") {
-    const columns = ["type", "id", "url", "title", "description", "note", "tags", "path", "color", "item_id", "tag_id", "position", "source_id", "target_id", "created_at", "site_name", "favicon_url", "thumb_path", "url_normalized"];
+    const columns = ["type", "id", "url", "title", "description", "note", "tags", "path", "color", "item_id", "tag_id", "position", "source_id", "target_id", "created_at", "site_name", "favicon_url", "thumb_path", "url_normalized", "favorite"];
     const rows: Record<string, unknown>[] = [
       ...data.items.map((item) => ({ type: "item", ...item, tags: JSON.stringify(itemTags.get(item.id) ?? []) })),
       ...data.tags.map((tag) => ({ type: "tag", ...tag })),

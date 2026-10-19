@@ -13,7 +13,7 @@ A dark, content-first **visual graph of your design inspirations** — save a li
 ## 3. Target user
 
 - **Primary:** a product/UI designer (you) who collects inspiration daily, mostly on mobile while scrolling, and retrieves it on desktop while designing or prompting Claude/v0/Lovable.
-- **Secondary (later):** other designers. v1 is invite-only (you first) with a waitlist. The data model is multi-user from day one, so opening sign-ups later is a settings change. Sharing and collaboration are out of scope for v1.
+- **Secondary (later):** other designers. Sign-up is open (D-195). The data model is multi-user from day one. Sharing and collaboration are out of scope for v1.
 
 ## 4. Goals (v1)
 
@@ -37,9 +37,9 @@ A dark, content-first **visual graph of your design inspirations** — save a li
 ## 6. Functional requirements
 
 ### 6.1 Auth
-- FR-1 Sign in with **Google OAuth** or **email magic link** (Supabase Auth). No passwords.
+- FR-1 Sign up and sign in with **Google OAuth** or **email + password** (Supabase Auth). Email sign-up is confirmed with an emailed code; a forgotten password is reset with an emailed code or link (D-195).
 - FR-2 Every row is owned by one user; Row Level Security enforces it.
-- FR-2a v1 is **invite-only**: Supabase sign-ups are disabled and users are invited from the dashboard. The landing page has a **waitlist** email form.
+- FR-2a Sign-up is **open** (D-195, supersedes invite-only D-25). New accounts go through a one-time onboarding (name, profile picture, AI, interests) before the graph (D-196).
 
 ### 6.2 Capture
 - FR-3 **Paste URL:** a global "Add" (⌘K / `N`) accepts a URL, fetches metadata (title, description, og:image, favicon, site name) server-side, shows a preview, suggests tags, saves.
@@ -95,7 +95,7 @@ The workspace currently exposes only the graph. Alternate-view controls and G sh
 - FR-29 App iconography uses `lucide-react`. The initial workspace shell may precede the graph/capture implementation, with pending controls clearly labelled or disabled.
 - FR-30 The workspace uses the supplied Lovable reference for soft blue, pink and coral background washes, dark floating controls and a pastel Add action (D-43). Colour is permitted beyond content. A populated graph reduces the wash intensity to protect node readability; gradients stay static and all colours use shared CSS tokens.
 - FR-31 Workspace components have rounder squircle corners (D-44), with a rounded fallback in browsers without native corner-shape support.
-- FR-32 Search is a labelled toolbar button. Add, Search and Filters open a single non-modal panel above the dock, never a centred blocking modal (D-45). The graph remains reachable. Panels stay within the viewport and scroll internally; search text survives closing and reopening.
+- FR-32 Search is an always-visible composer. Enter or Send submits; typing only edits the draft, and clearing resets the search. Shift+Enter inserts a newline; wrapped/multiline drafts grow and offer expand/collapse. Add and Filters open a non-modal panel above the dock; the graph remains reachable and the draft survives closing a panel (D-45/D-173).
 - FR-33 Follow the GSAPify-inspired motion plan in `docs/MOTION.md` (D-46). Animate transform/opacity, clean up on unmount and show static final states with reduced motion.
 - FR-34 Use the supplied SVG as the temporary brand mark. The graph header is icon-only with an accessible name (D-49).
 - FR-35 Use a library mesh gradient: vibrant for an empty workspace and a faint 10% glow with saved items. Keep a safe CSS fallback if WebGL is unavailable (D-50).
@@ -130,7 +130,7 @@ The workspace currently exposes only the graph. Alternate-view controls and G sh
 
 - FR-55 Bottom glow blends three independently moving, softly blurred wave layers using the approved blue/pink/coral mesh palette. Motion stays anchored horizontally; retain the 400ms entrance delay and reduced-motion/Background motion controls (D-91).
 
-- FR-56 Dock glow is visible only while canvas work is pending, including unsettled/AI search, adding/saving/tagging/importing, Popular loading and queued sync. Opening a tool alone never activates it; completion/error clears it (D-110).
+- FR-56 Dock glow is visible only while canvas work is pending, including submitted AI search, adding/saving/tagging/importing, Popular loading and queued sync. Editing a search draft or opening a tool alone never activates it; completion/error clears it (D-110/D-173).
 - FR-57 AI provider/model dropdowns use the shared shadcn Select, with dark menu styling and keyboard selection (D-111).
 
 - FR-58 Empty composer is a single rounded row with inline transparent field, plus and submit actions (D-122).
@@ -139,13 +139,15 @@ The workspace currently exposes only the graph. Alternate-view controls and G sh
 - FR-61 Node cards hide their action footer during tag editing, remove More details, and offer icon-only Delete with 10s Undo before commit (D-125).
 - FR-62 Main Add text accepts explicit #tag/path shorthand for all links in the submission, without a separate extra-tags field (D-126).
 
-- FR-63 Search includes Filters without losing its query; unavailable AI uses Cloud Alert with the existing status tooltip (D-127).
+- FR-63 Filters and Fit to screen remain visible alongside Send while drafting, in compact and multiline layouts, without submitting or losing the query (D-173). Unavailable AI uses Cloud Alert with the existing status tooltip (D-127).
 - FR-64 Switching regular/Add/Search toolbars animates width only, with an optional opacity fade and no vertical movement (D-128).
 
 - FR-65 Tag mode expands the composer with the draft text above and a #tag entry/chip row below. Existing-tag suggestions support mouse and keyboard; Enter commits a canonical chip. Toggling mode keeps the draft and committed tags (D-129).
 - FR-66 The unavailable-AI status hint includes an accessible Enable AI in Settings action, preserving the Add draft (D-130).
 
 - FR-67 Signed-in users can submit feedback from the profile menu to Pandora’s database, with a 2,000-character limit, clear submission status and private insert-only access (D-158).
+- FR-68 AI Settings lists connections as cards with status chips, model dropdowns, Test, icon-only Remove and fallback order controls. Add new inserts a provider/key/Save setup card within the list; Cancel clears its key and failed saves retain the draft (D-183).
+- FR-69 Settings headings render immediately. Pending AI connections, models and actions use Neon Drift; remembered connection cards in the current tab show Connecting until saved status refreshes. Background motion includes accessible helper text describing its effects (D-187).
 
 ## 7. Non-functional requirements
 

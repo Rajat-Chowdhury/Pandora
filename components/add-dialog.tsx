@@ -7,13 +7,16 @@ import { toast } from "sonner";
 import { deleteItems, previewLink, saveItem, type LinkPreview } from "@/app/app/actions";
 import { addWithAi, discoverComponents, getAiStatus, planImportTags } from "@/app/app/ai-actions";
 import { ComposerTags } from "@/components/composer-tags";
+import { TagChip } from "@/components/tag-chip";
 import { AiStatusIcon } from "@/components/ai-status-icon";
 import { LinkThumb } from "@/components/link-thumb";
 import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
-import { parseAddText, splitKnown } from "@/lib/add-text";
+import { dropHashtag, hashtagAt, parseAddText, splitKnown } from "@/lib/add-text";
+import { canonicalTag, slugifyTagPath, tagColor } from "@/lib/tags";
 import { ADD_CHUNK } from "@/lib/ai-tags";
+import { announceAiSwitch } from "@/lib/ai-notice";
 import { queueAdd } from "@/lib/pending-adds";
 
 type Props = {
@@ -54,9 +57,33 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
   const [ai, setAi] = useState<Ai>("checking");
   const [text, setText] = useState(shared ?? draftUrl ?? "");
   const textInput = useRef<HTMLTextAreaElement>(null);
+  const composer = useRef<HTMLFormElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const [ripple, setRipple] = useState<{ x: number; y: number; id: number } | null>(null);
   const [tagMode, setTagMode] = useState(false);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const extraTags = [...new Set([...selectedTags, ...parseAddText(text).tags])];
+  // Twitter-style #tags (D-180): typing #mot in the box suggests your tags; Tab or Enter turns it into a chip.
+  const [caret, setCaret] = useState(0);
+  const [activeTag, setActiveTag] = useState(0);
+  const hash = tagMode ? null : hashtagAt(text, caret);
+  const hashQuery = hash ? slugifyTagPath(hash.query) : "";
+  const tagOptions = (() => {
+    if (!hashQuery) return [];
+    const matches = existingTags.filter((t) => !selectedTags.includes(t) && t.includes(hashQuery)).slice(0, 6);
+    const typed = canonicalTag(hashQuery, [...existingTags, ...selectedTags]); // "animations" → your "motion"
+    return typed && !selectedTags.includes(typed) && !matches.includes(typed) ? [...matches, typed] : matches;
+  })();
+  const tagIndex = Math.min(activeTag, Math.max(0, tagOptions.length - 1));
+  const pickTag = (tag: string) => {
+    if (!hash) return;
+    if (selectedTags.length < 10) setSelectedTags((tags) => (tags.includes(tag) ? tags : [...tags, tag]));
+    const next = dropHashtag(text, hash.start, caret);
+    setText(next.text);
+    setCaret(next.caret);
+    setActiveTag(0);
+    requestAnimationFrame(() => textInput.current?.setSelectionRange(next.caret, next.caret));
+  };
 
   // No AI and one link: a preview chip with a tag field above the pill.
   const [preview, setPreview] = useState<LinkPreview | null>(null);
@@ -135,6 +162,7 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
     if (urls.length > ADD_CHUNK && !opts.approved) {
       setRun({ label: `Planning tags for ${urls.length} links…`, done: 0, total: urls.length });
       const plan = await planImportTags(urls, opts.context).catch(() => ({ error: "Lost the connection." }));
+      announceAiSwitch(plan);
       if ("aiError" in plan) return setRun(null), { ids, stopped: `${plan.aiError.error} Nothing was added.` };
       if ("error" in plan) return setRun(null), { ids, stopped: `${plan.error} Nothing was added.` };
       opts = { ...opts, approved: plan.approved };
@@ -142,6 +170,7 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
     for (let i = 0; i < urls.length && !cancelled.current; i += ADD_CHUNK) {
       setRun({ label, done: i, total: urls.length });
       const res = await addWithAi(urls.slice(i, i + ADD_CHUNK), opts).catch(() => ({ error: "Lost the connection." }));
+      announceAiSwitch(res);
       if ("aiError" in res || "error" in res) {
         stopped = `${"aiError" in res ? res.aiError.error : res.error} The other ${urls.length - i} weren't added.`;
         break;
@@ -169,10 +198,12 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
       if (ai === "ok") {
         setRun({ label: "Looking for components on this site…", done: 0, total: 0 });
         const found = await discoverComponents(href);
+        announceAiSwitch(found);
         if ("components" in found) components = found.components;
       }
       setRun({ label: "Reading and tagging…", done: 0, total: 0 });
       const first = await addWithAi([href], { orphanIfAiDown: true, extraTags, context });
+      announceAiSwitch(first);
       if ("error" in first) return setError(first.error);
       if ("aiError" in first) return (setNote(context), loadPreview(href)); // no AI after all: tag it yourself
       const site = first.added[0];
@@ -204,10 +235,18 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
 
   const submit = (raw = text) => {
     if (run || loading || saving) return;
+    if (raw.trim() && addButton.current && composer.current && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const button = addButton.current.getBoundingClientRect(), form = composer.current.getBoundingClientRect();
+      setRipple({ x: button.left + button.width / 2 - form.left, y: button.top + button.height / 2 - form.top, id: performance.now() });
+    }
     const { urls, context, tags: inlineTags } = parseAddText(raw);
     const extraTags = [...new Set([...selectedTags, ...inlineTags])];
     setFailures([]);
-    if (!urls.length) return setError(raw.trim() ? "There's no link in that yet. Paste one, like magicui.design." : "");
+    if (!urls.length) {
+      // Words but no link (D-212): say so in a toast and keep what was typed.
+      if (raw.trim()) toast("No asset found. Please attach a link to add.", { id: "add-no-link" });
+      return setError("");
+    }
     setError("");
     setPreview(null);
     // D-141: drop links you already have before fetching or tagging anything.
@@ -347,12 +386,15 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
 
       <Collapsible open={tagMode} asChild>
       <form
+        ref={composer}
         aria-label="Add inspiration"
         data-tag-mode={tagMode}
-        className="workspace-composer border bg-card/90 p-2 backdrop-blur-xl focus-within:border-foreground/30 motion-reduce:transition-none"
+        style={!tagMode && selectedTags.length > 0 ? { borderBottomLeftRadius: "var(--workspace-tag-corner)", borderBottomRightRadius: "var(--workspace-tag-corner)" } : undefined}
+        className="workspace-composer relative border bg-card/90 p-2 backdrop-blur-xl focus-within:border-foreground/30 motion-reduce:transition-none"
         onSubmit={(e) => (e.preventDefault(), submit())}
       >
-        <div className="flex items-center gap-1">
+        {ripple && <span key={ripple.id} aria-hidden className="workspace-add-ripple" style={{ left: ripple.x, top: ripple.y }} onAnimationEnd={() => setRipple(null)} />}
+        <div className="flex flex-wrap items-end gap-2 sm:flex-nowrap">
         {!persistent && <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" aria-label="Close" title="Close (Esc)" disabled={running} onClick={close}><X aria-hidden /></Button>}
         <label htmlFor="add-text" className="sr-only">Links, and what they are</label>
         <textarea
@@ -365,22 +407,59 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
           value={text}
           disabled={running}
           placeholder="Paste links—be as descriptive as possible…"
-          className="field-sizing-content max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-sm leading-5 outline-none placeholder:text-muted-foreground disabled:opacity-60"
-          onChange={(e) => (setText(e.target.value), error && setError(""), already.length && setAlready([]))}
-          onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), submit())}
+          className="field-sizing-content order-first max-h-40 min-h-10 w-full min-w-0 basis-full sm:order-none sm:w-auto sm:flex-1 sm:basis-auto resize-none bg-transparent px-1 py-2.5 text-sm leading-5 outline-none placeholder:text-muted-foreground disabled:opacity-60"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={tagOptions.length > 0}
+          aria-controls="add-tag-options"
+          aria-activedescendant={tagOptions.length ? `add-tag-option-${tagIndex}` : undefined}
+          onChange={(e) => (setText(e.target.value), setCaret(e.target.selectionStart), setActiveTag(0), error && setError(""), already.length && setAlready([]))}
+          onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
+          onKeyDown={(e) => {
+            if (tagOptions.length && (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey))) return void (e.preventDefault(), pickTag(tagOptions[tagIndex]));
+            if (tagOptions.length && (e.key === "ArrowDown" || e.key === "ArrowUp")) return void (e.preventDefault(), setActiveTag((tagIndex + (e.key === "ArrowDown" ? 1 : tagOptions.length - 1)) % tagOptions.length));
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              submit();
+            }
+          }}
         />
-        <AiStatusIcon available={ai === "ok"} checking={ai === "checking"} message={hint} onSettings={onSettings} />
+        <div className="mb-1 ml-auto shrink-0 sm:ml-0"><AiStatusIcon available={ai === "ok"} checking={ai === "checking"} message={hint} onSettings={onSettings} /></div>
         <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" aria-label="Add a tag" aria-pressed={tagMode} title="Toggle tag mode" disabled={running} onClick={() => { setTagMode((mode) => !mode); if (tagMode) requestAnimationFrame(() => textInput.current?.focus()); }}><Tags aria-hidden />{selectedTags.length > 0 && <span className="sr-only">{selectedTags.length} selected</span>}</Button>
         {running ? (
           <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" aria-label="Stop after this batch" title="Stop after this batch" onClick={() => (cancelled.current = true)}>
             <Square aria-hidden className="size-3.5 fill-current" />
           </Button>
         ) : (
-            <Button type="submit" size="icon" className="size-10 shrink-0 rounded-full" aria-label="Add" disabled={!text.trim() || loading || saving}>
+            <Button ref={addButton} type="submit" size="icon" className="workspace-add size-10 shrink-0 overflow-hidden rounded-full" aria-label="Add" disabled={!text.trim() || loading || saving} onPointerMove={(event) => {
+              const box = event.currentTarget.getBoundingClientRect();
+              event.currentTarget.style.setProperty("--pointer-x", `${event.clientX - box.left}px`);
+              event.currentTarget.style.setProperty("--pointer-y", `${event.clientY - box.top}px`);
+            }}>
               <ArrowUp aria-hidden />
             </Button>
         )}
         </div>
+        {tagOptions.length > 0 && (
+          <ul id="add-tag-options" role="listbox" aria-label="Tag suggestions" className="absolute inset-x-2 bottom-full z-50 mb-2 max-h-48 overflow-y-auto rounded-xl border bg-popover p-1 text-sm shadow-md">
+            {tagOptions.map((tag, i) => (
+              <li key={tag} id={`add-tag-option-${i}`} role="option" aria-selected={i === tagIndex}
+                className={`flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 ${i === tagIndex ? "bg-accent text-accent-foreground" : ""}`}
+                onMouseDown={(e) => (e.preventDefault(), pickTag(tag))} onMouseEnter={() => setActiveTag(i)}>
+                <span aria-hidden className="size-1.5 rounded-full" style={{ background: tagColor(tag, rootColors) }} />
+                {existingTags.includes(tag) ? tag : `Add #${tag}`}
+              </li>
+            ))}
+            <li aria-hidden className="px-2 pt-1 text-xs text-muted-foreground">Tab or Enter to add</li>
+          </ul>
+        )}
+        {!tagMode && selectedTags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 pt-2" aria-label="Tags for these links">
+            {selectedTags.map((name) => (
+              <TagChip key={name} name={name} color={tagColor(name, rootColors)} disabled={running} onRemove={() => setSelectedTags((tags) => tags.filter((t) => t !== name))} />
+            ))}
+          </div>
+        )}
         <CollapsibleContent className="composer-tags-reveal"><ComposerTags disabled={running} value={selectedTags} onChange={setSelectedTags} existing={existingTags} rootColors={rootColors} onExit={() => { setTagMode(false); textInput.current?.focus(); }} /></CollapsibleContent>
       </form>
       </Collapsible>

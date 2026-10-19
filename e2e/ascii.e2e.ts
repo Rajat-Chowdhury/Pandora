@@ -9,6 +9,7 @@ test("thumbnail-less graph cards keep decoded ASCII, including reduced motion", 
     await expect(popular).toBeChecked({ timeout: 1000 });
   }).toPass();
   await page.getByRole("searchbox", { name: "Search inspirations", exact: true }).fill("pricing");
+  await page.getByRole("searchbox", { name: "Search inspirations", exact: true }).press("Enter");
   const card = page.locator("[data-node-preview]");
   await expect(card).toBeVisible();
   const ascii = card.locator("[data-ascii-thumbnail]");

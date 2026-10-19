@@ -34,7 +34,8 @@ export async function proxy(request: NextRequest) {
   if (!data && (pathname === "/app" || pathname.startsWith("/app/"))) {
     return redirectTo(`/login?next=${encodeURIComponent(pathname + search)}`);
   }
-  if (data && pathname === "/login") return redirectTo("/app");
+  if (!data && pathname === "/reset/new") return redirectTo("/reset");
+  if (data && (pathname === "/login" || pathname === "/signup")) return redirectTo("/app");
 
   return response;
 }

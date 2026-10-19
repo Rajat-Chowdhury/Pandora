@@ -1,0 +1,21 @@
+.neon-drift {
+  display: inline-grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.neon-drift-dot {
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.08;
+  animation: neon-drift 1363.636ms linear infinite;
+}
+@keyframes neon-drift {
+  0%, 100% { opacity: 0.08; }
+  14% { opacity: 1; }
+  30% { opacity: 0.12; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .neon-drift-dot { animation: none; opacity: var(--neon-still); }
+}

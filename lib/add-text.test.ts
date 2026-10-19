@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { parseAddText, splitKnown } from "./add-text";
+import { dropHashtag, hashtagAt, parseAddText, splitKnown } from "./add-text";
 
 test("finds every link in a sentence and keeps the rest as context", () => {
   expect(parseAddText("two scroll effects for the portfolio: https://a.dev/x, magicui.design and (www.b.io/y).")).toEqual({
@@ -29,4 +29,19 @@ test("links already in the library are caught before anything is sent", () => {
     fresh: ["https://new.dev/"],
     known: [library[0], library[1]],
   });
+});
+
+test("the #tag at the caret is found while typing, not mid-word or inside a link", () => {
+  expect(hashtagAt("magicui.design #mot", 19)).toEqual({ start: 15, query: "mot" });
+  expect(hashtagAt("#", 1)).toEqual({ start: 0, query: "" });
+  expect(hashtagAt("#motion/scr", 11)).toEqual({ start: 0, query: "motion/scr" });
+  expect(hashtagAt("#motion more", 12)).toBeNull(); // caret after a plain word
+  expect(hashtagAt("#mot", 2)).toBeNull(); // caret in the middle of the tag
+  expect(hashtagAt("https://x.com/a#section", 23)).toBeNull(); // a link's #fragment
+});
+
+test("completing a #tag takes it out of the text and keeps the words around it", () => {
+  expect(dropHashtag("magicui.design #mot", 15, 19)).toEqual({ text: "magicui.design", caret: 14 });
+  expect(dropHashtag("#mot magicui.design", 0, 4)).toEqual({ text: "magicui.design", caret: 0 });
+  expect(dropHashtag("nice #mot magicui.design", 5, 9)).toEqual({ text: "nice magicui.design", caret: 5 });
 });
