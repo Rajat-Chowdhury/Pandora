@@ -4,6 +4,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { siGoogle } from "simple-icons";
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { GoogleSignIn } from "@/components/google-sign-in";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { sendReset, setNewPassword, signInWithGoogle, signInWithPassword, signUp, verifyCode, type AuthState } from "./actions";
@@ -26,10 +27,10 @@ export function LoginForm({ mode = "signin", next }: { mode?: AuthMode; next?: s
   return (
     <div className="space-y-6">
       {(mode === "signin" || mode === "signup") && <>
-        <form action={signInWithGoogle}>
+        <GoogleSignIn next={next} fallback={<form action={signInWithGoogle}>
           <input type="hidden" name="next" value={next ?? ""} />
           <Button type="submit" variant="outline" className="h-10 w-full"><svg data-icon="inline-start" viewBox="0 0 24 24" aria-hidden className="size-4 fill-current"><path d={siGoogle.path} /></svg>Continue with Google</Button>
-        </form>
+        </form>} />
         <div aria-hidden className="flex items-center gap-3 text-xs text-muted-foreground">
           <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
         </div>
