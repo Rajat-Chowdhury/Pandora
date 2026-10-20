@@ -403,28 +403,61 @@ export default function GraphCanvas({
     setFocus(node);
     setActive(node?.kind === "item" ? node : null);
   }
-  // Touch has no hover, and the graph library drops a tap as a "drag" once the finger moves 1px. A short, nearly still
-  // tap on the canvas selects the nearest node within a finger's reach instead (D-166).
-  const tap = useRef<{ x: number; y: number; t: number } | null>(null);
-  const onTapStart = (e: React.PointerEvent) => {
-    tap.current = e.pointerType !== "mouse" && e.target instanceof HTMLCanvasElement ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
-  };
-  const onTapEnd = (e: React.PointerEvent) => {
-    const start = tap.current, g = fg.current, rect = box.current?.getBoundingClientRect();
-    tap.current = null;
-    if (!start || !g || !rect || e.timeStamp - start.t > 500 || Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) return;
-    const px = e.clientX - rect.left, py = e.clientY - rect.top;
-    let best: Node | null = null, bestD = TAP_PX;
+  // Hover and click are hit-tested here from node positions (D-226), not by the graph library: it reads colours back
+  // from a hidden canvas repainted at most every 800 ms, which Brave's anti-fingerprinting scrambles and which is slow
+  // at 2-3x pixel density, so hovers and clicks went missing in real browsers. Touch gets a finger's reach (D-166).
+  const nodeAt = (clientX: number, clientY: number, reach: number) => {
+    const g = fg.current, rect = box.current?.getBoundingClientRect();
+    if (!g || !rect) return null;
+    const px = clientX - rect.left, py = clientY - rect.top, k = g.zoom();
+    let best: Node | null = null, bestD = Infinity;
     for (const n of data.nodes as Node[]) {
-      if (relatedRef.current && !relatedRef.current.has(String(n.id))) continue; // faded by a search: not tappable
+      if (relatedRef.current && !relatedRef.current.has(String(n.id))) continue; // faded by a search: not reachable
       const p = g.graph2ScreenCoords(n.x ?? 0, n.y ?? 0);
-      const d = Math.hypot(p.x - px, p.y - py) - (n.kind === "item" ? 2 : 0); // links win ties over their tags
+      let d: number;
+      if (n.kind === "item" && k >= THUMB_ZOOM) {
+        // The thumbnail plus its title, as painted.
+        const dx = Math.max(0, Math.abs(p.x - px) - 11 * k), dy = Math.max(0, py - p.y - 7 * k - 16, p.y - 7 * k - py);
+        d = Math.hypot(dx, dy) - 2;
+      } else {
+        const r = n.kind === "tag" ? 3 + Math.sqrt(n.degree) * 1.1 + 2 : 6;
+        d = Math.hypot(p.x - px, p.y - py) - Math.max(r * k, HIT_PX) - (n.kind === "item" ? 2 : 0); // links win ties over their tags
+      }
       if (d < bestD) {
         best = n;
         bestD = d;
       }
     }
-    select(best);
+    return bestD <= reach ? best : null;
+  };
+
+  const hovered = useRef<Node | null>(null);
+  const hover = (node: Node | null) => {
+    if (box.current) box.current.style.cursor = node ? "pointer" : "";
+    if (node === hovered.current) return;
+    hovered.current = node;
+    // A pinned card stays put: passing over another node on the way to its buttons must not swap it (a Delete hit the wrong link).
+    if (pinned.current) return;
+    setFocus(node);
+    showCard(node);
+  };
+  const press = useRef<{ x: number; y: number; t: number } | null>(null);
+  const moveFrame = useRef(0);
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse" || !(e.target instanceof HTMLCanvasElement)) return;
+    const { clientX, clientY, buttons } = e;
+    cancelAnimationFrame(moveFrame.current);
+    moveFrame.current = requestAnimationFrame(() => hover(buttons ? null : nodeAt(clientX, clientY, 0))); // no hover while panning or dragging
+  };
+  const onPointerDown = (e: React.PointerEvent) => {
+    press.current = e.button === 0 && e.target instanceof HTMLCanvasElement ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    const start = press.current, touch = e.pointerType !== "mouse";
+    press.current = null;
+    // A pan or a node drag isn't a click. Touch is also time-limited: a long press is not a tap.
+    if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) > (touch ? 10 : 5) || (touch && e.timeStamp - start.t > 500)) return;
+    select(nodeAt(e.clientX, e.clientY, touch ? TAP_PX - HIT_PX : 0));
   };
 
   const item = active?.item;
@@ -437,7 +470,7 @@ export default function GraphCanvas({
         <span className="animate-pulse motion-reduce:animate-none">Arranging {items.length.toLocaleString()} links…</span>
       </p>
     )}
-    <div ref={box} onPointerDown={onTapStart} onPointerUp={onTapEnd} className={`absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none ${settled ? "opacity-100" : "opacity-0"}`}>
+    <div ref={box} onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerMove={onPointerMove} onPointerLeave={() => hover(null)} className={`absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none ${settled ? "opacity-100" : "opacity-0"}`}>
       {size.w > 0 && (
         <ForceGraph2D<GraphNode>
           ref={fg}
@@ -449,9 +482,12 @@ export default function GraphCanvas({
           nodeRelSize={4}
           nodeLabel={() => ""}
           nodeCanvasObject={paint}
+          // The library's hidden hit canvas now only finds the node a drag starts on (D-226): skip links and off-screen nodes.
+          linkPointerAreaPaint={() => {}}
           nodePointerAreaPaint={(node, color, ctx, scale) => {
             // Generous hit area: never smaller than HIT_PX on screen, and covering the whole thumbnail when shown.
-            const x = node.x ?? 0, y = node.y ?? 0, min = HIT_PX / scale;
+            const x = node.x ?? 0, y = node.y ?? 0, min = HIT_PX / scale, v = view.current;
+            if (v && (x < v.x0 || x > v.x1 || y < v.y0 || y > v.y1)) return;
             ctx.fillStyle = color;
             ctx.beginPath();
             if (node.kind === "item" && scale >= THUMB_ZOOM) ctx.rect(x - 13, y - 9, 26, 18 + 16 / scale); // thumb + its title
@@ -493,15 +529,7 @@ export default function GraphCanvas({
             pendingFit.current = true;
             setMinZoom(floor);
           }}
-          onNodeHover={(node) => {
-            if (box.current) box.current.style.cursor = node ? "pointer" : "";
-            // A pinned card stays put: passing over another node on the way to its buttons must not swap it (a Delete hit the wrong link).
-            if (pinned.current) return;
-            setFocus(node);
-            showCard(node);
-          }}
-          onNodeClick={select}
-          onBackgroundClick={() => select(null)}
+          showPointerCursor={false} // our own hover sets the cursor; the library's showed a pointer over empty canvas
           onRenderFramePre={() => {
             const g = fg.current;
             if (!g) return;
