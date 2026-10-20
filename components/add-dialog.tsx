@@ -1,11 +1,11 @@
 "use client";
 
-import { ArrowUp, Square, Tags, X } from "lucide-react";
+import { ArrowUp, Link2, Square, Tags, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { deleteItems, previewLink, saveItem, type LinkPreview } from "@/app/app/actions";
-import { addWithAi, discoverComponents, getAiStatus, planImportTags } from "@/app/app/ai-actions";
+import { addWithAi, getAiStatus } from "@/app/app/ai-actions";
 import { ComposerTags } from "@/components/composer-tags";
 import { TagChip } from "@/components/tag-chip";
 import { AiStatusIcon } from "@/components/ai-status-icon";
@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { dropHashtag, hashtagAt, parseAddText, splitKnown } from "@/lib/add-text";
 import { canonicalTag, slugifyTagPath, tagColor } from "@/lib/tags";
-import { ADD_CHUNK } from "@/lib/ai-tags";
+import { ADD_CHUNK, MAX_ADD } from "@/lib/ai-tags";
 import { announceAiSwitch } from "@/lib/ai-notice";
 import { queueAdd } from "@/lib/pending-adds";
 
@@ -47,7 +47,7 @@ type Ai = "checking" | "ok" | "down" | "none";
 /**
  * Add, as a Gemini-style pill that takes the dock's place (D-121): type or paste links in your own words,
  * e.g. "two scroll effects for the portfolio https://… https://…". Every link is added; the words guide the AI's tags
- * and become the note. One link, many links or a whole library all go through the same box.
+ * and become the note. Pasted links turn into chips (D-227); a component library is one link like any other.
  */
 export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], rootColors: roots = [], initialUrl, draftUrl, onSaved, onBulkAdded, onBusyChange, onSettings, persistent = false, library = [] }: Props) {
   const isOpen = open || persistent;
@@ -62,6 +62,25 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
   const [ripple, setRipple] = useState<{ x: number; y: number; id: number } | null>(null);
   const [tagMode, setTagMode] = useState(false);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  // Pasted links become removable chips, like Notion's link mentions (D-227); the box keeps only your words.
+  const [links, setLinks] = useState<string[]>([]);
+  /** Puts `inserted` in place of text[start, end), with its links taken out as chips. False when it has no links. */
+  const chipLinks = (box: HTMLTextAreaElement, start: number, end: number, inserted: string) => {
+    const { urls } = parseAddText(inserted);
+    if (!urls.length) return false;
+    const all = [...new Set([...links, ...urls])];
+    setLinks(all.slice(0, MAX_ADD));
+    if (all.length > MAX_ADD) setError(`Up to ${MAX_ADD} links at a time. The other ${all.length - MAX_ADD} weren't added.`);
+    // Keep the words and #tags that came with the links.
+    const rest = inserted.split(/\s+/).filter((t) => t && !parseAddText(t).urls.length).join(" ");
+    setText(text.slice(0, start) + rest + text.slice(end));
+    requestAnimationFrame(() => box.setSelectionRange(start + rest.length, start + rest.length));
+    return true;
+  };
+  const onPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const box = e.currentTarget;
+    if (chipLinks(box, box.selectionStart, box.selectionEnd, e.clipboardData.getData("text"))) e.preventDefault();
+  };
   const extraTags = [...new Set([...selectedTags, ...parseAddText(text).tags])];
   // Twitter-style #tags (D-180): typing #mot in the box suggests your tags; Tab or Enter turns it into a chip.
   const [caret, setCaret] = useState(0);
@@ -108,6 +127,7 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
 
   const reset = () => {
     setText("");
+    setLinks([]);
     setTagMode(false);
     setSelectedTags([]);
     setPreview(null);
@@ -158,15 +178,6 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
     const ids: string[] = [];
     let stopped = "";
     cancelled.current = false;
-    // More than one batch: plan the import's few new tags once, so every batch draws on the same small set (D-153).
-    if (urls.length > ADD_CHUNK && !opts.approved) {
-      setRun({ label: `Planning tags for ${urls.length} links…`, done: 0, total: urls.length });
-      const plan = await planImportTags(urls, opts.context).catch(() => ({ error: "Lost the connection." }));
-      announceAiSwitch(plan);
-      if ("aiError" in plan) return setRun(null), { ids, stopped: `${plan.aiError.error} Nothing was added.` };
-      if ("error" in plan) return setRun(null), { ids, stopped: `${plan.error} Nothing was added.` };
-      opts = { ...opts, approved: plan.approved };
-    }
     for (let i = 0; i < urls.length && !cancelled.current; i += ADD_CHUNK) {
       setRun({ label, done: i, total: urls.length });
       const res = await addWithAi(urls.slice(i, i + ADD_CHUNK), opts).catch(() => ({ error: "Lost the connection." }));
@@ -191,16 +202,9 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
     onBulkAdded?.(ids);
   };
 
-  /** One link: added and tagged, or a whole library split into one node per component (D-100, D-102). */
+  /** One link, added and tagged (D-102). A component library stays one node, tagged by what it collects (D-227). */
   const autoAdd = async (href: string, context: string, extraTags: string[]) => {
     try {
-      let components: string[] = [];
-      if (ai === "ok") {
-        setRun({ label: "Looking for components on this site…", done: 0, total: 0 });
-        const found = await discoverComponents(href);
-        announceAiSwitch(found);
-        if ("components" in found) components = found.components;
-      }
       setRun({ label: "Reading and tagging…", done: 0, total: 0 });
       const first = await addWithAi([href], { orphanIfAiDown: true, extraTags, context });
       announceAiSwitch(first);
@@ -208,12 +212,6 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
       if ("aiError" in first) return (setNote(context), loadPreview(href)); // no AI after all: tag it yourself
       const site = first.added[0];
       const parentId = site?.id ?? first.skipped[0]?.duplicateId;
-
-      if (components.length && parentId) {
-        const host = new URL(href).hostname.replace(/^www\./, "");
-        const { ids, stopped } = await addAll(components, `Adding components from ${host}`, { parentId, extraTags, context });
-        return finishBulk(site ? [site.id, ...ids] : ids, stopped);
-      }
       if (!site) {
         toast("Already in your library");
         done();
@@ -235,11 +233,13 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
 
   const submit = (raw = text) => {
     if (run || loading || saving) return;
-    if (raw.trim() && addButton.current && composer.current && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if ((raw.trim() || links.length) && addButton.current && composer.current && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const button = addButton.current.getBoundingClientRect(), form = composer.current.getBoundingClientRect();
       setRipple({ x: button.left + button.width / 2 - form.left, y: button.top + button.height / 2 - form.top, id: performance.now() });
     }
-    const { urls, context, tags: inlineTags } = parseAddText(raw);
+    const parsed = parseAddText(raw);
+    const { context, tags: inlineTags } = parsed;
+    const urls = [...new Set([...links, ...parsed.urls])];
     const extraTags = [...new Set([...selectedTags, ...inlineTags])];
     setFailures([]);
     if (!urls.length) {
@@ -247,6 +247,7 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
       if (raw.trim()) toast("No asset found. Please attach a link to add.", { id: "add-no-link" });
       return setError("");
     }
+    if (urls.length > MAX_ADD) return setError(`Up to ${MAX_ADD} links at a time. Remove ${urls.length - MAX_ADD} and add again.`);
     setError("");
     setPreview(null);
     // D-141: drop links you already have before fetching or tagging anything.
@@ -394,6 +395,19 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
         onSubmit={(e) => (e.preventDefault(), submit())}
       >
         {ripple && <span key={ripple.id} aria-hidden className="workspace-add-ripple" style={{ left: ripple.x, top: ripple.y }} onAnimationEnd={() => setRipple(null)} />}
+        {links.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5 px-1 pb-2" aria-label="Links to add">
+            {links.map((href) => {
+              const u = new URL(href), label = `${u.hostname.replace(/^www\./, "")}${u.pathname.replace(/\/$/, "")}`;
+              return <li key={href} title={href} className="inline-flex max-w-[min(15rem,100%)] items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-xs leading-5">
+                <Link2 aria-hidden className="size-3 shrink-0 text-muted-foreground" />
+                {/* Long links fade out at the end instead of an ellipsis; only when they actually overflow. */}
+                <span ref={(el) => void el?.toggleAttribute("data-clip", el.scrollWidth > el.clientWidth)} className="min-w-0 overflow-hidden whitespace-nowrap data-clip:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]">{label}</span>
+                <button type="button" disabled={running} aria-label={`Remove link ${label}`} className="rounded-full p-0.5 text-muted-foreground hover:text-foreground" onClick={() => setLinks((l) => l.filter((x) => x !== href))}><X aria-hidden className="size-3" /></button>
+              </li>;
+            })}
+          </ul>
+        )}
         <div className="flex flex-wrap items-end gap-2 sm:flex-nowrap">
         {!persistent && <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" aria-label="Close" title="Close (Esc)" disabled={running} onClick={close}><X aria-hidden /></Button>}
         <label htmlFor="add-text" className="sr-only">Links, and what they are</label>
@@ -413,11 +427,19 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
           aria-expanded={tagOptions.length > 0}
           aria-controls="add-tag-options"
           aria-activedescendant={tagOptions.length ? `add-tag-option-${tagIndex}` : undefined}
+          onPaste={onPaste}
           onChange={(e) => (setText(e.target.value), setCaret(e.target.selectionStart), setActiveTag(0), error && setError(""), already.length && setAlready([]))}
           onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
           onKeyDown={(e) => {
             if (tagOptions.length && (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey))) return void (e.preventDefault(), pickTag(tagOptions[tagIndex]));
             if (tagOptions.length && (e.key === "ArrowDown" || e.key === "ArrowUp")) return void (e.preventDefault(), setActiveTag((tagIndex + (e.key === "ArrowDown" ? 1 : tagOptions.length - 1)) % tagOptions.length));
+            // A typed link becomes a chip when you press Space after it (D-227).
+            if (e.key === " " && e.currentTarget.selectionStart === e.currentTarget.selectionEnd) {
+              const caret = e.currentTarget.selectionStart, word = /\S+$/.exec(text.slice(0, caret));
+              if (word && chipLinks(e.currentTarget, word.index, caret, word[0])) return void e.preventDefault();
+            }
+            // Backspace at the very start removes the last link chip whole (D-227).
+            if (e.key === "Backspace" && links.length && e.currentTarget.selectionStart === 0 && e.currentTarget.selectionEnd === 0) return void (e.preventDefault(), setLinks((l) => l.slice(0, -1)));
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
               submit();
@@ -431,7 +453,7 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
             <Square aria-hidden className="size-3.5 fill-current" />
           </Button>
         ) : (
-            <Button ref={addButton} type="submit" size="icon" className="workspace-add size-10 shrink-0 overflow-hidden rounded-full" aria-label="Add" disabled={!text.trim() || loading || saving} onPointerMove={(event) => {
+            <Button ref={addButton} type="submit" size="icon" className="workspace-add size-10 shrink-0 overflow-hidden rounded-full" aria-label="Add" disabled={(!text.trim() && !links.length) || loading || saving} onPointerMove={(event) => {
               const box = event.currentTarget.getBoundingClientRect();
               event.currentTarget.style.setProperty("--pointer-x", `${event.clientX - box.left}px`);
               event.currentTarget.style.setProperty("--pointer-y", `${event.clientY - box.top}px`);

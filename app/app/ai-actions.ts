@@ -2,13 +2,11 @@
 
 import { AI_MESSAGES, AiError, listModels, PROVIDERS, runAi, runJson, type AiReason, type AiSwitch, type Provider } from "@/lib/ai";
 import { parseSearch, SEARCH_SYSTEM, searchPrompt } from "@/lib/ai-search";
-import { ADD_CHUNK, checkApproved, pickBatch, pickPlan, planPrompt, TAG_SYSTEM, tagBatchPrompt } from "@/lib/ai-tags";
+import { ADD_CHUNK, checkApproved, MAX_ADD, pickBatch, TAG_SYSTEM, tagBatchPrompt } from "@/lib/ai-tags";
 import { aiScreenshot, getPreview } from "@/lib/link-preview";
 import { rateLimit } from "@/lib/rate-limit";
 import { validAiOrder } from "@/lib/ai-order";
-import { safeFetch } from "@/lib/safe-fetch";
 import { open, seal } from "@/lib/secret-box";
-import { COMPONENT_SYSTEM, componentPrompt, isSiteIndex, pageLinks, pickComponents, siteCandidates, sitemapUrls } from "@/lib/site-links";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeUrl, parseUrl, repeatedImages } from "@/lib/url";
 import { saveItem, setItemTags } from "./actions";
@@ -162,7 +160,7 @@ export type AddResult =
   | Fail;
 
 /**
- * Auto-add (D-102): previews up to ADD_CHUNK links, tags them all with one call to the user's AI (guardrails in
+ * Auto-add (D-102): previews up to MAX_ADD links, tags them all with one call to the user's AI (guardrails in
  * pickBatch), saves them and links each to `parentId` (a website's own node, D-100). If the AI fails, nothing is saved,
  * unless `orphanIfAiDown`: then they're saved untagged and tagged later by `tagPending` (D-103).
  * shortcut: tags from title/description only, no page-text scrub; add it if tags miss the mark.
@@ -173,7 +171,7 @@ export async function addWithAi(rawUrls: string[], opts: { parentId?: string; ex
   if (!rateLimit(`ai-add:${userId}`, 30, 60_000)) return { error: "Too many links at once. Wait a minute." };
 
   const urls = new Map<string, URL>();
-  for (const raw of rawUrls.slice(0, ADD_CHUNK)) {
+  for (const raw of rawUrls.slice(0, MAX_ADD)) { // D-227: at most 10 links per add
     const u = parseUrl(raw);
     if (u) urls.set(normalizeUrl(u), u);
   }
@@ -220,54 +218,6 @@ export async function addWithAi(rawUrls: string[], opts: { parentId?: string; ex
     }
   }
   return failure ? { added, skipped, aiDown: failure.error } : { added, skipped, switched: res.ok ? res.switched : undefined };
-}
-
-/**
- * Before a bulk import (D-153): one call sees every link at once and proposes the few new category tags the whole set
- * needs (planBudget). The batches then use existing tags plus only these, so a 100-component website adds a handful of
- * well-named branches instead of a hundred near-duplicates.
- */
-export async function planImportTags(rawUrls: string[], context = ""): Promise<{ approved: string[]; switched?: AiSwitch } | { aiError: { reason: AiReason; error: string } } | Fail> {
-  const { supabase, userId } = await session();
-  if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!rateLimit(`ai-plan:${userId}`, 10, 60_000)) return { error: "Too many imports at once. Wait a minute." };
-  const links = rawUrls.slice(0, 400).flatMap((u) => (parseUrl(u) ? [{ url: parseUrl(u)!.href }] : []));
-  const { data: rows } = await supabase.from("tags").select("path").order("path").limit(400);
-  const existing = (rows ?? []).map((r) => r.path);
-  const res = await runJson(supabase, TAG_SYSTEM, planPrompt(links, existing, context.slice(0, 500)), (raw) => pickPlan(raw, existing, links.length), { maxTokens: 4000 });
-  return res.ok ? { approved: res.value, switched: res.switched } : { aiError: { reason: res.reason, error: res.message } };
-}
-
-const MAX_CANDIDATES = 1500; // shortcut: pages shown to the AI; raise (or page through) for giant sitemaps
-const MAX_COMPONENTS = 300; // shortcut: safety ceiling per website; "all components" in practice, raise if a library is bigger
-
-/**
- * A website's component pages (D-100), for "paste a whole library": its own links plus its sitemap, filtered to the same
- * site, then the user's AI picks the pages that are single components. Deep links aren't libraries: empty list.
- */
-export async function discoverComponents(raw: string): Promise<{ components: string[]; switched?: AiSwitch } | { aiError: { reason: AiReason; error: string } } | Fail> {
-  const { supabase, userId } = await session();
-  if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!rateLimit(`ai-discover:${userId}`, 10, 60_000)) return { error: "Too many websites at once. Wait a minute." };
-  const url = parseUrl(raw);
-  if (!url) return { error: "That doesn't look like a web link." };
-  if (!isSiteIndex(url)) return { components: [] };
-
-  const text = (path: string, accept: string) =>
-    safeFetch(new URL(path, url).href, { accept, maxBytes: 5_000_000, timeoutMs: 8000 })
-      .then((r) => r.body.toString("utf8"))
-      .catch(() => "");
-  const [html, sitemap] = await Promise.all([text(url.href, "text/html"), text("/sitemap.xml", "application/xml,text/xml")]);
-  let locs = sitemapUrls(sitemap);
-  const children = locs.filter((l) => /\.xml$/i.test(l)).slice(0, 5); // a sitemap index points at more sitemaps
-  if (children.length) locs = [...locs, ...(await Promise.all(children.map((c) => text(c, "application/xml,text/xml")))).flatMap(sitemapUrls)];
-
-  const candidates = siteCandidates(url, [...pageLinks(html), ...locs]).slice(0, MAX_CANDIDATES);
-  if (candidates.length < 2) return { components: [] };
-  const res = await runAi(supabase, COMPONENT_SYSTEM, componentPrompt(url.href, candidates), { maxTokens: 16000, json: true });
-  if (!res.ok) return { aiError: { reason: res.reason, error: res.message } };
-  const components = pickComponents(res.text, candidates);
-  return components ? { components: components.slice(0, MAX_COMPONENTS), switched: res.switched } : { aiError: { reason: "unavailable", error: "Your AI's answer couldn't be used." } };
 }
 
 type Taggable = { id: string; url: string; title: string | null; description: string | null; site_name: string | null; thumb_path?: string | null; note?: string | null };
