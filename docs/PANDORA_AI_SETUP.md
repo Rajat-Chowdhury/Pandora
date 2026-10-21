@@ -126,3 +126,15 @@ must stay on the server.
 - Free tiers change. If OmniRoute's dashboard shows a provider failing, swap it in the combo; no deploy needed.
 - Updates: `cd OmniRoute && git pull && docker compose -f docker-compose.selfhost.yml up -d`
 - Back up `OmniRoute/data/` now and then (it holds the encrypted provider keys).
+
+## Moving to the free Ampere VM (in progress)
+
+Mumbai's free Ampere capacity is usually full, so `pandora-ai` retries for us: `~/ampere/try.sh` runs from cron every
+5 minutes with the Oracle CLI (`~/.oci`, API key fingerprint `0b:ec:98:…:68`) and launches `pandora-ai-arm`
+(VM.Standard.A1.Flex, 1 OCPU, 6 GB, Ubuntu 24.04 aarch64, same subnet and SSH key), then removes its own cron entry.
+Progress: `ssh ubuntu@130.210.18.99 tail ~/ampere/log.txt`. The move is automatic too: `~/ampere/migrate.sh` (cron)
+installs Docker + OmniRoute on the new VM, stops OmniRoute here, copies `~/OmniRoute/data/` (provider keys and
+`server.env`), starts it there, and only after a health check points Caddy here at an SSH tunnel
+(`omniroute-tunnel` service, local port 20130). The public URL and Vercel settings stay the same. Any failure restores
+the local OmniRoute and Caddy and writes `migrate-failed`. Afterwards the dashboard is
+`ssh -L 20128:127.0.0.1:20130 ubuntu@130.210.18.99`.
