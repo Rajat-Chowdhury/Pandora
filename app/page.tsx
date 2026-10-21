@@ -113,7 +113,7 @@ export default function Home() {
           <LandingShare />
           <LandingFeedback />
         </div>
-        <nav aria-label="Footer"><a href="#how">How it works</a><a href="#features">Features</a><a href="#stories">Stories</a><Link href="/login">Log in</Link><Link href="/privacy">Privacy</Link></nav>
+        <nav aria-label="Footer"><a href="#how">How it works</a><a href="#features">Features</a><a href="#stories">Stories</a><Link href="/login">Log in</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></nav>
         <p className="landing-footer-small">© 2026 Pandora</p>
       </div>
       <LandingBubble />

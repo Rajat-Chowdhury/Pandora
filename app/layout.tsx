@@ -21,6 +21,8 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "sw
 export const metadata: Metadata = {
   title: "Pandora",
   description: "A graph of your design inspirations.",
+  // Google Search Console ownership tag, needed for Google brand verification (D-287).
+  verification: { google: "Xk3_sgzGxYRBuEdrEo_3dgP1ofTVzGj7Y2FpVEr4N9M" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

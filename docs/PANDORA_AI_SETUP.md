@@ -17,12 +17,15 @@ You enter every key and password yourself. None of them go in the repo or in cha
 2. **Compute → Instances → Create instance**
    - Image: **Ubuntu 24.04**
    - Shape: **Ampere (VM.Standard.A1.Flex)**, 1 OCPU, 6 GB memory (Always Free covers up to 4 OCPU / 24 GB).
-     If it says "out of capacity", try another availability domain, or try again later.
+     If it says "out of capacity", use **VM.Standard.E2.1.Micro** (also Always Free, 1 GB). Live setup (2026-10-21):
+     `pandora-ai` in Mumbai on E2.1.Micro with 2 GB swap, public IP 130.210.18.99.
+   - Networking: new VCN + new public subnet. If the public-IP switch is greyed out, add it after creation:
+     instance → Networking → VNIC → IP administration → ⋯ → Edit → Ephemeral public IP.
    - Add your SSH public key and create the instance. Note its **public IP**.
 3. **Networking → your VCN → Security list → Add ingress rules**: TCP **80** and **443** from `0.0.0.0/0`. Don't open 20128/20129.
 4. SSH in (`ssh ubuntu@<IP>`) and open the same ports in Ubuntu's firewall (Oracle images block them by default):
    ```bash
-   sudo iptables -I INPUT 6 -p tcp --dport 80 -j ACCEPT && sudo iptables -I INPUT 6 -p tcp --dport 443 -j ACCEPT && sudo netfilter-persistent save
+   sudo iptables -I INPUT 4 -p tcp --dport 80 -j ACCEPT && sudo iptables -I INPUT 4 -p tcp --dport 443 -j ACCEPT && sudo netfilter-persistent save
    ```
 5. Install Docker:
    ```bash
@@ -40,7 +43,7 @@ nano .env
 In `.env` set:
 - `REQUIRE_API_KEY=true` (so nobody can use the AI without your key)
 - keep `APP_BIND_HOST=127.0.0.1` (only Caddy and your SSH tunnel can reach it)
-- `OMNIROUTE_MEMORY_MB=1024`
+- `OMNIROUTE_MEMORY_MB=1024` (512 on the 1 GB micro machine, plus a 2 GB swap file)
 
 ```bash
 docker compose -f docker-compose.selfhost.yml up -d
@@ -49,7 +52,9 @@ docker compose -f docker-compose.selfhost.yml up -d
 ## 3. HTTPS for the API only (Caddy)
 
 You need a hostname. Either point a subdomain you own (for example `ai.yourdomain.com`) at the IP, or use the free
-`<ip-with-dashes>.sslip.io` (for example `152-70-1-2.sslip.io`), which works with no DNS setup.
+`ai.<ip-with-dashes>.sslip.io`, which works with no DNS setup. Live: `ai.130-210-18-99.sslip.io`.
+Open ports 80/443 in the Oracle security list **before** starting Caddy: Let's Encrypt allows only 5 failed tries per
+hostname per hour.
 
 ```bash
 sudo apt install -y caddy
@@ -80,9 +85,13 @@ Then open **http://localhost:20128**:
    - Mistral: console.mistral.ai, Experiment (free) plan
    - GitHub Models: a GitHub token with the "models" permission
    - OpenRouter: openrouter.ai/keys (free models: 50 a day; a one-time $10 top-up raises it to 1,000 a day for good)
-3. **Combos**: create one named **`pandora-free`**, strategy **priority**, in this order: Gemini Flash → Groq Llama 3.3 70B
-   → Cerebras → Mistral Small → GitHub Models → OpenRouter free.
-4. **Endpoints**: create an API key, limited to the `pandora-free` combo. Copy it; it goes into Vercel only.
+   (Cerebras and Mistral now ask for a card or an upgrade: skip them.) GitHub Models has no built-in entry: add it under
+   **Add OpenAI Compatible** with base URL `https://models.github.ai/inference`, then add model IDs by hand.
+3. **Combos**: create one named **`pandora-free`**, strategy **priority**. Live order: Gemini 3.7 Flash → Gemini 3.1 Flash
+   Lite → Groq GPT-OSS 120B → Groq Qwen3.8 27B → GitHub DeepSeek-V3 → GitHub GPT-4.1 mini → OpenRouter Gemma 4 31B /
+   Nemotron 3 Super / MiniMax M3.1 Flash (`:free`). Gemini 2.5 is retired for new keys; Gemini 3.8 Flash hangs or 503s
+   under load, so it's left out.
+4. **API Keys**: create one (Management Access off). Copy it; it goes into Vercel and `.env.local` only.
 
 Check it from your computer:
 ```bash

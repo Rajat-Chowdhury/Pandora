@@ -1,7 +1,8 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { GOOGLE_COOKIE, googleAuthUrl, googleSecrets } from "@/lib/google-oauth";
 import { isPwned } from "@/lib/pwned";
 import { safeNext } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/server";
@@ -24,6 +25,16 @@ async function callbackUrl(next: string) {
 }
 
 export async function signInWithGoogle(formData: FormData) {
+  const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+  if (clientId && process.env.GOOGLE_CLIENT_SECRET) {
+    // Google returns to Pandora's own address, so its account chooser names Pandora (D-287).
+    const secrets = googleSecrets();
+    const secure = process.env.NODE_ENV === "production";
+    (await cookies()).set(GOOGLE_COOKIE, JSON.stringify({ ...secrets, next: safeNext(field(formData, "next")) }), {
+      httpOnly: true, secure, sameSite: "lax", path: "/auth/google", maxAge: 600,
+    });
+    redirect(googleAuthUrl(clientId, `${(await headers()).get("origin")}/auth/google`, secrets));
+  }
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
