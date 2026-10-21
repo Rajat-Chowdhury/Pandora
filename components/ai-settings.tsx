@@ -1,6 +1,6 @@
 "use client";
 
-import { GripVertical, Plus, Sparkles, Trash2 } from "lucide-react";
+import { ChevronRight, GripVertical, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { closestCenter, DndContext, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -9,6 +9,7 @@ import { connectWithKey, disconnectAi, getAiStatus, listAiModels, reorderAiConne
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Breathe } from "@/components/ui/breathe";
+import { aiAllowance } from "@/lib/ai-usage";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const LABEL = { openrouter: "OpenRouter", gemini: "Gemini", openai: "OpenAI", anthropic: "Anthropic", groq: "Groq" } as const;
@@ -38,7 +39,8 @@ export function AiSettings({ account }: { account: string }) {
   const [adding, setAdding] = useState(false);
   const [provider, setProvider] = useState<(typeof PROVIDERS)[number]>("gemini");
   const [key, setKey] = useState("");
-  const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
+  const [message, setMessage] = useState<{ text: string; error?: boolean; provider?: AiConnection["provider"] } | null>(null);
+  const [testing, setTesting] = useState<AiConnection["provider"] | null>(null);
   const [busy, start] = useTransition();
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 5 } }), useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 6 } }));
 
@@ -84,6 +86,7 @@ export function AiSettings({ account }: { account: string }) {
 
   const connections = status?.connected ? status.connections : [];
   const shared = status?.shared ?? null;
+  const allowance = aiAllowance(shared);
   const unused = PROVIDERS.filter((p) => !connections.some((c) => c.provider === p));
   const addable = unused.includes(provider) ? provider : unused[0];
   function reorder(provider: string, to: number) {
@@ -106,17 +109,19 @@ export function AiSettings({ account }: { account: string }) {
   }
 
   return (
-    <section aria-labelledby="ai-settings" className="min-h-96 space-y-3 rounded-lg border p-4 sm:min-h-80">
+    <section aria-labelledby="ai-settings" className="space-y-4 rounded-xl border p-4">
       <h3 id="ai-settings" className="flex items-center gap-2 font-sans text-sm"><Sparkles aria-hidden className="size-4 text-muted-foreground" />AI tagging and search</h3>
       {/* Pandora AI (D-279): free shared AI, nothing to connect. */}
-      {shared && <div className="space-y-1 rounded-xl border bg-card p-3">
-        <div className="flex items-center justify-between gap-2"><p className="text-sm">Pandora AI</p><span className="rounded-full border bg-muted px-2 py-0.5 text-[11px]">{shared.used < shared.limit ? "Included, free" : "Used up today"}</span></div>
-        <p className="text-xs leading-5 text-muted-foreground">Tags and searches for you, nothing to set up. {shared.used} of {shared.limit} uses today; it resets daily. When it&apos;s busy or used up, you can always tag by hand.</p>
-      </div>}
-      {checking && !connections.length && !shared && <p role="status" className="flex items-center gap-3 py-4 text-sm text-muted-foreground"><Breathe size={24} />Checking your AI connection…</p>}
-      <details open={connections.length > 0 || adding || !shared || undefined} className="group space-y-3">
-      <summary className={shared ? "cursor-pointer text-xs text-muted-foreground hover:text-foreground" : "sr-only"}>Advanced: use your own AI key</summary>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="space-y-3 rounded-xl border bg-card p-4" style={{ borderColor: "var(--workspace-blue)" }}>
+        <div className="flex items-center justify-between gap-2"><p className="flex items-center gap-2 text-sm"><span aria-hidden className="brand-icon size-5" />Pandora AI</p><span className="inline-flex items-center gap-1.5 rounded-full border bg-muted px-2 py-0.5 text-[11px]">{checking && !allowance && <Breathe size={12} />}{allowance ? allowance.remaining > 0 ? "Included, free" : "Used up today" : checking ? "Checking" : "Unavailable"}</span></div>
+        <p role="status" className="text-sm font-medium tabular-nums">{allowance ? `${allowance.remaining} of ${allowance.limit} uses left today` : checking ? "Checking your AI connection…" : "Usage unavailable right now."}</p>
+        <div role={allowance ? "meter" : undefined} aria-label={allowance ? "Pandora AI remaining usage" : undefined} aria-valuemin={allowance ? 0 : undefined} aria-valuemax={allowance?.limit} aria-valuenow={allowance?.remaining} className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full" style={{ width: (allowance?.fraction ?? 0) * 100 + "%", background: "var(--brand-gradient)" }} /></div>
+        <p className="text-xs leading-5 text-muted-foreground">AI tags and searches are included. Your allowance resets daily; manual tags and local search always stay available.</p>
+      </div>
+      <details className="group">
+      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-offset-4 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"><ChevronRight aria-hidden className="size-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" />Advanced: use your own AI key</summary>
+      <div className="mt-3 flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs leading-5 text-muted-foreground">
           {shared ? "Optional. Your own keys are tried first, in this order, and don't count towards today's Pandora AI. Each provider bills its own use." : "Pandora tries these in order. If one runs out of quota, the next takes over. Each provider bills its own use."}
         </p>
@@ -144,14 +149,16 @@ export function AiSettings({ account }: { account: string }) {
             </div>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" disabled={busy || checking} aria-label={`Test ${LABEL[c.provider]}`} onClick={() => start(async () => {
+                setTesting(c.provider); setMessage(null);
                 try {
                   const res = await testAi(c.provider);
-                  setMessage("error" in res ? { text: "Test failed. Check this connection's status.", error: true } : null);
+                  setMessage({ provider: c.provider, text: "error" in res ? "Test failed. Check this connection's status." : "Connection works.", error: "error" in res });
                   await refresh();
                 } catch {
-                  setMessage({ text: "Couldn't reach Pandora. Try again.", error: true });
-                }
+                  setMessage({ provider: c.provider, text: "Couldn't reach Pandora. Try again.", error: true });
+                } finally { setTesting(null); }
               })}>Test</Button>
+              {(testing === c.provider || message?.provider === c.provider) && <p role="status" aria-label={`${LABEL[c.provider]} test result`} className={`min-w-0 flex-1 text-xs ${message?.error && !testing ? "text-destructive" : "text-muted-foreground"}`}>{testing === c.provider ? <span className="flex items-center gap-2"><Breathe size={12} />Testing…</span> : message?.text}</p>}
               <div className="ml-auto flex gap-1">
                 <Button variant="ghost" size="icon-sm" disabled={busy || checking} aria-label={`Remove ${LABEL[c.provider]}`} title={`Remove ${LABEL[c.provider]}`} onClick={() => act(() => disconnectAi(c.provider))}><Trash2 aria-hidden /></Button>
               </div>
@@ -189,8 +196,9 @@ export function AiSettings({ account }: { account: string }) {
       </ol>
       </SortableContext>
       </DndContext>
+      </div>
       </details>
-      <p role={busy || message ? "status" : undefined} aria-label={busy || message ? "AI connection update" : undefined} aria-live="polite" className={`flex min-h-4 items-center gap-2 text-xs ${message?.error && !busy ? "text-destructive" : "text-muted-foreground"}`}>{busy ? <><Breathe size={16} />Updating connection…</> : message?.text}</p>
+      {!testing && !message?.provider && (busy || message) && <p role="status" aria-label="AI connection update" aria-live="polite" className={`flex items-center gap-2 text-xs ${message?.error && !busy ? "text-destructive" : "text-muted-foreground"}`}>{busy ? <><Breathe size={16} />Updating connection…</> : message?.text}</p>}
     </section>
   );
 }

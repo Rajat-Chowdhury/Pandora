@@ -10,6 +10,7 @@ for (const width of [360, 1280]) test(`AI connection cards, model menus and inli
   ];
   const calls: string[] = [];
   let rejectSave = true;
+  let rejectTest = true;
   let rejectReorder = false;
   let releaseStatus!: () => void;
   let statusGate: Promise<void> | null = new Promise((resolve) => { releaseStatus = resolve; });
@@ -26,7 +27,10 @@ for (const width of [360, 1280]) test(`AI connection cards, model menus and inli
     if (name === "getAiStatus") { if (statusGate) await statusGate; result = { connected: true, status: "ok", connections }; }
     else if (name === "listAiModels") { await modelsGate; result = [`${args[0]}-current`, `${args[0]}-next`]; }
     else if (name === "setAiModel") { connections.find((c) => c.provider === args[0])!.model = args[1]; result = { ok: true }; }
-    else if (name === "testAi") { connections.find((c) => c.provider === args[0])!.status = "ok"; result = { ok: true }; }
+    else if (name === "testAi") {
+      if (rejectTest) result = { error: "Provider unavailable" };
+      else { connections.find((c) => c.provider === args[0])!.status = "ok"; result = { ok: true }; }
+    }
     else if (name === "reorderAiConnections") {
       if (rejectReorder) result = { error: "Couldn't save the order. Try again." };
       else { const ordered = args[0].map((provider: string) => connections.find((c) => c.provider === provider)); connections.splice(0, connections.length, ...ordered); result = { ok: true }; }
@@ -53,6 +57,7 @@ for (const width of [360, 1280]) test(`AI connection cards, model menus and inli
   if (width > 600) expect((await settings.boundingBox())!.width).toBe(576);
   await expect(settings.getByRole("heading", { name: "AI tagging and search" })).toBeVisible();
   await expect(settings.getByRole("switch", { name: "Background motion", exact: true })).toHaveAccessibleDescription("Animates the empty canvas and the glows around the toolbar and Add button. Turn off to keep these effects still.");
+  await settings.getByText("Advanced: use your own AI key", { exact: true }).click();
   await expect(settings.getByText(/Pandora tries these in order/)).toBeVisible();
   const loader = settings.locator('[data-loader="breathe"]');
   await expect(loader).toBeVisible();
@@ -79,6 +84,12 @@ for (const width of [360, 1280]) test(`AI connection cards, model menus and inli
   await page.getByRole("option", { name: "gemini-next", exact: true }).click();
   await expect(gemini.getByRole("combobox")).toHaveText("gemini-next");
   await gemini.getByRole("button", { name: "Test Gemini" }).click();
+  await expect(gemini.getByRole("status", { name: "Gemini test result" })).toHaveText("Test failed. Check this connection's status.");
+  await settings.screenshot({ path: `test-results/ai-test-inline-${width}.png` });
+  await expect(settings.getByRole("status", { name: "AI connection update" })).toHaveCount(0);
+  rejectTest = false;
+  await gemini.getByRole("button", { name: "Test Gemini" }).click();
+  await expect(gemini.getByRole("status", { name: "Gemini test result" })).toHaveText("Connection works.");
   await expect(gemini.getByText("Active", { exact: true })).toBeVisible();
   await expect(gemini.getByRole("button", { name: "Remove Gemini" }).locator("svg")).toBeVisible();
   await settings.getByRole("button", { name: "Add new", exact: true }).click();
@@ -139,6 +150,8 @@ for (const width of [360, 1280]) test(`AI connection cards, model menus and inli
   statusGate = new Promise((resolve) => { releaseStatus = resolve; });
   await page.getByRole("button", { name: "Open profile menu" }).click();
   await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
+  await expect(settings.locator("details")).not.toHaveAttribute("open");
+  await settings.locator("summary").click();
   await expect(list.getByRole("listitem")).toHaveCount(2);
   await expect(list.getByText("Connecting", { exact: true })).toHaveCount(2);
   await expect(gemini.getByRole("combobox")).toHaveText("gemini-next");

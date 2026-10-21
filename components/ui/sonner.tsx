@@ -27,13 +27,14 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
-          "--normal-bg": "var(--popover)",
+          "--normal-bg": "var(--surface-glass)",
           "--normal-text": "var(--foreground)",
           "--normal-border": "var(--border)",
           "--border-radius": "var(--radius)",
         } as React.CSSProperties
       }
       toastOptions={{
+        style: { backdropFilter: "var(--surface-glass-filter)", WebkitBackdropFilter: "var(--surface-glass-filter)" },
         classNames: {
           toast: "cn-toast",
         },

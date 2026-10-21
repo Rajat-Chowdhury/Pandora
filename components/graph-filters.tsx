@@ -57,7 +57,7 @@ export function GraphFilters({ view, onViewChange, counts, onTagUntagged, taggin
         ))}
       </fieldset>
 
-      <section aria-labelledby="filters-view" className="space-y-2">
+      <section aria-labelledby="filters-view" className="graph-filter-views space-y-2">
         <h3 id="filters-view" className="text-xs text-muted-foreground">Show</h3>
         <SegmentedControl label="Show" value={view.show} onValueChange={(value) => { setSure(false); onViewChange({ show: value as GraphView["show"] }); }} options={[{ value: "all", label: "Everything" }, { value: "favorites", label: `Favourites (${counts.favorites})` }, { value: "dead", label: `Dead (${counts.dead})` }, { value: "untagged", label: `Untagged (${counts.untagged})` }]} />
         <div className="grid">

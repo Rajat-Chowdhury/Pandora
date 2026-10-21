@@ -12,7 +12,8 @@ for (const width of [390, 1440]) test(`3D soap film renders, moves and pauses at
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   await page.goto("/");
-  expect(shaderRequests).toHaveLength(0);
+  await expect(page.locator(".landing-bubble")).toHaveAttribute("data-bubble-ready", "true", { timeout: 30000 });
+  await expect(page.locator(".landing-bubble")).toHaveAttribute("data-bubble-moving", "false");
   const bubble = page.locator(".landing-bubble"), canvas = bubble.locator("canvas");
   await bubble.scrollIntoViewIfNeeded();
   await expect(bubble).toHaveAttribute("data-bubble-ready", "true", { timeout: 30000 });

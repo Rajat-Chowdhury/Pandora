@@ -38,29 +38,19 @@ Your invited email and your Google account email must match. Supabase links the 
 
 **Rotate the secret:** the current client secret was pasted into a chat. In Google Cloud → Clients → *Pandora web (Supabase)* → **Add secret**, paste the new one into Supabase → Google → Client Secret, save, then disable and delete the old one.
 
-## 7. Email sender and templates (Q-10, D-195) ⏳ to do
-Supabase's built-in email sends only a few messages an hour and can't use custom templates, so codes need custom SMTP.
-1. Create an SMTP account (for example Resend, free tier) and verify a sending domain.
-2. **Authentication → Emails → SMTP Settings**: enable custom SMTP and enter the host, port, user, password, sender email and sender name ("Pandora").
-3. **Authentication → Rate Limits**: raise "emails sent per hour" from the default to fit your traffic.
-4. **Authentication → Emails → Templates → Confirm signup**: subject `Your Pandora code`, body:
-```html
-<p>Your Pandora code is <strong>{{ .Token }}</strong>.</p>
-<p>Enter it on the sign-up screen, or <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=signup">confirm in one click</a>.</p>
-```
-5. **Templates → Reset Password**: subject `Reset your Pandora password`, body:
-```html
-<p>Your Pandora reset code is <strong>{{ .Token }}</strong>.</p>
-<p>Enter it on the reset screen, or <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery&next=/reset/new">choose a new password</a>.</p>
-```
-Both links use `token_hash`, so they work on a different device from the one that asked.
-6. At launch, set **Site URL** to the production URL and add `https://<domain>/**` to Redirect URLs (§4).
+## 7. Code-only password recovery (D-290) — hosted setup pending
 
-## Check it worked
-- `npm run dev -- -p 3100`, open `/signup`, create an account with a new email. A 6-digit code arrives; entering it lands on `/app/welcome`.
-- Finish onboarding: you land on `/app`, the profile menu shows your name and picture, and your picked interests appear as tags. Signing in again skips onboarding.
-- `/reset`: the code (or link) leads to "Choose a new password", then `/app`.
-- Sign up again with the same email: the same "We sent a code" reply, and no email arrives.
+The reset screen verifies a recovery OTP, then asks for a new password and confirmation. The email must contain the token, not a reset link. Local config does not update the hosted project.
+
+1. Apply `supabase/migrations/20261021020000_reset_account_lookup.sql` in the project's SQL Editor. The restricted lookup checks `auth.users` and is executable only by `service_role`, never anonymous clients.
+2. Add `SUPABASE_SECRET_KEY` to the server environment from Project Settings > API. Never prefix it with NEXT_PUBLIC or put it in a browser. Restart the server after adding it. Until this and the migration are configured, reset fails with a temporary-unavailability message instead of claiming an email was sent.
+3. Authentication > Emails > Templates > Reset Password: subject `Your Pandora reset code`; paste the complete contents of [recovery.html](../supabase/templates/recovery.html). It uses `{{ .Token }}` and contains no reset link. The same file is configured for local Supabase in config.toml.
+4. Keep email OTP length at 6 (the app accepts 6–10 digits). Use custom SMTP for reliable production delivery and appropriate email rate limits; the built-in sender has restrictive limits.
+5. Test an existing account: receive a numeric code, verify it, enter matching new passwords, then sign in with that password. Invalid/expired codes stay on verification. A missing email shows an explicit no-account message and sends no email.
+
+The explicit missing-account response is user-requested and reveals whether an email is registered. Recovery requests are limited per email and IP by the existing per-instance limiter; Supabase still enforces delivery/verification limits. Use shared rate limiting before scaling this lookup across multiple server instances.
+
+Sign-up confirmation keeps its existing separate template and code flow.
 
 ## Feedback (D-158) — migration pending
 

@@ -3,7 +3,7 @@
 import { LandingAurora } from "./landing-aurora";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Component, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowUp, Maximize, RotateCcw } from "lucide-react";
 import { searchItems, type GraphItem } from "@/lib/graph";
 import type { GraphApi } from "@/components/graph-canvas";
@@ -11,6 +11,13 @@ import type { GraphApi } from "@/components/graph-canvas";
 const Graph = dynamic(() => import("@/components/graph-canvas"), { ssr: false, loading: () => <Poster /> });
 const WorkspaceMesh = dynamic(() => import("@/components/workspace-mesh"), { ssr: false });
 const TRY = ["pricing", "motion", "onboarding"];
+const TOUCH = "(any-pointer: coarse), (max-width: 899px)";
+const touchLayout = () => matchMedia(TOUCH).matches;
+const subscribeTouch = (change: () => void) => {
+  const media = matchMedia(TOUCH);
+  media.addEventListener("change", change);
+  return () => media.removeEventListener("change", change);
+};
 
 function Poster() {
   return <Image src="/product/graph-overview.webp" alt="" fill priority sizes="(max-width: 1200px) 100vw, 1160px" className="landing-demo-poster" />;
@@ -24,6 +31,7 @@ class DemoBoundary extends Component<{ children: ReactNode }, { failed: boolean 
 
 /** The real Pandora graph and search over a public sample collection (the same one as /tokens). Read-only; nothing is saved. */
 export function LandingDemo({ items, rootColors }: { items: GraphItem[]; rootColors: [string, string][] }) {
+  const touch = useSyncExternalStore(subscribeTouch, touchLayout, () => true);
   const box = useRef<HTMLDivElement>(null);
   const api = useRef<GraphApi | null>(null);
   const canvas = useRef<HTMLDivElement>(null);
@@ -34,13 +42,14 @@ export function LandingDemo({ items, rootColors }: { items: GraphItem[]; rootCol
   const matches = useMemo(() => searchItems(items, query), [items, query]);
   const results = matches ? items.filter(item => matches.has(item.id)) : [];
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { setReady(true); observer.disconnect(); } }, { rootMargin: "200px" });
+    const observer = new IntersectionObserver(entries => { if (entries.at(-1)!.isIntersecting) { setReady(true); observer.disconnect(); } }, { rootMargin: "200px" });
     observer.observe(box.current!);
     return () => observer.disconnect();
   }, []);
   useEffect(() => {
     const surface = canvas.current!;
     const wheel = (event: WheelEvent) => {
+      if (touchLayout()) return;
       if (!(event.target as Element).closest("[data-node-preview]")) event.preventDefault();
     };
     surface.addEventListener("wheel", wheel, { passive: false });
@@ -50,10 +59,9 @@ export function LandingDemo({ items, rootColors }: { items: GraphItem[]; rootCol
 
   return <div ref={box} className="landing-demo-wrap">
     <LandingAurora reflection />
-    <div className="landing-device-camera" aria-hidden />
     <div className="landing-demo">
-      <div ref={canvas} className="landing-demo-canvas" role="group" aria-label="Interactive sample graph. Scroll to zoom, drag nodes, or search below.">
-        {ready ? <DemoBoundary><Graph items={items} rootColors={rootColors} query={query} readOnly wheelZoom focusId={focus} onApi={value => { api.current = value; }} /></DemoBoundary> : <Poster />}
+      <div ref={canvas} className="landing-demo-canvas" role="group" aria-label={touch ? "Interactive sample graph. Tap nodes to inspect, swipe to scroll the page, or search below." : "Interactive sample graph. Scroll to zoom, drag nodes, or search below."}>
+        {ready ? <DemoBoundary><Graph items={items} rootColors={rootColors} query={query} readOnly wheelZoom={!touch} gestures={!touch} focusId={focus} onApi={value => { api.current = value; }} /></DemoBoundary> : <Poster />}
       </div>
       <div className="landing-demo-tools">
         <button type="button" aria-label="Fit graph" onClick={() => api.current?.fit()}><Maximize aria-hidden className="size-4" /></button>

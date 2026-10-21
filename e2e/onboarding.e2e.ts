@@ -4,12 +4,12 @@ import { expect, test } from "@playwright/test";
 test("onboarding is keyboard-reachable and calm under reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/tokens/welcome");
-  await expect(page.getByRole("heading", { name: "What should we call you?" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Step 1 of 2" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Make Pandora yours." })).toBeVisible();
+  await expect(page.getByText("AI is built in", { exact: true })).toBeVisible();
   const step = page.locator("main form");
   await expect(step).toHaveCSS("animation-name", "none");
 
-  const name = page.getByLabel("Name");
+  const name = page.getByLabel("Display name");
   await expect(name).toHaveValue("Ada Lovelace");
   await name.focus();
   await page.keyboard.press("Tab"); // Show others
@@ -23,5 +23,5 @@ test("onboarding is keyboard-reachable and calm under reduced motion", async ({ 
   await expect(page.getByRole("button", { name: "Motion" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Motion" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open Pandora" })).toBeVisible();
 });

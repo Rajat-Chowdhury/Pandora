@@ -68,6 +68,7 @@ test("rapid node hovering does not inherit a previous card's scrollbar", async (
   await surface.scrollIntoViewIfNeeded();
   const canvas = surface.locator("canvas");
   await expect(canvas).toHaveAttribute("data-item-points");
+  await page.getByRole("button", { name: "Reset demo", exact: true }).click(); // Keep captured node coordinates aligned with the settled camera.
   const frame = (await canvas.boundingBox())!;
   const points: { x: number; y: number }[] = JSON.parse((await canvas.getAttribute("data-item-points"))!);
   const titles = new Set<string>();

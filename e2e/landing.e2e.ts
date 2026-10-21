@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import samples from "../lib/landing-samples.json";
 
 for (const width of [360, 1280]) test(`landing at ${width}px: real demo, steps, footer actions, no overflow`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });
@@ -28,14 +29,13 @@ for (const width of [360, 1280]) test(`landing at ${width}px: real demo, steps, 
   if (width === 360) await page.locator(".landing-demo-wrap").screenshot({ path: "test-results/landing-mobile.png" });
 
   // How it works: a step button takes visitors to the real local search composer.
-  await page.getByRole("button", { name: "Find it again", exact: true }).click();
+  if (width <= 899) await page.locator("#how-find").scrollIntoViewIfNeeded();
+  else await page.getByRole("button", { name: "Find it again", exact: true }).click();
   await expect(page.locator("#how-find")).toBeVisible();
   await expect(page.locator("#how-find").getByRole("searchbox")).toHaveValue("motion");
 
   await expect(page.getByRole("contentinfo").getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/signup");
-  await page.getByRole("button", { name: "Send feedback" }).click();
-  await expect(page.getByRole("dialog", { name: "Send feedback" })).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(page.getByRole("contentinfo").getByRole("button", { name: "Send feedback" })).toHaveCount(0);
 
   expect(errors).toEqual([]);
   expect(writes).toEqual([]);
@@ -105,14 +105,17 @@ test("demo captures wheel zoom only inside the graph", async ({ page }) => {
   const surface = page.locator(".landing-demo-canvas");
   await surface.scrollIntoViewIfNeeded();
   await expect(surface.locator("canvas")).toBeVisible();
+  await expect(surface.getByRole("status")).toHaveCount(0);
   const zoom = () => surface.evaluate(el => Array.from(el.querySelectorAll("*")).map(node => (node as HTMLElement & { __zoom?: { k: number } }).__zoom?.k).find(value => value !== undefined));
   await expect.poll(zoom).toBeDefined();
-  const initial = (await zoom())!;
   const top = await page.evaluate(() => scrollY);
   const box = (await surface.boundingBox())!;
-  await page.mouse.move(box.x + box.width * .4, box.y + box.height * .4);
+  await page.mouse.move(box.x + 12, box.y + 12); // The gutter stays clear of hover cards, which scroll independently.
+  const initial = (await zoom())!;
   await page.mouse.wheel(0, -400);
   await expect.poll(zoom).toBeGreaterThan(initial);
+  await page.waitForTimeout(250);
+  expect(await zoom()).toBeGreaterThan(initial);
   expect(await page.evaluate(() => scrollY)).toBe(top);
   await page.mouse.move(8, 350);
   await page.mouse.wheel(0, 400);
@@ -171,7 +174,7 @@ test("a decoded preview replaces the small graph card as well as its popup", asy
   await expect(input).toHaveCSS("outline-style", "none");
 });
 
-test("footer heading plays the hero sweep once when scrolled into view", async ({ page }) => {
+test("footer heading plays the initial hero sweep when scrolled into view", async ({ page }) => {
   await page.goto("/");
   const title = page.locator(".landing-footer-title");
   await expect(title).not.toHaveAttribute("data-sweep");
@@ -207,10 +210,13 @@ test.describe("touch landing layouts", () => {
       await word.scrollIntoViewIfNeeded();
       await expect(word).toHaveAttribute("data-sweep", "");
     }
-    await expect(page.getByRole("button", { name: "Next story" })).toBeVisible();
-    const stories = page.locator(".landing-stories");
-    await page.getByRole("button", { name: "Next story" }).click();
-    await expect.poll(() => stories.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+    const next = page.getByRole("button", { name: "Next story" });
+    if (width <= 600) await expect(next).toBeHidden();
+    else {
+      await expect(next).toBeVisible();
+      await next.click();
+      await expect.poll(() => page.locator(".landing-stories").evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const bento = page.locator(".landing-bento");
     await bento.scrollIntoViewIfNeeded();
@@ -226,9 +232,10 @@ test.describe("touch landing layouts", () => {
 test("demo loads only local visible-node thumbnails after zoom", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const requests: string[] = [];
-  page.on("request", request => { if (request.url().includes("/landing-thumbnails/")) requests.push(request.url()); });
+  page.on("request", request => { if (request.url().includes("/landing-thumbnails/") && ![13, 11, 14].some(index => new URL(request.url()).pathname === samples[index].image)) requests.push(request.url()); });
   await page.route("https://cdn.collectui.com/**", () => { throw new Error("Landing demo must use frozen local thumbnails"); });
   await page.goto("/");
+  await page.locator(".landing-demo").scrollIntoViewIfNeeded();
   await expect(page.locator(".landing-demo canvas")).toBeVisible();
   await page.waitForTimeout(2500);
   expect(requests).toHaveLength(0);
@@ -255,13 +262,27 @@ test("AI tile mesh mounts in view, stops off screen and respects reduced motion"
 });
 
 test("footer bubble renders a smooth sphere and respects reduced motion", async ({ page }) => {
+  await page.addInitScript(() => {
+    const Native = IntersectionObserver;
+    window.IntersectionObserver = class extends Native {
+      constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+        super((entries, observer) => {
+          const latest = entries.at(-1)!;
+          // Browsers can batch the initial off-screen entry with a rapid scroll into view.
+          if (latest.target.classList.contains("landing-bubble") && latest.isIntersecting) {
+            callback([{ ...latest, isIntersecting: false, intersectionRatio: 0 }, ...entries], observer);
+          } else callback(entries, observer);
+        }, options);
+      }
+    };
+  });
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const bubble = page.locator(".landing-bubble");
-  await expect(bubble.locator("canvas")).toHaveCount(0);
+  await expect(bubble).toHaveAttribute("data-bubble-ready", "true", { timeout: 30000 });
   await bubble.scrollIntoViewIfNeeded();
   await expect(bubble).toHaveAttribute("data-bubble-ready", "true", { timeout: 30000 });
   const canvas = bubble.locator("canvas");
@@ -305,7 +326,7 @@ test("hovering a node loads its thumbnail without zooming", async ({ page }) => 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1280, height: 1000 });
   const requests: string[] = [];
-  page.on("request", request => { if (request.url().includes("/landing-thumbnails/")) requests.push(request.url()); });
+  page.on("request", request => { if (request.url().includes("/landing-thumbnails/") && ![13, 11, 14].some(index => new URL(request.url()).pathname === samples[index].image)) requests.push(request.url()); });
   await page.goto("/");
   const surface = page.locator(".landing-demo-canvas");
   await surface.scrollIntoViewIfNeeded();

@@ -56,7 +56,7 @@ function Details({ item, items, links, existingTags, rootColors, onShow }: Omit<
   return (
     <div className="space-y-5 p-4">
       <SheetHeader className="p-0">
-        <SheetTitle className="sr-only">Details</SheetTitle>
+        <SheetTitle>Link details</SheetTitle>
         <SheetDescription className="sr-only">Edit this link and connect it to others.</SheetDescription>
       </SheetHeader>
       <LinkThumb path={item.thumb} host={item.host} seed={item.id} />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Download } from "lucide-react";
+import { FileJson, FileSpreadsheet, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function ExportOptions() {
@@ -25,9 +25,9 @@ export function ExportOptions() {
       setPending(null);
     }
   }
-  return <div className="space-y-3">
+  return <div className="space-y-3 text-center">
     <p className="text-sm text-muted-foreground">Export your whole library, including tags and manual connections. JSON keeps all metadata; CSV works in spreadsheets; Markdown is for notes. Thumbnail files and account secrets are excluded.</p>
-    {(["json", "csv", "markdown"] as const).map((format) => <Button key={format} variant="outline" className="h-11 w-full justify-start gap-3" disabled={pending !== null} onClick={() => download(format)}><Download aria-hidden="true" />{pending === format ? "Exporting…" : format === "markdown" ? "Markdown" : format.toUpperCase()}</Button>)}
+    {(["json", "csv", "markdown"] as const).map((format) => <Button key={format} variant="outline" className="h-11 w-full justify-center gap-3" disabled={pending !== null} onClick={() => download(format)}>{format === "json" ? <FileJson aria-hidden /> : format === "csv" ? <FileSpreadsheet aria-hidden /> : <FileText aria-hidden />}{pending === format ? "Exporting…" : format === "markdown" ? "Markdown" : format.toUpperCase()}</Button>)}
     <p role="status" className="text-sm text-destructive">{error}</p>
   </div>;
 }

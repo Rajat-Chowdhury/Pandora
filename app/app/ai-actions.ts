@@ -45,7 +45,7 @@ export async function getAiStatus(): Promise<AiStatus> {
   if (!userId) return { connected: false, shared: null };
   const [{ data }, used] = await Promise.all([
     supabase.from("ai_connections").select("provider,model,key_hint,status,last_error,checked_at").order("position"),
-    sharedAiEnabled() ? supabase.rpc("shared_ai_used").then((r) => r.data ?? 0) : Promise.resolve(null),
+    sharedAiEnabled() ? supabase.rpc("shared_ai_used").then((r) => r.error ? null : r.data ?? 0) : Promise.resolve(null),
   ]);
   const shared: SharedAi = used === null ? null : { used, limit: SHARED_DAILY_CALLS };
   if (!data?.length && !shared) return { connected: false, shared: null };

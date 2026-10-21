@@ -40,8 +40,11 @@ for (const width of [360, 1280]) test(`composer controls align at the bottom at 
       x: Math.max(0, bounds.x - 8), y: Math.max(0, bounds.y - 8), width: bounds.width + 16, height: bounds.height + 16,
     } });
   }
-  await expect(page.locator(".workspace-dock-shell .workspace-aura")).toHaveCSS("height", "74px");
-  {
+  await expect(page.locator(".workspace-dock-shell .workspace-aura")).toHaveCSS("height", `${(await dock.boundingBox())!.height + 16}px`);
+  if (width < 640) {
+    expect(searchBox.x).toBeCloseTo(addBox.x, 0);
+    expect(addBox.y - searchBox.y - searchBox.height).toBeCloseTo(8, 0);
+  } else {
     expect(searchBox.x - addBox.x - addBox.width).toBeCloseTo(8, 0);
     expect(Math.abs(searchBox.y - addBox.y)).toBeLessThan(1);
   }

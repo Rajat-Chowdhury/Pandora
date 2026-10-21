@@ -57,11 +57,11 @@ export function AddComposer({ formRef, submitRef, links, onLinksChange, tags, on
       <CollapsibleContent className="composer-tags-reveal"><ComposerTags disabled={running} value={tags} onChange={onTagsChange} existing={existingTags} rootColors={rootColors} onExit={() => onTagModeChange(false)} /></CollapsibleContent>
       {/* Row 3: actions. Close on the left; AI status, tags and Add on the right. */}
       <div className="flex items-center gap-2">
-        {onClose && <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" aria-label="Close" title="Close (Esc)" disabled={running} onClick={onClose}><X aria-hidden /></Button>}
+        {onClose && <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" aria-label="Close" title="Close (Esc)" disabled={running} onClick={onClose}><X aria-hidden /></Button>}
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {status}
-          <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" aria-label="Add a tag" aria-pressed={tagMode} title="Toggle tag mode" disabled={running} onClick={() => onTagModeChange(!tagMode)}><Tags aria-hidden />{tags.length > 0 && <span className="sr-only">{tags.length} selected</span>}</Button>
-          {running ? <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" aria-label="Stop after this batch" title="Stop after this batch" onClick={onStop}><Square aria-hidden className="size-3.5 fill-current" /></Button>
+          <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" aria-label="Add a tag" aria-pressed={tagMode} title="Toggle tag mode" disabled={running} onClick={() => onTagModeChange(!tagMode)}><Tags aria-hidden />{tags.length > 0 && <span className="sr-only">{tags.length} selected</span>}</Button>
+          {running ? <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" aria-label="Stop after this batch" title="Stop after this batch" onClick={onStop}><Square aria-hidden className="size-3.5 fill-current" /></Button>
             : <Button ref={submitRef} type="submit" size="icon" className="workspace-add size-10 shrink-0 overflow-hidden rounded-full" aria-label="Add" disabled={submitDisabled} onPointerMove={event => {
               const box = event.currentTarget.getBoundingClientRect();
               event.currentTarget.style.setProperty("--pointer-x", `${event.clientX - box.left}px`);

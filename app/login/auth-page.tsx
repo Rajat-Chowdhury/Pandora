@@ -37,7 +37,7 @@ async function AuthContent({ mode, searchParams }: { mode: AuthMode; searchParam
   return (
     <>
       {error && (
-        <p role="alert" className="mb-6 rounded-lg border border-destructive/40 p-3 text-sm text-destructive">
+        <p role="alert" className="auth-alert mb-6 rounded-xl border border-destructive/30 p-4 text-sm leading-6 text-destructive" style={{ backdropFilter: "var(--surface-glass-filter)", WebkitBackdropFilter: "var(--surface-glass-filter)" }}>
           ✕ That sign-in didn&apos;t go through. The link may have expired. Try again.
         </p>
       )}

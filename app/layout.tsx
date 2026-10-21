@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
 import { CardGlow } from "@/components/card-glow";
 import { Toaster } from "@/components/ui/sonner";
@@ -24,6 +24,8 @@ export const metadata: Metadata = {
   // Google Search Console ownership tag, needed for Google brand verification (D-287).
   verification: { google: "Xk3_sgzGxYRBuEdrEo_3dgP1ofTVzGj7Y2FpVEr4N9M" },
 };
+
+export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

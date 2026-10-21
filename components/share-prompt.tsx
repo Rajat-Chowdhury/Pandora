@@ -32,7 +32,7 @@ export function SharePrompt() {
       <h2 id="share-prompt-title" className="text-sm font-medium">Enjoying Pandora?</h2>
       <p className="text-muted-foreground">Please share us with the community.</p>
     </div>
-    <Button size="sm" className="gap-1.5 rounded-full [background:var(--control-accent)] text-[var(--control-accent-foreground)] hover:opacity-90" onClick={share}><Share2 aria-hidden className="size-3.5" />Share</Button>
+    <Button size="sm" className="gap-1.5 [background:var(--control-accent)] text-[var(--control-accent-foreground)] hover:opacity-90" onClick={share}><Share2 aria-hidden className="size-3.5" />Share</Button>
     <Button variant="ghost" size="icon-xs" aria-label="Not now" title="Not now" onClick={close}><X aria-hidden /></Button>
   </section>;
 }

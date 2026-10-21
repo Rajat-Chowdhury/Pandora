@@ -19,7 +19,7 @@ export function ReferenceCard({ item, roots, headerActions, tagContent, actions,
   floating?: boolean;
   glow?: boolean;
 }) {
-  return <div {...props} aria-label={item.title} className={`${glow ? "card-glow " : ""}${floating ? "pointer-events-auto absolute top-0 left-0 z-20 max-h-[calc(100%-1.5rem)] overflow-y-auto overscroll-contain" : "relative"} flex w-72 max-w-[calc(100%-1.5rem)] flex-col gap-3 rounded-xl border bg-popover p-3 shadow-lg *:shrink-0 ${props.className ?? ""}`}>
+  return <div {...props} aria-label={item.title} className={`reference-card ${glow ? "card-glow " : ""}${floating ? "pointer-events-auto absolute top-0 left-0 z-20 max-h-[calc(100%-1.5rem)] overflow-y-auto overscroll-contain" : "relative"} flex w-72 max-w-[calc(100%-1.5rem)] flex-col gap-3 rounded-xl border bg-popover p-3 shadow-lg *:shrink-0 ${props.className ?? ""}`}>
     <LinkThumb key={item.id} path={item.thumb} src={item.preview} host={item.host} seed={item.id} onReady={onReady} />
     <div className="flex items-start gap-2 px-1">
       <div className="min-w-0 flex-1 space-y-1">

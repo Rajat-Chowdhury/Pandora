@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -14,7 +14,7 @@ import { ChevronLeft, ChevronRight, CloudAlert, Search, Sparkle, X } from "lucid
 import { useQueryStates } from "nuqs";
 import { DockAura } from "@/components/dock-aura";
 import { TagViewTabs } from "@/components/tag-view-tabs";
-import { WorkspaceLoader } from "@/components/workspace-loader";
+import { WorkspaceLoader, WorkspaceStartup } from "@/components/workspace-loader";
 import { Button } from "@/components/ui/button";
 import { SearchComposer } from "@/components/search-composer";
 import { AddDialog } from "@/components/add-dialog";
@@ -34,7 +34,9 @@ const GraphCanvas = dynamic(() => import("@/components/graph-canvas"), { ssr: fa
 
 type Library = { existingTags: string[]; rootColors: [string, string][]; itemCount: number; items?: GraphItem[]; links?: { source: string; target: string }[]; sharedUrl?: string; askToShare?: boolean };
 
-export function Workspace({ email, name, avatarUrl, signOutAction, library: given }: { email: string; name?: string; avatarUrl?: string; signOutAction?: () => Promise<void>; library?: Library | Promise<Library> }) {
+export function Workspace({ email, name, avatarUrl, profileAvatar, interests, signOutAction, library: given }: { email: string; name?: string; avatarUrl?: string; profileAvatar?: string; interests?: string[]; signOutAction?: () => Promise<void>; library?: Library | Promise<Library> }) {
+  const startup = useContext(WorkspaceStartup);
+  const finishStartup = startup?.finish;
   // The library can arrive after the shell (D-234): tabs and profile first, the canvas loader until it's here.
   // A refresh hands over a new promise; the previous library stays on screen meanwhile.
   const streamed = given && "then" in given ? given : null;
@@ -75,6 +77,9 @@ export function Workspace({ email, name, avatarUrl, signOutAction, library: give
     return () => { for (const [id, cancel] of pending) { cancel(); toast.dismiss("delete-" + id); } };
   }, []);
   const items = useMemo(() => library?.items?.filter((item) => !pendingDeletes.has(item.id)), [library?.items, pendingDeletes]);
+  useEffect(() => {
+    if (library && !items?.length) finishStartup?.();
+  }, [library, items, finishStartup]);
   // The Search panel's result count and "did you mean" use the same search the graph dims by.
   const searched = tagView === "popular" ? popular?.items : items;
   const found = useMemo(() => searchItems(searched ?? [], submittedQuery), [searched, submittedQuery]);
@@ -399,14 +404,14 @@ export function Workspace({ email, name, avatarUrl, signOutAction, library: give
     onBusyChange: setCaptureBusy,
     onSettings: () => { returnFocus.current = profileTrigger.current; setPanel("settings"); },
   };
-  const panels = (<WorkspacePanels panel={panel} onClose={() => setPanel(null)} email={email} name={name} avatarUrl={avatarUrl} onReturnFocus={() => { if (returnFocus.current?.isConnected) returnFocus.current.focus(); else searchInput.current?.focus(); }} anchorRef={dock} backgroundMotion={backgroundMotion} onBackgroundMotionChange={setBackgroundMotion}
+  const panels = (<WorkspacePanels panel={panel} onClose={() => setPanel(null)} email={email} name={name} profileAvatar={profileAvatar} interests={interests} onReturnFocus={() => { if (returnFocus.current?.isConnected) returnFocus.current.focus(); else searchInput.current?.focus(); }} anchorRef={dock} backgroundMotion={backgroundMotion} onBackgroundMotionChange={setBackgroundMotion}
         view={view} onViewChange={setView} counts={counts} onTagUntagged={aiReady ? tagUntagged : undefined} tagging={tagging} onRemoveDead={removeDead} onManageTags={tagView === "your-tags" && library?.existingTags.length ? () => { setPanel(null); setManagingTags(true); } : undefined} />);
   return (
     <div data-populated={populated} data-loading={busy} data-background-motion={backgroundMotion} className="workspace relative isolate flex h-full min-h-96 flex-col overflow-hidden bg-background">
       {!populated && <div aria-hidden="true" className="workspace-aura workspace-empty-aura pointer-events-none absolute -z-10"><WorkspaceMesh animated={backgroundMotion} /></div>}
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-4 p-4 sm:p-6 [&>*]:pointer-events-auto">
         <TagViewTabs value={tagView} hintPopular={empty && !!library} onValueChange={(value) => { searchVersion.current++; setAsking(false); setSmart(null); setTagView(value); }} />
-        <ProfileMenu email={email} name={name} avatarUrl={avatarUrl} signOutAction={signOutAction} onPanel={(next) => { returnFocus.current = profileTrigger.current; setPanel(next); }} triggerRef={profileTrigger} />
+        <ProfileMenu busy={busy} email={email} name={name} avatarUrl={avatarUrl} signOutAction={signOutAction} onPanel={(next) => { returnFocus.current = profileTrigger.current; setPanel(next); }} triggerRef={profileTrigger} />
       </header>
       {(tagView === "popular" && !popular) || (tagView === "your-tags" && !library) ? (
         <section aria-label="Graph canvas" className="relative flex-1">
@@ -419,7 +424,7 @@ export function Workspace({ email, name, avatarUrl, signOutAction, library: give
         </section>
       ) : tagView === "your-tags" && items?.length ? (
         <section aria-label="Graph canvas" className="relative isolate flex-1">
-          <GraphCanvas key="mine" items={items} links={library!.links} rootColors={library!.rootColors} existingTags={library!.existingTags} query={submittedQuery} onApi={setGraph} focusId={focusId ?? resultId} onFocused={() => setFocusId(null)} review={review} onReview={reviewTo} onDelete={deleteNode} matches={lit} display={view} />
+          <GraphCanvas onReady={finishStartup} key="mine" items={items} links={library!.links} rootColors={library!.rootColors} existingTags={library!.existingTags} query={submittedQuery} onApi={setGraph} focusId={focusId ?? resultId} onFocused={() => setFocusId(null)} review={review} onReview={reviewTo} onDelete={deleteNode} matches={lit} display={view} />
         </section>
       ) : (
       <section aria-label="Graph canvas" className="flex flex-1 items-center justify-center px-6 pb-40 pt-28 sm:pb-28">

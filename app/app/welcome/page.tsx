@@ -30,7 +30,6 @@ async function Welcome({ searchParams }: Pick<PageProps<"/app/welcome">, "search
   const result = typeof ai === "string" ? ai : undefined;
   return <>
     <AiConnectNotice result={result} />
-    {/* Back from the OpenRouter round-trip (/ai/callback → /app → here): resume on the AI step. */}
-    <Onboarding email={String(data.claims.email ?? "Your account")} name={name.slice(0, 60)} choices={choices} interests={profile?.interests ?? []} startStep={result && profile?.display_name ? 1 : 0} next={done} />
+    <Onboarding email={String(data.claims.email ?? "Your account")} name={name.slice(0, 60)} choices={choices} interests={profile?.interests ?? []} next={done} />
   </>;
 }

@@ -297,7 +297,7 @@
   corner-shape: round;
 }
 
-.workspace .workspace-composer [data-slot="button"] {
+.workspace .workspace-composer [data-slot="button"]:is(.workspace-add, .workspace-add-opener) {
   border-radius: 9999px;
   corner-shape: round;
 }
@@ -417,7 +417,7 @@
 }
 
 /* Keep selected/open controls distinct even while hovered. */
-[data-slot="button"]:is([data-variant="ghost"], [data-variant="outline"], [data-variant="secondary"]):not(.workspace-add):not(:disabled):is([aria-expanded="true"], [aria-pressed="true"], :active),
+[data-slot="button"]:is([data-variant="ghost"], [data-variant="outline"], [data-variant="secondary"]):not(.workspace-add):not([data-favorite-toggle]):not(:disabled):is([aria-expanded="true"], [aria-pressed="true"], :active),
 .workspace-menu [role="menuitem"]:not([data-disabled]):active {
   background: var(--control-selected);
   color: var(--foreground);
@@ -433,8 +433,7 @@
   background: var(--control-hover);
 }
 
-/* Buttons, inputs and selects are pills everywhere (rounded at the source in components/ui); menu items keep the
-   control radius. */
+/* Utility buttons use the shared small rectangle; menu items retain the workspace control radius. */
 .workspace-menu [role="menuitem"] {
   border-radius: var(--workspace-control-radius);
 }
@@ -532,6 +531,21 @@
 @media (hover: hover) { .card-glow:hover::after, .landing-bento:hover > .card-glow::after, .landing-cards:hover > .card-glow::after { opacity: .42; } .card-glow:hover::before, .landing-cards:hover > .card-glow::before { opacity: .65; } }
 .card-glow:focus-within::after { opacity: .42; }
 .card-glow:focus-within::before { opacity: .65; }
+.reference-card :is([data-slot="button"], [data-card-actions] > a) { border-radius: var(--radius-lg); }
+@media (pointer: coarse) {
+  :is([data-slot="button"], [data-slot="select-trigger"], [data-slot="dialog-close"], [data-slot="sheet-close"]) { min-height: 44px; min-width: 44px; }
+  [data-slot="input"] { min-height: 44px; }
+  input, textarea, select { font-size: 16px; }
+  [role="menuitem"], .workspace-top-tabs [role="radio"] { min-height: 44px; }
+  .reference-card :is(button, a[target="_blank"]) { min-height: 44px; min-width: 44px; }
+}
+[data-slot="sheet-content"] { max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+@media (width < 40rem) {
+  .graph-filter-views .workspace-top-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; border-radius: var(--radius-xl); }
+  .graph-filter-views [role="radio"] { white-space: normal; min-height: 44px; }
+  .workspace > header { padding-top: max(16px, env(safe-area-inset-top)); padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+  .workspace > .absolute.bottom-0 { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+}
 @media (prefers-reduced-motion: reduce) { .card-glow::before, .card-glow::after { transition: none; } }
 
 /* Narrow dock containers use the same wrapped controls in app and embedded demos. */

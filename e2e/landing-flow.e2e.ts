@@ -48,7 +48,8 @@ for (const width of [320, 768, 1440]) test(`five local walkthrough scenes at ${w
   await expect(graph.locator("canvas")).toHaveCount(0);
   await expect(popular.getByRole("radio", { name: "Your tags" })).toBeDisabled();
   await expect(popular.getByRole("radio", { name: "Popular", exact: true })).toBeChecked();
-  await expect(popular.locator("canvas").first()).toBeVisible();
+  await expect(popular.locator("canvas")).toHaveCount(0);
+  await expect(popular.locator(".landing-popular-mini")).toHaveCount(6);
   await expect(popular.locator("img[src='/landing-thumbnails/12.jpg']")).toBeVisible();
   await popular.getByRole("button", { name: "Add to mine" }).click();
   await expect(popular.getByRole("status")).toContainText("One reference added locally");

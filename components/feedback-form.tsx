@@ -3,13 +3,14 @@
 import { useActionState, useState } from "react";
 import { submitFeedback } from "@/app/app/feedback";
 import { Button } from "@/components/ui/button";
+import { formFeedback } from "@/lib/form-feedback";
 import { Textarea } from "@/components/ui/textarea";
 
 export function FeedbackForm() {
   const [state, action, pending] = useActionState(submitFeedback, {});
   const [message, setMessage] = useState("");
   return (
-    <form action={action} className="space-y-3 pt-2">
+    <form action={action} onInvalidCapture={formFeedback} className="space-y-3 pt-2">
       <label htmlFor="feedback-message" className="block text-sm">What could be better?</label>
       <Textarea id="feedback-message" name="message" required maxLength={2000} rows={5} className="min-h-32"
         placeholder="Share a suggestion, report a problem, or tell us what’s working…"

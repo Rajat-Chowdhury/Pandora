@@ -17,7 +17,8 @@ import { rootColor, tagAncestors } from "@/lib/tags";
 import { asciiThumbSrc, fallbackAsciiSrc } from "@/lib/ascii";
 import { cardPosition, type Rect } from "@/lib/card-position";
 import { clusterPull } from "@/lib/graph-forces";
-import { constrainGraphCenter } from "@/lib/graph-camera";
+import { WorkspaceLoader } from "@/components/workspace-loader";
+import { constrainGraphCenter, constrainGraphDrag } from "@/lib/graph-camera";
 
 type Node = NodeObject<GraphNode>;
 export type GraphApi = { fit: () => void };
@@ -46,7 +47,7 @@ const FADE = 0.06; // search: everything unrelated to the results recedes furthe
 const SEARCH_ZOOM = 3.4; // a lone result is shown with its thumbnail and some context, not filling the screen
 const MAX_ZOOM = 12; // thumbnails (640px) stay sharp; titles stay readable
 // Screen px the fitted graph keeps clear of: header (brand, profile) on top, the dock below (D-39).
-const SAFE = { top: 84, bottom: 104, side: 32 };
+const SAFE = { top: 96, bottom: 172, side: 64 };
 const HIT_PX = 14; // minimum on-screen hover radius, however far out you zoom
 const ZOOM_OUT_ROOM = 0.7; // at most zoomed out, the whole graph still fills 70% of the clear area
 const TAP_PX = 24; // finger-sized reach for a tap on touch screens (D-166)
@@ -61,8 +62,11 @@ export default function GraphCanvas({
   existingTags = [],
   query,
   onApi,
+  onReady,
   focusId,
   focusOverview = false,
+  initialZoom,
+  padding = SAFE,
   onFocused,
   onAdd,
   links,
@@ -73,6 +77,7 @@ export default function GraphCanvas({
   display,
   readOnly = false,
   wheelZoom = true,
+  gestures = true,
   cardGlow = true,
 }: {
   items: GraphItem[];
@@ -82,12 +87,19 @@ export default function GraphCanvas({
   /** Public demonstrations can inspect references without editing saved tags. */
   readOnly?: boolean;
   wheelZoom?: boolean;
+  /** Embedded scenes let wheel and touch gestures scroll the surrounding page. */
+  gestures?: boolean;
   cardGlow?: boolean;
   onApi?: (api: GraphApi | null) => void;
+  onReady?: () => void;
   /** Fly to this item and open its card once it's on the graph (e.g. just saved). */
   focusId?: string | null;
   /** Keep surrounding groups in view when opening a walkthrough card. */
   focusOverview?: boolean;
+  /** Decorative walkthroughs can begin at thumbnail scale. */
+  initialZoom?: number;
+  /** Clearance for the controls surrounding this particular graph. */
+  padding?: typeof SAFE;
   onFocused?: () => void;
   /** Read-only graph (Popular, D-73): cards offer "Add to mine" instead of tag editing. */
   onAdd?: (item: GraphItem) => Promise<void>;
@@ -190,7 +202,9 @@ export default function GraphCanvas({
   const font = useRef("sans-serif");
   const [reduced] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches); // client-only component
   const fitted = useRef(false);
+  const cameraTouched = useRef(false);
   const cameraBounds = useRef<{ x: number[]; y: number[] } | null>(null);
+  const correctingCamera = useRef(false);
   const [minZoom, setMinZoom] = useState(0.3); // until the layout settles; then graph-relative (below)
   const pendingFit = useRef(false);
   // A just-tagged or just-saved link: centre on it once it settles into its cluster; `open` also zooms in and pins its card.
@@ -203,21 +217,21 @@ export default function GraphCanvas({
   const fitScale = (filter?: (n: Node) => boolean) => {
     const b = fg.current?.getGraphBbox(filter);
     if (!b) return null;
-    const k = Math.min((size.w - 2 * SAFE.side) / Math.max(b.x[1] - b.x[0], 1), (size.h - SAFE.top - SAFE.bottom) / Math.max(b.y[1] - b.y[0], 1));
+    const k = Math.min((size.w - 2 * padding.side) / Math.max(b.x[1] - b.x[0], 1), (size.h - padding.top - padding.bottom) / Math.max(b.y[1] - b.y[0], 1));
     return Number.isFinite(k) && k > 0 ? Math.min(k, MAX_ZOOM) : null;
   };
 
   /** Like zoomToFit, but centres in the usable area so nothing hides under the header or dock. */
-  const fitTo = (filter?: (n: Node) => boolean, maxZoom = MAX_ZOOM) => {
+  const fitTo = (filter?: (n: Node) => boolean, maxZoom = MAX_ZOOM, zoom?: number) => {
     const g = fg.current;
     const fitK = fitScale(filter);
-    const k = fitK && Math.min(fitK, maxZoom);
+    const k = fitK && Math.min(zoom ?? fitK, maxZoom);
     const b = g?.getGraphBbox(filter);
     if (!g || !k || !b) return;
     const ms = reduced ? 0 : 500;
     g.zoom(k, ms);
     // Shift so the graph's centre lands in the middle of the usable area, not the middle of the screen.
-    g.centerAt((b.x[0] + b.x[1]) / 2, (b.y[0] + b.y[1]) / 2 + (SAFE.bottom - SAFE.top) / 2 / k, ms);
+    g.centerAt((b.x[0] + b.x[1]) / 2, (b.y[0] + b.y[1]) / 2 + (padding.bottom - padding.top) / 2 / k, ms);
   };
 
   // Effects call the latest fitTo via this ref, so Reset view's API object stays stable across renders.
@@ -332,8 +346,9 @@ export default function GraphCanvas({
   useEffect(() => {
     if (!pendingFit.current) return;
     pendingFit.current = false;
-    fitRef.current();
-  }, [minZoom]);
+    if (cameraTouched.current) return;
+    fitRef.current(undefined, MAX_ZOOM, initialZoom);
+  }, [minZoom, initialZoom]);
 
   const setFocus = (node: Node | null) => {
     focus.current = node ? new Set([String(node.id), ...(adjacent.get(String(node.id)) ?? [])]) : null;
@@ -508,6 +523,7 @@ export default function GraphCanvas({
     showCard(node);
   };
   const press = useRef<{ x: number; y: number; t: number } | null>(null);
+  const blockPreviewClick = useRef(false);
   const moveFrame = useRef(0);
   const onPointerMove = (e: React.PointerEvent) => {
     if (e.pointerType !== "mouse" || !(e.target instanceof HTMLCanvasElement)) return;
@@ -516,6 +532,7 @@ export default function GraphCanvas({
     moveFrame.current = requestAnimationFrame(() => hover(buttons ? null : nodeAt(clientX, clientY, 0))); // no hover while panning or dragging
   };
   const onPointerDown = (e: React.PointerEvent) => {
+    if (e.button === 0 && e.target instanceof HTMLCanvasElement) cameraTouched.current = true;
     press.current = e.button === 0 && e.target instanceof HTMLCanvasElement ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
   };
   const onPointerUp = (e: React.PointerEvent) => {
@@ -523,7 +540,10 @@ export default function GraphCanvas({
     press.current = null;
     // A pan or a node drag isn't a click. Touch is also time-limited: a long press is not a tap.
     if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) > (touch ? 10 : 5) || (touch && e.timeStamp - start.t > 500)) return;
-    select(nodeAt(e.clientX, e.clientY, touch ? TAP_PX - HIT_PX : 0));
+    const node = nodeAt(e.clientX, e.clientY, touch ? TAP_PX - HIT_PX : 0);
+    // The preview can appear under this gesture's synthetic click; a fresh press on the card clears it.
+    blockPreviewClick.current = node?.kind === "item";
+    select(node);
   };
 
   const item = active?.item;
@@ -531,25 +551,37 @@ export default function GraphCanvas({
 
   return (
     <>
-    {!settled && (
-      <p role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
-        <span className="animate-pulse motion-reduce:animate-none">Arranging {items.length.toLocaleString()} links…</span>
-      </p>
-    )}
-    <div ref={box} onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerMove={onPointerMove} onPointerLeave={() => hover(null)} className={`absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none ${settled ? "opacity-100" : "opacity-0"}`}>
+    {!settled && <WorkspaceLoader label={`Arranging ${items.length.toLocaleString()} links`} />}
+    <div ref={box} data-scroll-through={!gestures || undefined} onWheelCapture={event => { if (wheelZoom && event.target instanceof HTMLCanvasElement) cameraTouched.current = true; }} onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerMove={onPointerMove} onPointerLeave={() => hover(null)} className={`absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none ${settled ? "opacity-100" : "opacity-0"}`}>
       {size.w > 0 && (
         <ForceGraph2D<GraphNode>
           ref={fg}
           width={size.w}
           height={size.h}
           graphData={armed ? data : EMPTY}
-          enableZoomInteraction={wheelZoom}
+          enableZoomInteraction={gestures && wheelZoom}
+          enablePanInteraction={gestures}
+          enableNodeDrag={gestures}
+          onNodeDrag={node => {
+            const g = fg.current;
+            if (!g) return;
+            const k = g.zoom(), thumbnail = node.kind === "item" && k >= THUMB_ZOOM;
+            const xPad = thumbnail ? 13 * k : 16, yPad = thumbnail ? 9 * k + 16 : 24;
+            const p = constrainGraphDrag(g.graph2ScreenCoords(node.x ?? 0, node.y ?? 0), { left: padding.side + xPad, top: padding.top + yPad, right: size.w - padding.side - xPad, bottom: size.h - padding.bottom - yPad });
+            const world = g.screen2GraphCoords(p.x, p.y);
+            node.x = node.fx = world.x;
+            node.y = node.fy = world.y;
+          }}
           onZoom={({ x, y, k }) => {
-            if (!cameraBounds.current || !fg.current) return;
-            const offset = (SAFE.bottom - SAFE.top) / (2 * k);
-            const center = constrainGraphCenter({ x, y: y - offset }, cameraBounds.current, size.w - 2 * SAFE.side, size.h - SAFE.top - SAFE.bottom, k);
-            // centerAt emits another zoom event; the tolerance stops recursive corrections at the boundary.
-            if (Math.abs(center.x - x) > 0.01 || Math.abs(center.y + offset - y) > 0.01) fg.current.centerAt(center.x, center.y + offset, 0);
+            if (!cameraBounds.current || !fg.current || correctingCamera.current) return;
+            const offset = (padding.bottom - padding.top) / (2 * k);
+            const center = constrainGraphCenter({ x, y: y - offset }, cameraBounds.current, size.w - 2 * padding.side, size.h - padding.top - padding.bottom, k, data.nodes as Node[]);
+            // centerAt synchronously emits zoom again, including while the library is resizing.
+            if (Math.abs(center.x - x) > 0.01 || Math.abs(center.y + offset - y) > 0.01) {
+              correctingCamera.current = true;
+              try { fg.current.centerAt(center.x, center.y + offset, 0); }
+              finally { correctingCamera.current = false; }
+            }
           }}
           onZoomEnd={({ k }) => {
             if (!readOnly || !fg.current) return;
@@ -557,7 +589,7 @@ export default function GraphCanvas({
             if (k >= THUMB_ZOOM) for (const node of data.nodes as Node[]) {
               if (!node.item?.preview || images.current.get(node.item.id)?.preview?.src === node.item.preview || matches && !matches.has(node.item.id)) continue;
               const p = fg.current.graph2ScreenCoords(node.x ?? 0, node.y ?? 0);
-              if (p.x < 24 || p.x > size.w - 24 || p.y < SAFE.top || p.y > size.h - SAFE.bottom) continue;
+              if (p.x < 24 || p.x > size.w - 24 || p.y < padding.top || p.y > size.h - padding.bottom) continue;
               const d = Math.hypot(p.x - size.w / 2, p.y - size.h / 2);
               if (d < distance) { distance = d; nearest = node.item; }
             }
@@ -600,6 +632,7 @@ export default function GraphCanvas({
             if (!armed || !fg.current) return;
             cameraBounds.current = fg.current.getGraphBbox() ?? null;
             setSettled(true);
+            onReady?.();
             for (const n of data.nodes as Node[]) if (n.x !== undefined && n.y !== undefined) positions.set(n.id, { x: n.x, y: n.y });
             // Zoom-out floor (D-167): just past the zoom that fits everything, so you can always see the whole graph
             // but never shrink it into empty space. Recomputed whenever the layout settles (new links, drags).
@@ -609,10 +642,13 @@ export default function GraphCanvas({
             const followed = want && (data.nodes as Node[]).find((n) => n.id === want.id);
             if (followed) goTo(followed, want.open);
             follow.current = null;
-            if (fitted.current || followed) return setMinZoom(floor); // fit once; later drags shouldn't move the camera
+            if (fitted.current || followed || cameraTouched.current) {
+              fitted.current = true;
+              return setMinZoom(floor); // Never undo a user's camera movement while the first layout was settling.
+            }
             fitted.current = true;
             // The first fit must wait for the new floor to apply, or a big graph's fit is clamped by the old one.
-            if (floor === minZoom) return fitTo();
+            if (floor === minZoom) return fitTo(undefined, MAX_ZOOM, initialZoom);
             pendingFit.current = true;
             setMinZoom(floor);
           }}
@@ -635,6 +671,8 @@ export default function GraphCanvas({
       {item && (
         <ReferenceCard ref={card} item={item} roots={roots} floating glow={cardGlow}
           data-node-preview role="dialog"
+          onPointerDownCapture={() => { blockPreviewClick.current = false; }}
+          onClickCapture={event => { if (blockPreviewClick.current && event.detail) { event.preventDefault(); event.stopPropagation(); } }}
           onPointerEnter={() => window.clearTimeout(hideTimer.current)}
           onFocus={() => (pinned.current = true)}
           onPointerLeave={() => showCard(null)}

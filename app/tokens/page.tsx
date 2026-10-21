@@ -20,7 +20,7 @@ const alphas = [82, 66, 40, 10, 4] as const;
 const hues = [25, 60, 95, 140, 175, 210, 245, 280, 315, 350];
 
 const type = [
-  ["Display · heading 60", "font-heading text-6xl leading-[1.05]", "Every inspiration, connected"],
+  ["Display · heading 60", "font-heading text-4xl leading-[1.05] sm:text-6xl", "Every inspiration, connected"],
   ["H2 · heading 36", "font-heading text-4xl", "Motion studies"],
   ["Card title · sans 16", "text-base", "Magic UI — animated components"],
   ["Body · sans 14", "text-sm text-foreground/82", "Saved from X while scrolling. Shimmer border on hover."],
@@ -113,10 +113,10 @@ export default function TokensPage() {
 
       <section id="workspace" aria-label="Workspace preview">
         <Label>Workspace · interactive UI preview</Label>
-        <div className="h-[640px] overflow-hidden rounded-xl border">
+        <div className="h-[min(640px,100dvh)] overflow-hidden rounded-xl border">
           {/* Filters live in the URL (nuqs), which needs a Suspense boundary under Cache Components. */}
           <Suspense>
-            <Workspace email="preview@example.com" library={{ itemCount: 0, existingTags: ["motion", "motion/scroll", "components/buttons"], rootColors: [["motion", "var(--workspace-coral)"], ["components", "var(--workspace-blue)"]] }} />
+            <Workspace email="preview@example.com" avatarUrl="/avatar/voxel-art/preview" profileAvatar="voxel-art/preview" library={{ itemCount: 0, existingTags: ["motion", "motion/scroll", "components/buttons"], rootColors: [["motion", "var(--workspace-coral)"], ["components", "var(--workspace-blue)"]] }} />
           </Suspense>
         </div>
       </section>

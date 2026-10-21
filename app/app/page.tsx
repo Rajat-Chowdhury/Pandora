@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { preconnect } from "react-dom";
 import { AiConnectNotice } from "@/components/ai-connect-notice";
 import { Workspace } from "@/components/workspace";
-import { WorkspaceLoader } from "@/components/workspace-loader";
+import { WorkspaceScreen } from "@/components/workspace-loader";
 import type { GraphItem } from "@/lib/graph";
 import { avatarSrc, isAvatar } from "@/lib/avatar";
 import { createClient } from "@/lib/supabase/server";
@@ -14,7 +14,7 @@ export const metadata = { title: "Graph · Pandora" };
 export default function AppPage({ searchParams }: PageProps<"/app">) {
   // Thumbnails load on hover (D-158): an open connection to storage makes that first image fast.
   preconnect(process.env.NEXT_PUBLIC_SUPABASE_URL!, { crossOrigin: "anonymous" });
-  return <main className="h-dvh"><Suspense fallback={<div className="relative h-full"><WorkspaceLoader /></div>}><SignedInWorkspace searchParams={searchParams} /></Suspense></main>;
+  return <main className="h-dvh"><WorkspaceScreen><Suspense fallback={null}><SignedInWorkspace searchParams={searchParams} /></Suspense></WorkspaceScreen></main>;
 }
 
 async function SignedInWorkspace({ searchParams }: Pick<PageProps<"/app">, "searchParams">) {
@@ -24,7 +24,7 @@ async function SignedInWorkspace({ searchParams }: Pick<PageProps<"/app">, "sear
 
   const [{ add, ai }, { data: profile }] = await Promise.all([
     searchParams,
-    supabase.from("profiles").select("display_name,avatar,onboarded_at,share_prompted_at").maybeSingle(),
+    supabase.from("profiles").select("display_name,avatar,interests,onboarded_at,share_prompted_at").maybeSingle(),
   ]);
   // First run (D-196): onboarding once, keeping a shared link and the AI connect result.
   if (!profile?.onboarded_at) {
@@ -37,7 +37,7 @@ async function SignedInWorkspace({ searchParams }: Pick<PageProps<"/app">, "sear
   const library = loadLibrary(supabase, typeof add === "string" ? add : undefined, !profile.share_prompted_at);
   const google = data.claims.user_metadata?.avatar_url ?? data.claims.user_metadata?.picture;
   const avatar = isAvatar(profile.avatar) ? avatarSrc(profile.avatar) : typeof google === "string" && google.startsWith("https://") ? google : undefined;
-  return <><AiConnectNotice result={typeof ai === "string" ? ai : undefined} /><Workspace email={String(data.claims.email ?? "Your account")} name={profile.display_name ?? undefined} avatarUrl={avatar} signOutAction={signOut} library={library} /></>;
+  return <><AiConnectNotice result={typeof ai === "string" ? ai : undefined} /><Workspace email={String(data.claims.email ?? "Your account")} name={profile.display_name ?? undefined} avatarUrl={avatar} profileAvatar={isAvatar(profile.avatar) ? profile.avatar : undefined} interests={profile.interests ?? []} signOutAction={signOut} library={library} /></>;
 }
 
 async function loadLibrary(supabase: Awaited<ReturnType<typeof createClient>>, sharedUrl: string | undefined, notAsked: boolean) {

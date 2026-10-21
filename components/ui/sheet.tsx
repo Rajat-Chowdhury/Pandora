@@ -6,6 +6,7 @@ import { Dialog as SheetPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
+const SheetTitleClose = React.createContext(false)
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
@@ -67,20 +68,7 @@ function SheetContent({
         )}
         {...props}
       >
-        {children}
-        {showCloseButton && (
-          <SheetPrimitive.Close data-slot="sheet-close" asChild>
-            <Button
-              variant="ghost"
-              className="absolute top-3 right-3"
-              size="icon-sm"
-            >
-              <XIcon
-              />
-              <span className="sr-only">Close</span>
-            </Button>
-          </SheetPrimitive.Close>
-        )}
+        <SheetTitleClose value={showCloseButton}>{children}</SheetTitleClose>
       </SheetPrimitive.Content>
     </SheetPortal>
   )
@@ -110,15 +98,19 @@ function SheetTitle({
   className,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Title>) {
+  const close = React.useContext(SheetTitleClose)
   return (
-    <SheetPrimitive.Title
+    <div className="flex min-w-0 items-center justify-between gap-4">
+      <SheetPrimitive.Title
       data-slot="sheet-title"
       className={cn(
         "font-heading text-base font-[550] text-heading",
         className
       )}
       {...props}
-    />
+      />
+      {close && <SheetPrimitive.Close data-slot="sheet-close" asChild><Button type="button" variant="ghost" size="icon-sm" aria-label="Close"><XIcon aria-hidden /></Button></SheetPrimitive.Close>}
+    </div>
   )
 }
 

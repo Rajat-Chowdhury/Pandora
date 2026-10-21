@@ -20,6 +20,18 @@ export async function saveProfile(name: string, avatar: string): Promise<{ error
   return error ? { error: "Couldn't save that. Try again." } : {};
 }
 
+/** Edit preferences without deleting or renaming any collection tags. */
+export async function updateProfile(name: string, avatar: string, input: string[]): Promise<{ error?: string }> {
+  const displayName = typeof name === "string" ? name.trim().replace(/\s+/g, " ") : "";
+  if (!displayName || displayName.length > 60) return { error: "Enter a name up to 60 characters." };
+  if (!isAvatar(avatar)) return { error: "Pick a profile picture." };
+  const interests = cleanInterests(input);
+  const { supabase, userId } = await signedIn();
+  if (!userId) return { error: "Your session ended. Sign in again." };
+  const { error } = await supabase.from("profiles").upsert({ id: userId, display_name: displayName, avatar, interests });
+  return error ? { error: "Couldn't save your profile. Try again." } : {};
+}
+
 /** Saves interests as empty root tags and marks onboarding done, so it never shows again. */
 export async function finishOnboarding(input: string[]): Promise<{ error?: string }> {
   const interests = cleanInterests(input);

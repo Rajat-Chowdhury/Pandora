@@ -9,7 +9,7 @@ export function LandingMesh() {
   const box = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    const observer = new IntersectionObserver(entries => setVisible(entries.at(-1)!.isIntersecting));
     observer.observe(box.current!);
     return () => observer.disconnect();
   }, []);

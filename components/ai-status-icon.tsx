@@ -15,7 +15,7 @@ export function AiStatusIcon({ available, checking = false, message, onSettings 
   const leave = () => { timer.current = setTimeout(() => setOpen(false), 200); };
   if (!available && !checking && onSettings) return <Popover open={open} onOpenChange={setOpen}>
     <PopoverTrigger asChild>
-      <Button ref={trigger} type="button" variant="ghost" size="icon" className="size-8 shrink-0 rounded-full text-muted-foreground" aria-label="AI unavailable" onMouseEnter={() => { clearTimeout(timer.current); hover.current = true; setOpen(true); }} onMouseLeave={leave} onKeyDown={() => { hover.current = false; }}>
+      <Button ref={trigger} type="button" variant="ghost" size="icon" className="size-8 shrink-0 text-muted-foreground" aria-label="AI unavailable" onMouseEnter={() => { clearTimeout(timer.current); hover.current = true; setOpen(true); }} onMouseLeave={leave} onKeyDown={() => { hover.current = false; }}>
         <CloudAlert aria-hidden className="size-4" />
       </Button>
     </PopoverTrigger>
@@ -28,7 +28,7 @@ export function AiStatusIcon({ available, checking = false, message, onSettings 
   </Popover>;
   return <Tooltip>
     <TooltipTrigger asChild>
-      <Button type="button" variant="ghost" size="icon" className="relative size-8 shrink-0 rounded-full text-muted-foreground" aria-label={checking ? "Checking AI" : available ? "AI available" : "AI unavailable"}>
+      <Button type="button" variant="ghost" size="icon" className="relative size-8 shrink-0 text-muted-foreground" aria-label={checking ? "Checking AI" : available ? "AI available" : "AI unavailable"}>
         {available || checking ? <Sparkles aria-hidden className="size-4" /> : <CloudAlert aria-hidden className="size-4" />}
       </Button>
     </TooltipTrigger>

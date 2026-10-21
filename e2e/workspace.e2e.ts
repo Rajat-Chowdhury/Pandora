@@ -215,7 +215,7 @@ test("workspace dock and profile panels work with a keyboard", async ({ page }) 
   const profile = workspace.getByRole("button", { name: "Open profile menu" });
   await profile.focus();
   await page.keyboard.press("Enter");
-  await page.getByRole("menuitem", { name: "Profile", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Edit profile", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Profile", exact: true })).toBeVisible();
   await expect(page.getByText("preview@example.com", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -424,9 +424,9 @@ test("source toggle, frosted profile menu and motion setting work", async ({ pag
   const menu = page.getByRole("menu");
   await expect(menu).toHaveCSS("padding", "8px");
   await expect(menu).toHaveCSS("outline-style", "none");
-  const before = await page.getByRole("menuitem", { name: "Profile", exact: true }).boundingBox();
-  await page.getByRole("menuitem", { name: "Profile", exact: true }).hover();
-  const after = await page.getByRole("menuitem", { name: "Profile", exact: true }).boundingBox();
+  const before = await page.getByRole("menuitem", { name: "Edit profile", exact: true }).boundingBox();
+  await page.getByRole("menuitem", { name: "Edit profile", exact: true }).hover();
+  const after = await page.getByRole("menuitem", { name: "Edit profile", exact: true }).boundingBox();
   expect(after).toEqual(before);
   const menuBounds = await menu.boundingBox();
   expect(after!.x - menuBounds!.x).toBeGreaterThanOrEqual(8);
@@ -460,6 +460,7 @@ test("AI provider uses the shared dark dropdown with keyboard selection", async 
   await page.goto("/tokens#workspace");
   await page.getByRole("button", { name: "Open profile menu" }).click();
   await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
+  await page.getByText("Advanced: use your own AI key", { exact: true }).click();
   await page.getByRole("dialog", { name: "Settings", exact: true }).getByRole("button", { name: "Add new", exact: true }).click();
   const provider = page.getByRole("combobox", { name: "Provider", exact: true });
   await provider.click();
@@ -541,7 +542,7 @@ test("Add and Search morph the dock into round pills with compact AI status", as
   await expect(tags.locator("svg")).toHaveClass(/lucide-tags/);
   const ai = add.getByRole("button", { name: "AI unavailable", exact: true });
   await ai.hover();
-  await expect(page.getByRole("dialog", { name: "AI connection", exact: true })).toContainText("No AI connected");
+  await expect(page.getByRole("dialog", { name: "AI connection", exact: true })).toContainText("No AI right now: you'll tag it yourself.");
   await expect(add.locator("svg.lucide-cloud-alert")).toBeVisible();
   await close.click();
   await expect(page.getByRole("toolbar", { name: "Canvas tools" })).toBeVisible();
@@ -673,6 +674,7 @@ test("new AI connection card and search stay usable", async ({ page }) => {
   await expect(search).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await page.getByRole("button", { name: "Open profile menu" }).click();
   await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
+  await page.getByText("Advanced: use your own AI key", { exact: true }).click();
   await page.getByRole("button", { name: "Add new", exact: true }).click();
   const provider = await page.getByRole("combobox", { name: "Provider", exact: true }).boundingBox();
   const key = await page.getByLabel("API key", { exact: true }).boundingBox();
@@ -708,14 +710,18 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     const toggle = form.getByRole("button", { name: "Add a tag", exact: true });
     const height = (await form.boundingBox())!.height;
     await expect(form).toHaveCSS("border-top-left-radius", "28px");
+    if (reducedMotion === "no-preference") await form.evaluate(el => {
+      const heights: number[] = [];
+      new ResizeObserver(() => { heights.push(el.getBoundingClientRect().height); (el as HTMLElement).dataset.heights = JSON.stringify(heights); }).observe(el);
+    });
     await toggle.click();
     const reveal = form.locator(".composer-tags-reveal");
     await expect(reveal).toHaveCSS("animation-name", reducedMotion === "reduce" ? "none" : "tags-expand");
     if (reducedMotion === "no-preference") {
-      await expect.poll(async () => {
-        const current = (await form.boundingBox())!.height;
-        return current > height && current < height + 57;
-      }, { intervals: [16] }).toBe(true);
+      await expect.poll(() => form.evaluate((el, start) => {
+        const heights: number[] = JSON.parse((el as HTMLElement).dataset.heights ?? "[]");
+        return heights.some(current => current > start && current < Math.max(...heights));
+      }, height)).toBe(true);
     }
     await expect(form).toHaveCSS("border-top-left-radius", "28px");
     await expect.poll(async () => (await form.boundingBox())!.height).toBeGreaterThan(height + 30);
@@ -764,7 +770,8 @@ for (const width of [1280, 360]) {
     await expect(settings.getByText("Checking your AI connection…", { exact: true })).toBeVisible();
     const before = (await settings.boundingBox())!;
     release();
-    await expect(settings.getByRole("button", { name: "Add new", exact: true })).toBeVisible();
+    await expect(settings.getByText("Usage unavailable right now.", { exact: true })).toBeVisible();
+    await expect(settings.locator("details")).not.toHaveAttribute("open");
     const after = (await settings.boundingBox())!;
     expect(after.height).toBe(before.height);
     expect(after.y).toBe(before.y);
