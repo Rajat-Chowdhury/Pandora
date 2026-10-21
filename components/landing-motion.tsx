@@ -106,23 +106,13 @@ export function LandingMotion({ children }: { children: ReactNode }) {
         gsap.from(block.children.length > 1 ? block.children : block, { opacity: 0, y: 28, duration: 0.8, ease: "power3.out", stagger: 0.08, scrollTrigger: { trigger: block, start: "top 85%", once: true } });
       }
     });
-    // The Add button's cloud follows the pointer inside every orb button (D-201), as in the app.
-    const follow = (event: PointerEvent) => {
-      const orb = (event.target as Element | null)?.closest<HTMLElement>(".landing-orb");      const targets = orb ? [orb] : [];
-      for (const target of targets) {
-        const box = target.getBoundingClientRect();
-        target.style.setProperty("--pointer-x", `${event.clientX - box.left}px`);
-        target.style.setProperty("--pointer-y", `${event.clientY - box.top}px`);
-      }
-    };
-    scope.addEventListener("pointermove", follow);
+    // Orb buttons' pointer-following cloud is handled site-wide by CardGlow (app/layout.tsx).
     return () => {
       cancelled = true;
       cancelAnimationFrame(anchorFrame);
       window.removeEventListener("load", restoreAnchor);
       window.removeEventListener("hashchange", onHashChange);
       media.revert();
-      scope.removeEventListener("pointermove", follow);
       scope.removeEventListener("click", navigate);
     };
   }, []);

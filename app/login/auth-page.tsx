@@ -41,7 +41,13 @@ async function AuthContent({ mode, searchParams }: { mode: AuthMode; searchParam
           ✕ That sign-in didn&apos;t go through. The link may have expired. Try again.
         </p>
       )}
-      <LoginForm mode={mode} next={typeof next === "string" ? next : undefined} />
+      <LoginForm key={mode} mode={mode} next={typeof next === "string" ? next : undefined} />
+      {(mode === "signin" || mode === "signup") && <p className="auth-footer">
+        {mode === "signin" ? "New to Pandora? " : "Already have an account? "}
+        <Link replace href={`${mode === "signin" ? "/signup" : "/login"}${typeof next === "string" ? `?next=${encodeURIComponent(next)}` : ""}`} className="text-foreground underline underline-offset-4">
+          {mode === "signin" ? "Create an account" : "Sign in"}
+        </Link>
+      </p>}
     </>
   );
 }

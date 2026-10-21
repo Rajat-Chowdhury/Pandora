@@ -6,7 +6,8 @@ test("allows relative paths", () => {
 });
 
 test("rejects open redirects and empty values", () => {
-  for (const bad of ["//evil.com", "/\\evil.com", "https://evil.com", "app", "", null, undefined]) {
+  // Browsers strip tabs and newlines, so "/\t/evil.com" would become "//evil.com".
+  for (const bad of ["//evil.com", "/\\evil.com", "/\t/evil.com", "/\n/evil.com", "/\r\n/evil.com", "https://evil.com", "app", "", null, undefined]) {
     expect(safeNext(bad)).toBe("/app");
   }
 });

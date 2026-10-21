@@ -17,6 +17,7 @@ import { rootColor, tagAncestors } from "@/lib/tags";
 import { asciiThumbSrc, fallbackAsciiSrc } from "@/lib/ascii";
 import { cardPosition, type Rect } from "@/lib/card-position";
 import { clusterPull } from "@/lib/graph-forces";
+import { constrainGraphCenter } from "@/lib/graph-camera";
 
 type Node = NodeObject<GraphNode>;
 export type GraphApi = { fit: () => void };
@@ -189,6 +190,7 @@ export default function GraphCanvas({
   const font = useRef("sans-serif");
   const [reduced] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches); // client-only component
   const fitted = useRef(false);
+  const cameraBounds = useRef<{ x: number[]; y: number[] } | null>(null);
   const [minZoom, setMinZoom] = useState(0.3); // until the layout settles; then graph-relative (below)
   const pendingFit = useRef(false);
   // A just-tagged or just-saved link: centre on it once it settles into its cluster; `open` also zooms in and pins its card.
@@ -542,6 +544,13 @@ export default function GraphCanvas({
           height={size.h}
           graphData={armed ? data : EMPTY}
           enableZoomInteraction={wheelZoom}
+          onZoom={({ x, y, k }) => {
+            if (!cameraBounds.current || !fg.current) return;
+            const offset = (SAFE.bottom - SAFE.top) / (2 * k);
+            const center = constrainGraphCenter({ x, y: y - offset }, cameraBounds.current, size.w - 2 * SAFE.side, size.h - SAFE.top - SAFE.bottom, k);
+            // centerAt emits another zoom event; the tolerance stops recursive corrections at the boundary.
+            if (Math.abs(center.x - x) > 0.01 || Math.abs(center.y + offset - y) > 0.01) fg.current.centerAt(center.x, center.y + offset, 0);
+          }}
           onZoomEnd={({ k }) => {
             if (!readOnly || !fg.current) return;
             let nearest: GraphItem | null = null, distance = Infinity;
@@ -589,6 +598,7 @@ export default function GraphCanvas({
           maxZoom={MAX_ZOOM}
           onEngineStop={() => {
             if (!armed || !fg.current) return;
+            cameraBounds.current = fg.current.getGraphBbox() ?? null;
             setSettled(true);
             for (const n of data.nodes as Node[]) if (n.x !== undefined && n.y !== undefined) positions.set(n.id, { x: n.x, y: n.y });
             // Zoom-out floor (D-167): just past the zoom that fits everything, so you can always see the whole graph

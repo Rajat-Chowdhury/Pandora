@@ -5,7 +5,7 @@ test("landing renders in dark mode and invites sign-up", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("finally in one place.");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(18, 18, 17)");
   await expect(page.getByRole("button", { name: "Join waitlist" })).toHaveCount(0);
-  await page.getByRole("main").getByRole("link", { name: "Create an account" }).first().click();
+  await page.getByRole("main").getByRole("link", { name: "Get started" }).first().click();
   await expect(page).toHaveURL(/\/signup$/);
   await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
 });

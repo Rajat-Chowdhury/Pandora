@@ -316,16 +316,19 @@
 }
 .workspace .workspace-composer button[type="submit"]:not(:disabled):hover { filter: brightness(1.08); }
 
-.workspace .workspace-add-opener,
-.workspace .workspace-add-opener:not(:disabled):hover {
+.workspace-add-opener,
+.workspace-add-opener:not(:disabled):hover {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   background: var(--popover);
   color: var(--foreground);
 }
-.workspace .workspace-add-opener::before,
-.workspace .workspace-add-opener::after {
+/* Glow ring (shared): the brand gradient flows round the edge on hover or keyboard focus, with a soft halo.
+   Used by the dock's Add button and the Google sign-in button, so the two stay identical (D-277). */
+.glow-ring { position: relative; isolation: isolate; border-radius: 9999px; }
+.glow-ring::before,
+.glow-ring::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -336,18 +339,20 @@
   transition: opacity 180ms ease-out;
   animation: processing-border-flow 6s linear infinite paused;
 }
-.workspace .workspace-add-opener::before { z-index: -1; filter: blur(8px); }
-.workspace .workspace-add-opener::after {
+.glow-ring::before { z-index: -1; filter: blur(8px); }
+.glow-ring::after {
+  z-index: 1;
   padding: 1px;
   mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
   mask-composite: exclude;
 }
 @media (hover: hover) {
-  .workspace .workspace-add-opener:hover::before { opacity: 0.3; animation-play-state: running; }
-  .workspace .workspace-add-opener:hover::after { opacity: 0.65; animation-play-state: running; }
+  .glow-ring:hover::before { opacity: 0.3; animation-play-state: running; }
+  .glow-ring:hover::after { opacity: 0.65; animation-play-state: running; }
 }
-.workspace .workspace-add-opener:focus-visible::before { opacity: 0.3; animation-play-state: running; }
-.workspace .workspace-add-opener:focus-visible::after { opacity: 0.65; animation-play-state: running; }
+.glow-ring:focus-visible::before, .glow-ring:focus-within::before { opacity: 0.3; animation-play-state: running; }
+.glow-ring:focus-visible::after, .glow-ring:focus-within::after { opacity: 0.65; animation-play-state: running; }
+@media (prefers-reduced-motion: reduce) { .glow-ring::before, .glow-ring::after { animation: none; } }
 .workspace[data-background-motion="false"] .workspace-add-opener::before,
 .workspace[data-background-motion="false"] .workspace-add-opener::after { animation: none; }
 
@@ -428,11 +433,8 @@
   background: var(--control-hover);
 }
 
-.workspace [data-slot="button"],
-.workspace-tool-panel [data-slot="button"],
-.workspace-tool-panel [data-slot="input"],
-.workspace-tool-panel [data-slot="textarea"],
-.workspace-dialog [data-slot="button"],
+/* Buttons, inputs and selects are pills everywhere (rounded at the source in components/ui); menu items keep the
+   control radius. */
 .workspace-menu [role="menuitem"] {
   border-radius: var(--workspace-control-radius);
 }
@@ -448,10 +450,7 @@
 
 /* Continuous corners where supported; the same radii remain the fallback. */
 @supports (corner-shape: superellipse(1.6)) {
-  .workspace [data-slot="button"], .workspace-dock,
-  .workspace-tool-panel, .workspace-tool-panel [data-slot="button"],
-  .workspace-tool-panel [data-slot="input"], .workspace-tool-panel [data-slot="textarea"],
-  .workspace-dialog, .workspace-dialog [data-slot="button"],
+  .workspace-dock, .workspace-tool-panel, .workspace-dialog,
   .workspace-menu, .workspace-menu [role="menuitem"] {
     corner-shape: var(--workspace-corner-shape);
   }

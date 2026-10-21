@@ -49,7 +49,7 @@ export default function Home() {
         <div className="landing-hero-copy">
           <h1 id="hero-title">Everything you noticed, <span className="landing-flow">finally in one place.</span></h1>
           <p className="landing-lede">Save the sites and details you notice. Your own AI tags them, and the graph brings them back when the next brief lands.</p>
-          <div className="landing-cta"><Button asChild variant="brand" size="brand-lg"><Link href="/signup">Create an account</Link></Button><Button asChild variant="brand-outline" size="brand-lg"><Link href="/login">Log in</Link></Button></div>
+          <div className="landing-cta"><Button asChild variant="brand" size="brand-lg"><Link href="/signup">Get started</Link></Button><Button asChild variant="brand-outline" size="brand-lg"><Link href="/login">Log in</Link></Button></div>
         </div>
         <LandingDemo items={sample.items} rootColors={sample.rootColors} />
       </section>

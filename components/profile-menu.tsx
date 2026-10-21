@@ -38,7 +38,8 @@ export function ProfileMenu({ email, name, avatarUrl, signOutAction, onPanel, tr
           <DropdownMenu.Item className={itemClass} onSelect={() => selectPanel("export")}><Download aria-hidden="true" className="size-4" />Export graph</DropdownMenu.Item>
           <DropdownMenu.Item className={itemClass} onSelect={() => selectPanel("feedback")}><MessageSquare aria-hidden="true" className="size-4" />Feedback</DropdownMenu.Item>
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
-          {signOutAction ? <form action={signOutAction}><DropdownMenu.Item asChild><button type="submit" className={`${itemClass} w-full text-destructive`}><LogOut aria-hidden="true" className="size-4" />Sign out</button></DropdownMenu.Item></form> : <DropdownMenu.Item disabled className={`${itemClass} text-destructive opacity-70`}><LogOut aria-hidden="true" className="size-4" />Sign out (preview)</DropdownMenu.Item>}
+          {/* Call the action directly: a form inside the menu is unmounted as the menu closes, before it can submit. */}
+          {signOutAction ? <DropdownMenu.Item className={`${itemClass} text-destructive`} onSelect={() => void signOutAction()}><LogOut aria-hidden="true" className="size-4" />Sign out</DropdownMenu.Item> : <DropdownMenu.Item disabled className={`${itemClass} text-destructive opacity-70`}><LogOut aria-hidden="true" className="size-4" />Sign out (preview)</DropdownMenu.Item>}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

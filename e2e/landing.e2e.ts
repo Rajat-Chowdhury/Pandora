@@ -140,7 +140,7 @@ test("header keeps dark glass at the top and button glow spreads across the pill
   await expect(header).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(header).toHaveCSS("backdrop-filter", /blur\(20px\)/);
   await expect(header).toHaveCSS("border-bottom-width", "0px");
-  const button = page.getByRole("main").getByRole("link", { name: "Create an account" });
+  const button = page.getByRole("main").getByRole("link", { name: "Get started" });
   await button.hover();
   expect(await button.evaluate(el => parseFloat(getComputedStyle(el, "::before").width) / el.clientWidth)).toBeGreaterThan(.85);
   await page.evaluate(() => scrollTo(0, 400));

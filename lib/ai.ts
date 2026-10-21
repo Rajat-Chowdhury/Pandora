@@ -4,8 +4,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 import { open } from "./secret-box";
 
-// Users bring their own AI (D-64); Pandora holds no key and pays for nothing (D-69).
-// Any failure means "do it by hand" plus a message saying why.
+// Pandora AI (D-279): everyone gets free shared AI through one OmniRoute gateway that pools free-tier providers and
+// falls through them as quotas run out; a direct OpenRouter key backs it up. Users may still bring their own keys
+// (tried first, outside the shared budget). Pandora pays for nothing (D-69). Any failure means "do it by hand".
 
 export const PROVIDERS = ["openrouter", "gemini", "openai", "anthropic", "groq"] as const;
 export type Provider = (typeof PROVIDERS)[number];
@@ -22,6 +23,12 @@ export const AI_MESSAGES: Record<AiReason, string> = {
   model: "The selected AI model isn't available. Pick another in Settings.",
   unavailable: "Your AI isn't responding right now. Try again in a minute.",
 };
+
+/** Shared AI per user per day (D-279): fair use of the free pool, so one person or script can't drain it for everyone. */
+export const SHARED_DAILY_CALLS = 60;
+const SHARED_SPENT = "You've used today's free Pandora AI. Tag by hand, try again tomorrow, or add your own AI key in Settings.";
+/** Pandora AI is on when the server has its gateway (or backup) configured; keys live only in server env vars. */
+export const sharedAiEnabled = () => Boolean((process.env.OMNIROUTE_URL && process.env.OMNIROUTE_KEY) || (process.env.OPENROUTER_BACKUP_KEY && process.env.OPENROUTER_BACKUP_MODEL));
 
 export class AiError extends Error {
   constructor(readonly reason: AiReason) {
@@ -125,11 +132,12 @@ export type AiOptions = { maxTokens?: number; images?: AiImage[]; json?: boolean
 const RETRY_AFTER_MS = 10 * 60_000;
 const LONG = 45_000; // tagging a batch with screenshots, or reading a whole library, takes longer than a ping
 
-/** One completion with the user's own key, optionally with screenshots. Throws AiError. */
-export async function complete(provider: Provider, key: string, model: string, system: string, prompt: string, opts: AiOptions = {}): Promise<string> {
+/** One completion, optionally with screenshots. "omniroute" is Pandora's shared gateway (OpenAI-compatible). Throws AiError. */
+export async function complete(provider: Provider | "omniroute", key: string, model: string, system: string, prompt: string, opts: AiOptions = {}): Promise<string> {
   const { maxTokens = 8000, images = [], json = false } = opts;
-  if (provider === "openrouter" || provider === "openai" || provider === "groq") {
-    const url = { openrouter: "https://openrouter.ai/api/v1", openai: "https://api.openai.com/v1", groq: "https://api.groq.com/openai/v1" }[provider] + "/chat/completions";
+  if (provider === "openrouter" || provider === "openai" || provider === "groq" || provider === "omniroute") {
+    const base = { openrouter: "https://openrouter.ai/api/v1", openai: "https://api.openai.com/v1", groq: "https://api.groq.com/openai/v1", omniroute: (process.env.OMNIROUTE_URL ?? "").replace(/\/$/, "") }[provider];
+    const url = base + "/chat/completions";
     const headers = provider === "openrouter" ? { ...bearer(key), "X-OpenRouter-Title": "Pandora" } : bearer(key);
     const content = images.length ? [{ type: "text", text: prompt }, ...images.map((i) => ({ type: "image_url", image_url: { url: `data:${i.mediaType};base64,${i.data}` } }))] : prompt;
     // No temperature or JSON mode here: reasoning models and some OpenRouter providers reject them; the prompt asks for JSON.
@@ -196,7 +204,8 @@ export async function runAi(supabase: SupabaseClient<Database>, system: string, 
   // A failure from the last 10 minutes waits at the back; an older one may have recovered (quotas reset), so it gets its turn again (D-184).
   const resting = (c: { status: string; checked_at: string | null }) => c.status === "error" && !!c.checked_at && Date.now() - Date.parse(c.checked_at) < RETRY_AFTER_MS;
   const conns = (await query).data?.filter((c) => c.model).sort((a, b) => Number(resting(a)) - Number(resting(b))) ?? [];
-  if (!conns.length) return { ok: false, reason: "not_connected", message: AI_MESSAGES.not_connected };
+  const shared = !only && sharedAiEnabled();
+  if (!conns.length && !shared) return { ok: false, reason: "not_connected", message: AI_MESSAGES.not_connected };
 
   let failure: AiReason = "unavailable";
   let first: { provider: Provider; reason: AiReason } | null = null; // the one you expected to answer
@@ -221,7 +230,43 @@ export async function runAi(supabase: SupabaseClient<Database>, system: string, 
       await mark({ status: "error", last_error: AI_MESSAGES[failure] });
     }
   }
+  // Then Pandora AI, shared by everyone: quietly, with no "switch?" notice (nothing for you to change).
+  if (shared) return askShared(supabase, system, prompt, opts);
   return { ok: false, reason: failure, message: AI_MESSAGES[failure] };
+}
+
+/**
+ * Pandora AI (D-279): one call from the shared free pool. The daily budget is taken first, atomically in the database
+ * (take_shared_ai only ever counts up, so it can't be reset from the browser). OmniRoute picks a free provider and
+ * falls through them as quotas run out; if the gateway itself is down, a direct OpenRouter free model answers.
+ */
+async function askShared(supabase: SupabaseClient<Database>, system: string, prompt: string, opts: AiOptions): Promise<AiResult> {
+  const { data: allowed, error } = await supabase.rpc("take_shared_ai", { p_limit: SHARED_DAILY_CALLS });
+  if (error) return { ok: false, reason: "unavailable", message: AI_MESSAGES.unavailable };
+  if (!allowed) return { ok: false, reason: "quota", message: SHARED_SPENT };
+  const routes: ["omniroute" | "openrouter", string | undefined, string | undefined][] = [
+    ["omniroute", process.env.OMNIROUTE_URL && process.env.OMNIROUTE_KEY, process.env.OMNIROUTE_MODEL || "auto"], // key only counts with a URL
+    ["openrouter", process.env.OPENROUTER_BACKUP_KEY, process.env.OPENROUTER_BACKUP_MODEL],
+  ];
+  let failure: AiReason = "unavailable";
+  for (const [endpoint, key, model] of routes) {
+    if (!key || !model) continue;
+    const ask = (o: AiOptions) => complete(endpoint, key, model, system, prompt, o);
+    try {
+      let text: string;
+      try {
+        text = await ask(opts);
+      } catch (err) {
+        if (!(err instanceof AiError && err.reason === "model" && opts.images?.length)) throw err;
+        text = await ask({ ...opts, images: [] }); // a free model that can't read screenshots tags from text
+      }
+      return { ok: true, text, model: "pandora-ai" };
+    } catch (err) {
+      failure = err instanceof AiError ? err.reason : "unavailable";
+    }
+  }
+  // Never "your key was rejected": these are Pandora's keys, not yours.
+  return { ok: false, reason: failure === "quota" ? "quota" : "unavailable", message: "Pandora AI is busy right now. Tag by hand, or try again in a minute." };
 }
 
 /**

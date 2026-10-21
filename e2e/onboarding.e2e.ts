@@ -5,7 +5,7 @@ test("onboarding is keyboard-reachable and calm under reduced motion", async ({ 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/tokens/welcome");
   await expect(page.getByRole("heading", { name: "What should we call you?" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Step 1 of 4" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Step 1 of 2" })).toBeVisible();
   const step = page.locator("main form");
   await expect(step).toHaveCSS("animation-name", "none");
 
@@ -18,6 +18,10 @@ test("onboarding is keyboard-reachable and calm under reduced motion", async ({ 
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("radio", { name: "Picture 2" })).toBeChecked();
   await expect(page.locator("label:has(input:checked)")).toHaveCSS("outline-style", "solid");
+  // Interests share the first page with name and picture (D-276), then Continue.
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Continue" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Motion" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Motion" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
 });

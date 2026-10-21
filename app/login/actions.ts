@@ -25,7 +25,7 @@ export async function signInWithGoogle(formData: FormData) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: await callbackUrl(field(formData, "next")) },
+    options: { redirectTo: await callbackUrl(field(formData, "next")), queryParams: { prompt: "select_account" } },
   });
   if (error) redirect("/login?error=google");
   redirect(data.url);

@@ -4,7 +4,6 @@ import { Eye, EyeOff } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { GoogleSignIn } from "@/components/google-sign-in";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { sendReset, setNewPassword, signInWithGoogle, signInWithPassword, signUp, verifyCode, type AuthState } from "./actions";
@@ -46,19 +45,19 @@ export function LoginForm({ mode = "signin", next }: { mode?: AuthMode; next?: s
           </div>
           {password === "new-password" && <p id="password-hint" className="text-xs text-muted-foreground">At least 8 characters.</p>}
         </div>}
-        <Button type="submit" className="h-10 w-full" disabled={pending}>{pending ? busy : submit}</Button>
+        <Button type="submit" variant="brand" size="brand-lg" className="w-full" disabled={pending}>{pending ? busy : submit}</Button>
         <p id="login-status" role="status" aria-live="polite" className="min-h-5 text-sm text-muted-foreground">{state.message}</p>
       </form>
       {(mode === "signin" || mode === "signup") && <div className="auth-social">
         <div aria-hidden className="flex items-center gap-3 text-xs text-muted-foreground">
           <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
         </div>
-        <GoogleSignIn next={next} fallback={<form action={signInWithGoogle}>
+        <form action={signInWithGoogle}>
           <input type="hidden" name="next" value={next ?? ""} />
-          <Button type="submit" variant="outline" className="h-11 w-full">
+          <Button type="submit" className="workspace-add-opener glow-ring h-10 w-full">
             <Image src="/google.svg" alt="" aria-hidden width={20} height={20} className="absolute left-4" />Continue with Google
           </Button>
-        </form>} />
+        </form>
       </div>}
     </div>
   );
@@ -79,7 +78,7 @@ function CodeForm({ start, next }: { start: AuthState; next?: string }) {
         <label htmlFor="code" className="block text-sm">Code</label>
         <Input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,12}" maxLength={12} required autoFocus className="h-10 font-mono tracking-[0.2em]" aria-describedby="code-status" />
       </div>
-      <Button type="submit" className="h-10 w-full" disabled={pending}>{pending ? "Checking…" : "Continue"}</Button>
+      <Button type="submit" variant="brand" size="brand-lg" className="w-full" disabled={pending}>{pending ? "Checking…" : "Continue"}</Button>
       <div className="flex items-center justify-between gap-4">
         <p id="code-status" role="status" aria-live="polite" className="min-h-5 text-sm text-muted-foreground">{state.message}</p>
         <Button type="submit" name="resend" value="1" variant="ghost" size="sm" formNoValidate disabled={pending}>Send a new code</Button>

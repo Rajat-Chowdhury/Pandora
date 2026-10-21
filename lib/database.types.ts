@@ -120,6 +120,8 @@ export type Database = {
     Functions: {
       merge_tag: { Args: { p_from: string; p_into: string }; Returns: undefined }
       rename_tag: { Args: { p_from: string; p_to: string }; Returns: undefined }
+      take_shared_ai: { Args: { p_limit: number }; Returns: boolean }
+      shared_ai_used: { Args: Record<string, never>; Returns: number }
     }
     Enums: { [_ in never]: never }
     CompositeTypes: { [_ in never]: never }

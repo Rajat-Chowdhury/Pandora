@@ -61,7 +61,7 @@ export function SearchComposer({ value, onChange, onSubmit, pending, onAdd, onFi
     style={multiline ? { borderRadius: "var(--workspace-composer-radius)" } : undefined}>
     {ripple && <span key={ripple.id} aria-hidden className="workspace-add-ripple" style={{ left: ripple.x, top: ripple.y }} onAnimationEnd={() => setRipple(null)} />}
     <form aria-label="Search inspirations" className={`relative flex items-end gap-2 ${multiline ? "flex-wrap" : ""}`} onSubmit={(event) => { event.preventDefault(); submit(); }}>
-      <Button ref={add} type="button" className="workspace-add-opener h-10 shrink-0 gap-1.5 rounded-full px-3.5" aria-label="Add new" title="Add new" aria-haspopup="dialog" onClick={onAdd}><Plus aria-hidden /><span className="relative -top-px">Add</span></Button>
+      <Button ref={add} type="button" className="workspace-add-opener glow-ring h-10 shrink-0 gap-1.5 rounded-full px-3.5" aria-label="Add new" title="Add new" aria-haspopup="dialog" onClick={onAdd}><Plus aria-hidden /><span className="relative -top-px">Add</span></Button>
       <label htmlFor="workspace-search" className="sr-only">Search inspirations</label>
       <textarea ref={inputRef} id="workspace-search" role="searchbox" aria-multiline="true" aria-describedby="workspace-search-hint" data-slot="composer"
         value={value} rows={1} spellCheck={false} enterKeyHint="send" placeholder="Search…"

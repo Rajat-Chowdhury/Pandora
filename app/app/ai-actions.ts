@@ -1,6 +1,6 @@
 "use server";
 
-import { AI_MESSAGES, AiError, listModels, PROVIDERS, runAi, runJson, type AiReason, type AiSwitch, type Provider } from "@/lib/ai";
+import { AI_MESSAGES, AiError, listModels, PROVIDERS, runAi, runJson, SHARED_DAILY_CALLS, sharedAiEnabled, type AiReason, type AiSwitch, type Provider } from "@/lib/ai";
 import { parseSearch, SEARCH_SYSTEM, searchPrompt } from "@/lib/ai-search";
 import { ADD_CHUNK, checkApproved, MAX_ADD, pickBatch, TAG_SYSTEM, tagBatchPrompt } from "@/lib/ai-tags";
 import { aiScreenshot, getPreview } from "@/lib/link-preview";
@@ -13,8 +13,13 @@ import { saveItem, setItemTags } from "./actions";
 
 type Fail = { error: string };
 export type AiConnection = { provider: Provider; model: string | null; keyHint: string | null; status: "ok" | "error"; lastError: string | null; checkedAt: string | null };
-/** `status` is "ok" when any connection works: Pandora falls through to it (D-178). */
-export type AiStatus = { connected: false } | { connected: true; status: "ok" | "error"; connections: AiConnection[] };
+/** Pandora AI's daily allowance for you (D-279); null when the server has no shared AI configured. */
+export type SharedAi = { used: number; limit: number } | null;
+/**
+ * `status` is "ok" when any of your connections works or Pandora AI has calls left today: Pandora falls through to it
+ * (D-178, D-279). `connections` are your own keys (optional).
+ */
+export type AiStatus = { connected: false; shared: null } | { connected: true; status: "ok" | "error"; connections: AiConnection[]; shared: SharedAi };
 
 /** Provider names arrive from the browser: only the known ones get through. */
 const asProvider = (value: unknown): Provider | null => (PROVIDERS.includes(value as Provider) ? (value as Provider) : null);
@@ -37,11 +42,16 @@ async function session() {
 /** What Settings shows, in fallback order. Never includes the key. */
 export async function getAiStatus(): Promise<AiStatus> {
   const { supabase, userId } = await session();
-  if (!userId) return { connected: false };
-  const { data } = await supabase.from("ai_connections").select("provider,model,key_hint,status,last_error,checked_at").order("position");
-  if (!data?.length) return { connected: false };
-  const connections = data.map((c) => ({ provider: c.provider as Provider, model: c.model, keyHint: c.key_hint, status: c.status as "ok" | "error", lastError: c.last_error, checkedAt: c.checked_at }));
-  return { connected: true, status: connections.some((c) => c.status === "ok") ? "ok" : "error", connections };
+  if (!userId) return { connected: false, shared: null };
+  const [{ data }, used] = await Promise.all([
+    supabase.from("ai_connections").select("provider,model,key_hint,status,last_error,checked_at").order("position"),
+    sharedAiEnabled() ? supabase.rpc("shared_ai_used").then((r) => r.data ?? 0) : Promise.resolve(null),
+  ]);
+  const shared: SharedAi = used === null ? null : { used, limit: SHARED_DAILY_CALLS };
+  if (!data?.length && !shared) return { connected: false, shared: null };
+  const connections = (data ?? []).map((c) => ({ provider: c.provider as Provider, model: c.model, keyHint: c.key_hint, status: c.status as "ok" | "error", lastError: c.last_error, checkedAt: c.checked_at }));
+  const working = connections.some((c) => c.status === "ok") || (!!shared && shared.used < shared.limit);
+  return { connected: true, status: working ? "ok" : "error", connections, shared };
 }
 
 /**

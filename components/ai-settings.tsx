@@ -8,7 +8,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { connectWithKey, disconnectAi, getAiStatus, listAiModels, reorderAiConnections, setAiModel, testAi, type AiConnection, type AiStatus } from "@/app/app/ai-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { NeonDrift } from "@/components/ui/neon-drift";
+import { Breathe } from "@/components/ui/breathe";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const LABEL = { openrouter: "OpenRouter", gemini: "Gemini", openai: "OpenAI", anthropic: "Anthropic", groq: "Groq" } as const;
@@ -18,7 +18,7 @@ const remembered = new Map<string, AiStatus>();
 
 function ConnectionCard({ provider, disabled, status, onMove, children }: { provider: keyof typeof LABEL; disabled: boolean; status: ReactNode; onMove: (step: number) => void; children: ReactNode }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: provider, disabled });
-  return <li ref={setNodeRef} aria-label={`${LABEL[provider]} connection`} className="card-glow relative min-w-0 space-y-3 rounded-xl border bg-card p-3" style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 1 : undefined, opacity: isDragging ? 0.85 : 1 }}>
+  return <li ref={setNodeRef} aria-label={`${LABEL[provider]} connection`} className="relative min-w-0 space-y-3 rounded-xl border bg-card p-3 transition-colors hover:border-foreground/25" style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 1 : undefined, opacity: isDragging ? 0.85 : 1 }}>
     <div className="flex flex-wrap items-center gap-2">
       <Button ref={setActivatorNodeRef} {...attributes} {...listeners} type="button" variant="ghost" size="icon-sm" aria-label={`Reorder ${LABEL[provider]}`} aria-describedby="ai-priority-hint" aria-pressed={undefined} title="Drag to change priority, or use Up and Down arrow keys" disabled={disabled} style={{ touchAction: "none" }} className="cursor-grab text-muted-foreground active:cursor-grabbing" onKeyDown={(event) => { if (event.key === "ArrowUp" || event.key === "ArrowDown") { event.preventDefault(); event.stopPropagation(); onMove(event.key === "ArrowUp" ? -1 : 1); } }}><GripVertical aria-hidden /></Button>
       <span className="text-sm font-medium">{LABEL[provider]}</span>
@@ -83,6 +83,7 @@ export function AiSettings({ account }: { account: string }) {
   }
 
   const connections = status?.connected ? status.connections : [];
+  const shared = status?.shared ?? null;
   const unused = PROVIDERS.filter((p) => !connections.some((c) => c.provider === p));
   const addable = unused.includes(provider) ? provider : unused[0];
   function reorder(provider: string, to: number) {
@@ -106,22 +107,29 @@ export function AiSettings({ account }: { account: string }) {
 
   return (
     <section aria-labelledby="ai-settings" className="min-h-96 space-y-3 rounded-lg border p-4 sm:min-h-80">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="ai-settings" className="flex items-center gap-2 font-sans text-sm"><Sparkles aria-hidden className="size-4 text-muted-foreground" />AI tagging and search</h3>
+      <h3 id="ai-settings" className="flex items-center gap-2 font-sans text-sm"><Sparkles aria-hidden className="size-4 text-muted-foreground" />AI tagging and search</h3>
+      {/* Pandora AI (D-279): free shared AI, nothing to connect. */}
+      {shared && <div className="space-y-1 rounded-xl border bg-card p-3">
+        <div className="flex items-center justify-between gap-2"><p className="text-sm">Pandora AI</p><span className="rounded-full border bg-muted px-2 py-0.5 text-[11px]">{shared.used < shared.limit ? "Included, free" : "Used up today"}</span></div>
+        <p className="text-xs leading-5 text-muted-foreground">Tags and searches for you, nothing to set up. {shared.used} of {shared.limit} uses today; it resets daily. When it&apos;s busy or used up, you can always tag by hand.</p>
+      </div>}
+      {checking && !connections.length && !shared && <p role="status" className="flex items-center gap-3 py-4 text-sm text-muted-foreground"><Breathe size={24} />Checking your AI connection…</p>}
+      <details open={connections.length > 0 || adding || !shared || undefined} className="group space-y-3">
+      <summary className={shared ? "cursor-pointer text-xs text-muted-foreground hover:text-foreground" : "sr-only"}>Advanced: use your own AI key</summary>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs leading-5 text-muted-foreground">
+          {shared ? "Optional. Your own keys are tried first, in this order, and don't count towards today's Pandora AI. Each provider bills its own use." : "Pandora tries these in order. If one runs out of quota, the next takes over. Each provider bills its own use."}
+        </p>
         {addable && !adding && <Button variant="outline" size="sm" disabled={busy || checking || loadFailed} onClick={() => { setMessage(null); setAdding(true); }}><Plus aria-hidden />Add new</Button>}
       </div>
-      <p className="text-xs leading-5 text-muted-foreground">
-        Pandora tries these in order. If one runs out of quota, the next takes over. Each provider bills its own use.
-      </p>
-      {checking && !connections.length && <p role="status" className="flex items-center gap-3 py-4 text-sm text-muted-foreground"><NeonDrift />Checking your AI connection…</p>}
-      {!checking && !loadFailed && !connections.length && <p className="text-xs text-muted-foreground">No AI connected. Add your own provider, or keep using Pandora manually.</p>}
+      {!checking && !loadFailed && !connections.length && !shared && <p className="text-xs text-muted-foreground">No AI connected. Add your own provider, or keep using Pandora manually.</p>}
       <p id="ai-priority-hint" className="sr-only">Drag the handle to change priority, or focus it and use the Up and Down arrow keys.</p>
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={({ active, over }) => { if (over) reorder(String(active.id), connections.findIndex((c) => c.provider === over.id)); }}>
       <SortableContext items={connections.map((c) => c.provider)} strategy={verticalListSortingStrategy}>
       <ol aria-label="AI connections" aria-busy={checking} className="space-y-2">
         {connections.map((c, index) => (
           <ConnectionCard key={c.provider} provider={c.provider} disabled={busy || checking} onMove={(step) => reorder(c.provider, index + step)} status={
-            <span title={c.status === "error" && !checking && !loadFailed ? c.lastError ?? undefined : undefined} className={`ml-auto inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] ${checking || loadFailed || c.status === "ok" ? "bg-muted text-foreground" : "border-destructive/30 bg-destructive/10 text-destructive"}`}>{checking ? <><NeonDrift size={12} />Connecting</> : loadFailed ? "Not checked" : c.status === "ok" ? "Active" : /credit|quota/i.test(c.lastError ?? "") ? "Out of credits" : /rate.?limit/i.test(c.lastError ?? "") ? "Rate limited" : "Not working"}</span>
+            <span title={c.status === "error" && !checking && !loadFailed ? c.lastError ?? undefined : undefined} className={`ml-auto inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] ${checking || loadFailed || c.status === "ok" ? "bg-muted text-foreground" : "border-destructive/30 bg-destructive/10 text-destructive"}`}>{checking ? <><Breathe size={12} />Connecting</> : loadFailed ? "Not checked" : c.status === "ok" ? "Active" : /credit|quota/i.test(c.lastError ?? "") ? "Out of credits" : /rate.?limit/i.test(c.lastError ?? "") ? "Rate limited" : "Not working"}</span>
           }>
             {c.keyHint && <p className="text-xs text-muted-foreground">Key ••••{c.keyHint}</p>}
             <div>
@@ -130,7 +138,7 @@ export function AiSettings({ account }: { account: string }) {
                 <SelectTrigger id={`ai-model-${c.provider}`} className="data-[size=default]:h-9 w-full min-w-0 text-sm"><SelectValue placeholder="Choose a model" /></SelectTrigger>
                 <SelectContent position="popper">
                   {[...new Set([...(c.model ? [c.model] : []), ...(models[c.provider] ?? [])])].map((model) => <SelectItem key={model} value={model}>{model}</SelectItem>)}
-                  {loadingModels === c.provider && <p role="status" className="flex items-center gap-2 px-2 py-1.5 text-xs text-muted-foreground"><NeonDrift size={16} />Loading models…</p>}
+                  {loadingModels === c.provider && <p role="status" className="flex items-center gap-2 px-2 py-1.5 text-xs text-muted-foreground"><Breathe size={16} />Loading models…</p>}
                 </SelectContent>
               </Select>
             </div>
@@ -150,7 +158,7 @@ export function AiSettings({ account }: { account: string }) {
             </div>
           </ConnectionCard>
         ))}
-        {adding && addable && <li className="card-glow relative rounded-xl border p-3">
+        {adding && addable && <li className="relative rounded-xl border p-3">
           <form aria-label="Add AI connection" className="space-y-3" onSubmit={(event) => {
             event.preventDefault();
             act(async () => {
@@ -181,7 +189,8 @@ export function AiSettings({ account }: { account: string }) {
       </ol>
       </SortableContext>
       </DndContext>
-      <p role={busy || message ? "status" : undefined} aria-label={busy || message ? "AI connection update" : undefined} aria-live="polite" className={`flex min-h-4 items-center gap-2 text-xs ${message?.error && !busy ? "text-destructive" : "text-muted-foreground"}`}>{busy ? <><NeonDrift size={16} />Updating connection…</> : message?.text}</p>
+      </details>
+      <p role={busy || message ? "status" : undefined} aria-label={busy || message ? "AI connection update" : undefined} aria-live="polite" className={`flex min-h-4 items-center gap-2 text-xs ${message?.error && !busy ? "text-destructive" : "text-muted-foreground"}`}>{busy ? <><Breathe size={16} />Updating connection…</> : message?.text}</p>
     </section>
   );
 }

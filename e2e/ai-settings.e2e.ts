@@ -54,12 +54,12 @@ for (const width of [360, 1280]) test(`AI connection cards, model menus and inli
   await expect(settings.getByRole("heading", { name: "AI tagging and search" })).toBeVisible();
   await expect(settings.getByRole("switch", { name: "Background motion", exact: true })).toHaveAccessibleDescription("Animates the empty canvas and the glows around the toolbar and Add button. Turn off to keep these effects still.");
   await expect(settings.getByText(/Pandora tries these in order/)).toBeVisible();
-  const loader = settings.locator('[data-loader="neon-drift"]');
+  const loader = settings.locator('[data-loader="breathe"]');
   await expect(loader).toBeVisible();
-  await expect(loader.locator("span")).toHaveCount(25);
-  await expect(loader.locator("span").first()).toHaveCSS("animation-name", "none");
+  await expect(loader.locator(".breathe-petal")).toHaveCount(6);
+  await expect(loader.locator(".breathe-petal").first()).toHaveCSS("animation-name", "none");
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(loader.locator("span").first()).not.toHaveCSS("animation-name", "none");
+  await expect(loader.locator(".breathe-petal").first()).not.toHaveCSS("animation-name", "none");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(settings).toHaveCSS("opacity", "1");
   await page.screenshot({ path: test.info().outputPath(`ai-loading-${width}.png`) });
@@ -74,7 +74,7 @@ for (const width of [360, 1280]) test(`AI connection cards, model menus and inli
   expect(calls).not.toContain("listAiModels");
   await gemini.getByRole("combobox", { name: "Gemini model" }).click();
   await expect(page.getByText("Loading models…", { exact: true })).toBeVisible();
-  await expect(page.getByRole("listbox").locator('[data-loader="neon-drift"]')).toBeVisible();
+  await expect(page.getByRole("listbox").locator('[data-loader="breathe"]')).toBeVisible();
   releaseModels();
   await page.getByRole("option", { name: "gemini-next", exact: true }).click();
   await expect(gemini.getByRole("combobox")).toHaveText("gemini-next");

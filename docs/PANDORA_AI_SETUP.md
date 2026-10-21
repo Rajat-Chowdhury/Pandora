@@ -1,0 +1,119 @@
+# Pandora AI: one shared OmniRoute on Oracle Cloud Always Free (D-279)
+
+Pandora gives every user free AI with nothing to connect. Your server runs one **OmniRoute** gateway that holds
+Pandora's free-tier accounts and falls through them when one runs out. Vercel calls it with one secret key.
+
+```
+Pandora (Vercel, server only) --HTTPS + key--> Caddy :443 --/v1 only--> OmniRoute (localhost) --> Gemini, Groq, Cerebras, Mistral, GitHub Models, OpenRouter
+                                                                         dashboard: only through an SSH tunnel
+```
+
+You enter every key and password yourself. None of them go in the repo or in chat.
+
+## 1. The free server (about 20 minutes)
+
+1. Sign up at **cloud.oracle.com** (Always Free; the card is for verification only). Pick a home region close to
+   your users. It can't be changed later.
+2. **Compute → Instances → Create instance**
+   - Image: **Ubuntu 24.04**
+   - Shape: **Ampere (VM.Standard.A1.Flex)**, 1 OCPU, 6 GB memory (Always Free covers up to 4 OCPU / 24 GB).
+     If it says "out of capacity", try another availability domain, or try again later.
+   - Add your SSH public key and create the instance. Note its **public IP**.
+3. **Networking → your VCN → Security list → Add ingress rules**: TCP **80** and **443** from `0.0.0.0/0`. Don't open 20128/20129.
+4. SSH in (`ssh ubuntu@<IP>`) and open the same ports in Ubuntu's firewall (Oracle images block them by default):
+   ```bash
+   sudo iptables -I INPUT 6 -p tcp --dport 80 -j ACCEPT && sudo iptables -I INPUT 6 -p tcp --dport 443 -j ACCEPT && sudo netfilter-persistent save
+   ```
+5. Install Docker:
+   ```bash
+   curl -fsSL https://get.docker.com | sudo sh && sudo usermod -aG docker ubuntu && exit
+   ```
+   (SSH back in afterwards.)
+
+## 2. OmniRoute (about 10 minutes)
+
+```bash
+git clone https://github.com/diegosouzapw/OmniRoute.git && cd OmniRoute
+cp .env.selfhost.example .env
+nano .env
+```
+In `.env` set:
+- `REQUIRE_API_KEY=true` (so nobody can use the AI without your key)
+- keep `APP_BIND_HOST=127.0.0.1` (only Caddy and your SSH tunnel can reach it)
+- `OMNIROUTE_MEMORY_MB=1024`
+
+```bash
+docker compose -f docker-compose.selfhost.yml up -d
+```
+
+## 3. HTTPS for the API only (Caddy)
+
+You need a hostname. Either point a subdomain you own (for example `ai.yourdomain.com`) at the IP, or use the free
+`<ip-with-dashes>.sslip.io` (for example `152-70-1-2.sslip.io`), which works with no DNS setup.
+
+```bash
+sudo apt install -y caddy
+sudo tee /etc/caddy/Caddyfile >/dev/null <<'EOF'
+YOUR-HOSTNAME {
+  handle /v1/* {
+    reverse_proxy 127.0.0.1:20128
+  }
+  respond 404
+}
+EOF
+sudo systemctl reload caddy
+```
+Caddy fetches the HTTPS certificate on its own. Only `/v1/...` is public; the dashboard isn't.
+
+## 4. The dashboard, privately, through an SSH tunnel
+
+On your own computer:
+```bash
+ssh -L 20128:127.0.0.1:20128 ubuntu@<IP>
+```
+Then open **http://localhost:20128**:
+1. Set the dashboard password in the wizard. It asks for a one-time token: run `docker logs omniroute | grep BOOTSTRAP` on the server.
+2. **Providers**: connect Pandora's free accounts (sign up for each with a Pandora email):
+   - Google AI Studio (Gemini): aistudio.google.com → API key. Reads screenshots, so put it first.
+   - Groq: console.groq.com/keys
+   - Cerebras: cloud.cerebras.ai
+   - Mistral: console.mistral.ai, Experiment (free) plan
+   - GitHub Models: a GitHub token with the "models" permission
+   - OpenRouter: openrouter.ai/keys (free models: 50 a day; a one-time $10 top-up raises it to 1,000 a day for good)
+3. **Combos**: create one named **`pandora-free`**, strategy **priority**, in this order: Gemini Flash → Groq Llama 3.3 70B
+   → Cerebras → Mistral Small → GitHub Models → OpenRouter free.
+4. **Endpoints**: create an API key, limited to the `pandora-free` combo. Copy it; it goes into Vercel only.
+
+Check it from your computer:
+```bash
+curl https://YOUR-HOSTNAME/v1/chat/completions -H "Authorization: Bearer YOUR-OMNIROUTE-KEY" -H "Content-Type: application/json" -d '{"model":"pandora-free","messages":[{"role":"user","content":"Say OK"}]}'
+```
+
+## 5. Point Pandora at it (Vercel)
+
+Vercel → project **pandora** → Settings → Environment Variables (Production; add Preview too if you like):
+
+| Name | Value | Type |
+|---|---|---|
+| `OMNIROUTE_URL` | `https://YOUR-HOSTNAME/v1` | plain |
+| `OMNIROUTE_KEY` | the OmniRoute key from step 4 | **Sensitive** |
+| `OMNIROUTE_MODEL` | `pandora-free` | plain |
+| `OPENROUTER_BACKUP_KEY` (optional) | a separate OpenRouter key, used only if your server is down | **Sensitive** |
+| `OPENROUTER_BACKUP_MODEL` (optional) | a model ID ending in `:free` from openrouter.ai/models | plain |
+
+Then **Redeploy**. For local testing, put the same values in `.env.local`. Never add the `NEXT_PUBLIC_` prefix: these
+must stay on the server.
+
+## How it behaves
+
+- Everyone gets **60 Pandora AI calls a day** (one call tags up to 10 links, or runs one search). The database counts
+  them, and users can't reset their own count.
+- Order: a user's own keys (optional, under Settings → Advanced) → Pandora AI (OmniRoute falls through the free
+  providers) → the OpenRouter backup → manual tagging and search.
+- Settings shows "Pandora AI: Included, free · x of 60 today".
+
+## Upkeep
+
+- Free tiers change. If OmniRoute's dashboard shows a provider failing, swap it in the combo; no deploy needed.
+- Updates: `cd OmniRoute && git pull && docker compose -f docker-compose.selfhost.yml up -d`
+- Back up `OmniRoute/data/` now and then (it holds the encrypted provider keys).

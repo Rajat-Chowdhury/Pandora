@@ -52,11 +52,14 @@ for (const width of [360, 1280]) test(`composer controls align at the bottom at 
   await expect(text).toHaveCSS("height", "160px");
   const textBox = (await text.boundingBox())!;
   const buttons = ["Close", "Add a tag", "Add"];
+  // Three rows (D-264): the action buttons share one row below the text, at every width.
+  const rows = new Set<number>();
   for (const name of buttons) {
     const button = (await form.getByRole("button", { name, exact: true }).boundingBox())!;
-    if (width < 640) expect(button.y - textBox.y - textBox.height).toBeCloseTo(8, 0);
-    else expect(Math.abs(button.y + button.height - textBox.y - textBox.height)).toBeLessThan(1);
+    expect(button.y).toBeGreaterThanOrEqual(textBox.y + textBox.height);
+    rows.add(Math.round(button.y));
   }
+  expect(rows.size).toBe(1);
   const bounds = (await form.boundingBox())!;
   expect(bounds.x).toBeGreaterThanOrEqual(0);
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);

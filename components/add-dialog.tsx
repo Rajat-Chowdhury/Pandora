@@ -314,7 +314,7 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
 
   if (!isOpen) return null;
   const host = preview ? new URL(preview.url).hostname : "";
-  const hint = ai === "ok" ? "Your AI tags them." : ai === "down" ? "Your AI isn't answering: a link is added untagged and tagged once it's back." : ai === "none" ? "No AI connected: you'll tag it yourself, or connect one in Settings." : "Checking your AI connection…";
+  const hint = ai === "ok" ? "AI tags them for you." : ai === "down" ? "AI is busy right now: a link is added untagged and tagged once it's back." : ai === "none" ? "No AI right now: you'll tag it yourself." : "Checking AI…";
 
   return (
     <div className="workspace-composer-view mx-auto w-full space-y-2" onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), close())}>
