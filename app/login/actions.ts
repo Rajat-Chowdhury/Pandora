@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { isPwned } from "@/lib/pwned";
 import { safeNext } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/server";
 
@@ -14,6 +15,7 @@ const emailOf = (formData: FormData) => field(formData, "email").trim().toLowerC
 // Supabase hashes with bcrypt, which reads at most 72 bytes.
 const passwordProblem = (password: string) =>
   password.length < 8 ? "Use at least 8 characters." : new TextEncoder().encode(password).length > 72 ? "Use 72 characters or fewer." : null;
+const LEAKED = "That password has appeared in a data breach. Choose a different one.";
 const tooMany = (error: { status?: number } | null) => error?.status === 429;
 
 async function callbackUrl(next: string) {
@@ -53,6 +55,7 @@ export async function signUp(_: AuthState, formData: FormData): Promise<AuthStat
   if (!EMAIL.test(email)) return { message: "Enter a valid email address." };
   const weak = passwordProblem(password);
   if (weak) return { message: weak };
+  if (await isPwned(password)) return { message: LEAKED };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: await callbackUrl(field(formData, "next")) } });
@@ -98,6 +101,7 @@ export async function setNewPassword(_: AuthState, formData: FormData): Promise<
   const password = field(formData, "password");
   const weak = passwordProblem(password);
   if (weak) return { message: weak };
+  if (await isPwned(password)) return { message: LEAKED };
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password });
   if (error?.code === "same_password") return { message: "Choose a password you haven't used here before." };
