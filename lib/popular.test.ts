@@ -16,3 +16,9 @@ test("the shipped CollectUI set converts without errors", () => {
   expect(items.length).toBe(seed.length);
   expect(new Set(items.map((i) => i.id)).size).toBe(items.length); // ids are node ids: must be unique
 });
+
+test("Popular retains remote previews without treating video URLs as stored thumbnails", () => {
+  const preview = "https://cdn.collectui.com/reference.mp4";
+  const { items } = toPopular([{ url: "https://collectui.com/a", title: "A", image: preview, tags: ["motion"] }]);
+  expect(items[0]).toMatchObject({ thumb: null, preview });
+});

@@ -7,16 +7,15 @@ import { AiSettings } from "@/components/ai-settings";
 import { Button } from "@/components/ui/button";
 import { FeedbackForm } from "@/components/feedback-form";
 import { ExportOptions } from "@/components/export-options";
-import { DockPanel } from "@/components/dock-panel";
-import { GraphFilters, type GraphFiltersProps } from "@/components/graph-filters";
+import { FiltersPanel } from "@/components/filters-panel";
+import { type GraphFiltersProps } from "@/components/graph-filters";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 
 export type WorkspacePanel = "add" | "filters" | "profile" | "settings" | "export" | "feedback" | null;
 // "add" is the real capture dialog (components/add-dialog.tsx); these are the simple panels.
-const titles = { filters: "Filters", profile: "Profile", settings: "Settings", feedback: "Feedback", export: "Export graph" };
+const titles = { profile: "Profile", settings: "Settings", feedback: "Feedback", export: "Export graph" };
 const descriptions = {
-  filters: "Make a little space for what you’re looking for.",
   profile: "The person behind this collection.",
   settings: "A quiet workspace, by design.",
   feedback: "Help shape Pandora. Tell us what you think.",
@@ -35,10 +34,7 @@ export function WorkspacePanels({ panel, onClose, email, name, avatarUrl, onRetu
   onBackgroundMotionChange: (enabled: boolean) => void;
 } & GraphFiltersProps) {
   if (panel === "filters") return (
-    <DockPanel open onOpenChange={(open) => { if (!open) onClose(); }} anchorRef={anchorRef} title={titles.filters} description={descriptions.filters}
-      onCloseAutoFocus={(event) => { event.preventDefault(); onReturnFocus(); }}>
-      <GraphFilters {...filters} />
-    </DockPanel>
+    <FiltersPanel open onOpenChange={(open) => { if (!open) onClose(); }} anchorRef={anchorRef} onReturnFocus={onReturnFocus} {...filters} />
   );
   return (
     <Dialog open={panel !== null && panel !== "add"} onOpenChange={(open) => { if (!open) onClose(); }}>

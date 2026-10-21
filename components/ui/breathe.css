@@ -1,0 +1,36 @@
+/* Breathe (D-235): fully open, this is the brand mark; the loop folds it to one circle and back while turning. */
+.breathe {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  isolation: isolate;
+  animation: breathe-turn 3.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+/* Each arm points up from the centre at its own angle; its petal (half the mark wide) slides out by its own radius. */
+.breathe-arm {
+  position: absolute;
+  inset: 0;
+}
+.breathe-petal {
+  position: absolute;
+  left: 25%;
+  top: 25%;
+  width: 50%;
+  height: 50%;
+  border-radius: 50%;
+  opacity: 0.72;
+  mix-blend-mode: screen;
+  translate: 0 -50%;
+  animation: breathe-open 3.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes breathe-turn {
+  0%, 100% { transform: rotate(-60deg) scale(0.55); }
+  50% { transform: rotate(0deg) scale(1); }
+}
+@keyframes breathe-open {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .breathe, .breathe-petal { animation: none; }
+}

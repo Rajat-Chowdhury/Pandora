@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { LoginForm, type AuthMode } from "./login-form";
+import { AuthGlow } from "./auth-glow";
+import "./auth.css";
 
 // Static shell prerenders; only the part that reads ?next / ?error streams in.
 export function AuthPage({ title, intro, mode, footer, searchParams }: {
@@ -11,19 +13,20 @@ export function AuthPage({ title, intro, mode, footer, searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
-    <main className="flex flex-1 items-center justify-center px-4 py-16">
-      <div className="w-full max-w-sm space-y-8">
-        <header className="space-y-2">
-          <Link href="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-            <span aria-hidden="true" className="brand-icon block size-5" />Pandora
+    <main className="auth-page">
+      <AuthGlow />
+      <div className="auth-content">
+        <header className="auth-header">
+          <Link href="/" aria-label="Pandora home" className="auth-brand">
+            <span aria-hidden="true" className="brand-icon block size-12" />
           </Link>
-          <h1 className="text-4xl">{title}</h1>
+          <h1>{title}</h1>
           {intro && <p className="text-sm text-muted-foreground">{intro}</p>}
         </header>
         <Suspense fallback={<LoginForm mode={mode} />}>
           <AuthContent mode={mode} searchParams={searchParams} />
         </Suspense>
-        {footer && <p className="text-sm text-muted-foreground">{footer}</p>}
+        {footer && <p className="auth-footer">{footer}</p>}
       </div>
     </main>
   );

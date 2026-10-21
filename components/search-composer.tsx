@@ -10,7 +10,7 @@ export function SearchComposer({ value, onChange, onSubmit, pending, onAdd, onFi
   onSubmit: () => void;
   pending: boolean;
   onAdd: () => void;
-  onFilters: () => void;
+  onFilters?: () => void;
   filtersOpen: boolean;
   onFit: () => void;
   canFit: boolean;
@@ -75,7 +75,7 @@ export function SearchComposer({ value, onChange, onSubmit, pending, onAdd, onFi
       </Button>}
       <div ref={actions} className="ml-auto flex shrink-0 items-center gap-2">
         {children}
-        <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="Filters" title="Filters" aria-haspopup="dialog" aria-expanded={filtersOpen} onClick={onFilters}><SlidersHorizontal aria-hidden /></Button>
+        <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="Filters" title="Filters" disabled={!onFilters} aria-haspopup="dialog" aria-expanded={filtersOpen} onClick={onFilters}><SlidersHorizontal aria-hidden /></Button>
         <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="Reset view" title="Fit all nodes, or the current search and filter matches" disabled={!canFit} onClick={onFit}><Maximize aria-hidden /></Button>
         {hasText && <Button ref={send} type="submit" size="icon" className="workspace-add size-10 overflow-hidden" aria-label="Send search query" title="Send query (Enter)" disabled={pending} aria-busy={pending} onPointerMove={(event) => {
           const box = event.currentTarget.getBoundingClientRect();

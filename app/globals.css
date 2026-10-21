@@ -56,10 +56,14 @@
   /* Only non-neutral UI colour; errors always pair it with an icon and text */
   --destructive: oklch(0.7 0.13 25);
   /* D-43: Lovable-inspired workspace colour, kept out of neutral surface tokens. */
-  --workspace-blue: oklch(0.59 0.2 264);
-  --workspace-pink: oklch(0.7 0.21 346);
-  --workspace-coral: oklch(0.72 0.19 32);
-  --workspace-aurora-stops: var(--workspace-blue), transparent 22%, var(--workspace-pink) 40%, transparent 58%, var(--workspace-coral) 76%, var(--workspace-blue);
+  --workspace-blue-soft: #82BCFF;
+  --workspace-blue: #2483FF;
+  --workspace-pink: #FF66F4;
+  --workspace-coral: #FF3029;
+  --workspace-orange: #FE7B02;
+  /* The brand gradient (D-235), as in the landing footer: blue at the core, out through pink, coral and orange to pale peach. */
+  --workspace-aurora-stops: var(--workspace-blue), var(--workspace-blue-soft) 17%, var(--workspace-pink) 33%, var(--workspace-coral) 50%, var(--workspace-orange) 67%, var(--workspace-peach) 83%, var(--workspace-blue);
+  --brand-gradient: linear-gradient(90deg, var(--workspace-blue), var(--workspace-blue-soft), var(--workspace-pink), var(--workspace-coral), var(--workspace-orange), var(--workspace-peach));
   --workspace-cyan: oklch(0.82 0.12 226);
   --workspace-lilac: oklch(0.91 0.045 295);
   --workspace-peach: oklch(0.93 0.055 35);
@@ -195,7 +199,7 @@
 }
 
 .workspace[data-populated="true"][data-loading="true"] .workspace-aura {
-  opacity: 0.12;
+  opacity: 0.18;
   transform: scale(1);
   transition-delay: 400ms;
 }
@@ -236,12 +240,12 @@
   to { --processing-angle: 360deg; }
 }
 
+/* The brand mark in its own colours (D-235): the breathe loader, fully open. */
 .brand-icon {
-  background: currentColor;
-  mask: url("/brand.svg") center / contain no-repeat;
+  background: url("/brand.svg") center / contain no-repeat;
 }
 
-.workspace-dock, .workspace-notice {
+.workspace-dock, .workspace-composer, .workspace-notice {
   border-color: color-mix(in oklch, var(--foreground) 22%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in oklch, var(--foreground) 8%, transparent);
 }
@@ -259,7 +263,8 @@
   background: linear-gradient(120deg, var(--workspace-peach), var(--workspace-lilac));
 }
 
-.workspace-dock, .workspace-notice, .workspace-top-tabs, .workspace-tool-panel, .workspace-menu,
+/* Empty and populated composers share the same glass surface and fallbacks. */
+.workspace-dock, .workspace-composer, .workspace-notice, .workspace-top-tabs, .workspace-tool-panel, .workspace-menu,
 [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"],
 .workspace [data-slot="button"].workspace-profile {
   background-color: var(--surface-glass);
@@ -267,7 +272,7 @@
 }
 
 @supports not (backdrop-filter: blur(1px)) {
-  .workspace-dock, .workspace-notice, .workspace-top-tabs, .workspace-tool-panel, .workspace-menu,
+  .workspace-dock, .workspace-composer, .workspace-notice, .workspace-top-tabs, .workspace-tool-panel, .workspace-menu,
   [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"],
   .workspace [data-slot="button"].workspace-profile {
     background-color: var(--card);
@@ -275,7 +280,7 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .workspace-dock, .workspace-notice, .workspace-top-tabs, .workspace-tool-panel, .workspace-menu,
+  .workspace-dock, .workspace-composer, .workspace-notice, .workspace-top-tabs, .workspace-tool-panel, .workspace-menu,
   [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"],
   .workspace [data-slot="button"].workspace-profile {
     background-color: var(--card);
@@ -358,9 +363,7 @@
 
 .workspace .workspace-add::before, .workspace-add-ripple {
   background:
-    radial-gradient(circle at 25% 35%, var(--workspace-coral), transparent 65%),
-    radial-gradient(circle at 75% 35%, var(--workspace-pink), transparent 65%),
-    radial-gradient(circle at 50% 80%, var(--workspace-blue), transparent 70%);
+    radial-gradient(circle at 20% 30%, var(--workspace-blue-soft), transparent 60%), radial-gradient(circle at 40% 35%, var(--workspace-blue), transparent 65%), radial-gradient(circle at 65% 40%, var(--workspace-pink), transparent 60%), radial-gradient(circle at 80% 60%, var(--workspace-coral), transparent 65%), radial-gradient(circle at 55% 80%, var(--workspace-orange), transparent 70%), radial-gradient(circle at 30% 0%, var(--workspace-peach), transparent 65%);
   pointer-events: none;
 }
 
@@ -509,3 +512,69 @@
   from { height: var(--radix-collapsible-content-height); opacity: 1; overflow: hidden; }
   to { height: 0; opacity: 0; overflow: hidden; }
 }
+
+/* Workspace loader bar (D-234): eases towards 90% while content loads; static at 90% with reduced motion. */
+.workspace-loader-bar {
+  width: 90%;
+  background: var(--brand-gradient);
+  animation: workspace-loader-fill 8s cubic-bezier(0.1, 0.8, 0.2, 1) both;
+}
+@keyframes workspace-loader-fill {
+  from { width: 4%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-loader-bar { animation: none; }
+}
+/* Shared card lighting (D-243), including cards inside portals. */
+.card-glow { isolation: isolate; }
+.card-glow::before, .card-glow::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; opacity: 0; transition: opacity .25s; }
+.card-glow::before { z-index: -1; background: radial-gradient(700px 540px at calc(var(--pointer-x, 50%) - 120px) calc(var(--pointer-y, 50%) - 40px), color-mix(in oklch, var(--workspace-blue) 12%, transparent), transparent), radial-gradient(650px 580px at calc(var(--pointer-x, 50%) + 160px) calc(var(--pointer-y, 50%) + 50px), color-mix(in oklch, var(--workspace-pink) 7%, transparent), transparent), radial-gradient(760px 620px at var(--pointer-x, 50%) calc(var(--pointer-y, 50%) + 160px), color-mix(in oklch, var(--workspace-orange) 4%, transparent), transparent); }
+.card-glow::after { z-index: 2; padding: 1px; background: radial-gradient(680px circle at var(--pointer-x, 50%) var(--pointer-y, 50%), var(--workspace-blue-soft), var(--workspace-blue) 25%, var(--workspace-pink) 42%, var(--workspace-coral) 58%, var(--workspace-orange) 65%, transparent 75%); mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0); mask-composite: exclude; }
+@media (hover: hover) { .card-glow:hover::after, .landing-bento:hover > .card-glow::after, .landing-cards:hover > .card-glow::after { opacity: .42; } .card-glow:hover::before, .landing-cards:hover > .card-glow::before { opacity: .65; } }
+.card-glow:focus-within::after { opacity: .42; }
+.card-glow:focus-within::before { opacity: .65; }
+@media (prefers-reduced-motion: reduce) { .card-glow::before, .card-glow::after { transition: none; } }
+
+/* Narrow dock containers use the same wrapped controls in app and embedded demos. */
+.workspace-dock { container-type: inline-size; container-name: search-dock; }
+@container search-dock (width < 360px) {
+ .workspace-dock form { flex-wrap: wrap; }
+ .workspace-dock textarea[role=searchbox] { order: -1; width: 100%; flex-basis: 100%; }
+ .workspace-dock form > div { gap: 4px; }
+ .workspace-dock .workspace-add-opener { padding-inline: 10px; }
+}
+
+.workspace-dock form[aria-label="Search inspirations"] { row-gap: 8px; }
+
+/* Shared error recovery layout; background and controls reuse the workspace system. */
+.error-screen { position: relative; isolation: isolate; display: grid; min-height: 100dvh; width: 100%; place-items: center; overflow: hidden; padding: 32px 24px; background: var(--background); color: var(--foreground); text-align: center; }
+.error-screen-content { display: flex; flex-direction: column; align-items: center; gap: 16px; max-width: 480px; }
+.error-screen-content > a { margin-bottom: 16px; }
+
+/* Buttons. `.landing-orb` is the app's Add button (D-201): the peach-to-lilac pill, with a coral, pink and blue cloud that follows the pointer. */
+.landing-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding-inline: 16px; border-radius: 999px; font-size: 14px; font-weight: 500; white-space: nowrap; transition: background-color .2s, transform .2s var(--ease, cubic-bezier(.16, 1, .3, 1)); }
+.landing-btn:active { transform: scale(.98); }
+.landing-btn-lg { height: 46px; padding-inline: 22px; font-size: 15px; }
+.landing-btn-ghost { border: 1px solid color-mix(in oklch, var(--foreground) 18%, transparent); color: var(--foreground); background: color-mix(in oklch, var(--background) 40%, transparent); backdrop-filter: blur(12px); }
+.landing-btn-ghost:hover { background: var(--control-hover); }
+.landing-orb { position: relative; isolation: isolate; overflow: hidden; background: var(--control-accent); color: var(--control-accent-foreground); }
+.landing-orb::before { content: ""; position: absolute; z-index: -1; left: var(--pointer-x, 50%); top: var(--pointer-y, 50%); width: max(120px, 90%); height: 100px; border-radius: 50%; pointer-events: none;
+  filter: blur(18px); transform: translate(-50%, -50%); opacity: 0; transition: opacity .15s ease-out;
+  background: radial-gradient(circle at 20% 30%, var(--workspace-blue-soft), transparent 60%), radial-gradient(circle at 40% 35%, var(--workspace-blue), transparent 65%), radial-gradient(circle at 65% 40%, var(--workspace-pink), transparent 60%), radial-gradient(circle at 80% 60%, var(--workspace-coral), transparent 65%), radial-gradient(circle at 55% 80%, var(--workspace-orange), transparent 70%); }
+@media (hover: hover) { .landing-orb:hover::before { opacity: 1; } }
+.landing-orb:focus-visible::before { opacity: 1; }
+
+
+/* Keep the field's full proportions; transparent colour pockets emerge near the bottom. */
+.workspace-empty-aura {
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 75% 60% at 12% 110%, color-mix(in oklch, var(--workspace-blue) 55%, transparent), transparent 85%),
+    radial-gradient(ellipse 75% 60% at 92% 110%, color-mix(in oklch, var(--workspace-pink) 42%, transparent), transparent 85%),
+    radial-gradient(ellipse 65% 55% at 52% 115%, color-mix(in oklch, var(--workspace-orange) 32%, transparent), transparent 85%);
+  mask-image: linear-gradient(to bottom, transparent 40%, rgb(0 0 0 / .02) 50%, rgb(0 0 0 / .15) 65%, rgb(0 0 0 / .65) 85%, black 100%);
+}
+.workspace-empty-aura::after { display: none; }
+@media (width < 40rem) { .landing-btn { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .landing-btn, .landing-orb::before { transition: none; } }

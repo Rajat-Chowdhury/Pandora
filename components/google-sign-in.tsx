@@ -49,13 +49,13 @@ export function GoogleSignIn({ next, fallback }: { next?: string; fallback: Reac
         location.assign(safeNext(next));
       },
     });
-    google.renderButton(box.current, { type: "standard", theme: "filled_black", size: "large", shape: "rectangular", text: "continue_with", logo_alignment: "center", width: Math.min(box.current.offsetWidth, 400) });
+    google.renderButton(box.current, { type: "standard", theme: "outline_dark", size: "large", shape: "pill", text: "continue_with", logo_alignment: "left", width: Math.min(box.current.offsetWidth, 400) });
   };
 
   if (failed) return fallback;
   return <>
     <Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" onReady={() => void start()} onError={() => setFailed(true)} />
-    <div ref={box} className="flex min-h-10 w-full justify-center" />
+    <div ref={box} className="auth-google flex min-h-11 w-full justify-center" />
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
   </>;
 }

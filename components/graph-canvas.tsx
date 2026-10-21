@@ -1,20 +1,21 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, ExternalLink, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import ForceGraph2D, { type ForceGraphMethods, type NodeObject } from "react-force-graph-2d";
 import { setItemTags } from "@/app/app/actions";
+import { ReferenceCard, ReferenceTags as TagList, AddToMine } from "@/components/reference-card";
 import { FavoriteButton } from "@/components/favorite-button";
 import { LinkThumb, thumbSrc } from "@/components/link-thumb";
-import { TagChip } from "@/components/tag-chip";
 import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
 import { buildGraph, neighbours, searchItems, tagNodeId, type GraphItem, type GraphNode } from "@/lib/graph";
 import type { GraphView } from "@/lib/graph-view";
-import { rootColor, tagAncestors, tagColor } from "@/lib/tags";
+import { rootColor, tagAncestors } from "@/lib/tags";
 import { asciiThumbSrc, fallbackAsciiSrc } from "@/lib/ascii";
+import { cardPosition, type Rect } from "@/lib/card-position";
 import { clusterPull } from "@/lib/graph-forces";
 
 type Node = NodeObject<GraphNode>;
@@ -23,7 +24,9 @@ export type GraphApi = { fit: () => void };
 /** From this many links, the first layout runs hidden behind a status line instead of visibly untangling (D-159). */
 const LARGE_GRAPH = 300;
 /** A card image baked once at a fixed size, cropped like object-fit: cover, with rounded corners. */
-function bake(img: HTMLImageElement) {
+function bake(img: HTMLImageElement | HTMLVideoElement) {
+  const width = img instanceof HTMLVideoElement ? img.videoWidth : img.naturalWidth;
+  const height = img instanceof HTMLVideoElement ? img.videoHeight : img.naturalHeight;
   const card = document.createElement("canvas");
   card.width = CARD_PX[0];
   card.height = CARD_PX[1];
@@ -31,8 +34,8 @@ function bake(img: HTMLImageElement) {
   ctx.beginPath();
   ctx.roundRect(0, 0, card.width, card.height, card.width * (1.5 / 22));
   ctx.clip();
-  const s = Math.max(card.width / img.naturalWidth, card.height / img.naturalHeight);
-  ctx.drawImage(img, (card.width - img.naturalWidth * s) / 2, (card.height - img.naturalHeight * s) / 2, img.naturalWidth * s, img.naturalHeight * s);
+  const s = Math.max(card.width / width, card.height / height);
+  ctx.drawImage(img, (card.width - width * s) / 2, (card.height - height * s) / 2, width * s, height * s);
   return card;
 }
 const CARD_PX = [330, 210] as const; // shortcut: one bake size (~0.28 MB each); past ~7.5× zoom on 2× screens cards soften slightly, bake per zoom band if that shows
@@ -58,6 +61,7 @@ export default function GraphCanvas({
   query,
   onApi,
   focusId,
+  focusOverview = false,
   onFocused,
   onAdd,
   links,
@@ -68,6 +72,7 @@ export default function GraphCanvas({
   display,
   readOnly = false,
   wheelZoom = true,
+  cardGlow = true,
 }: {
   items: GraphItem[];
   rootColors: [string, string][];
@@ -76,9 +81,12 @@ export default function GraphCanvas({
   /** Public demonstrations can inspect references without editing saved tags. */
   readOnly?: boolean;
   wheelZoom?: boolean;
+  cardGlow?: boolean;
   onApi?: (api: GraphApi | null) => void;
   /** Fly to this item and open its card once it's on the graph (e.g. just saved). */
   focusId?: string | null;
+  /** Keep surrounding groups in view when opening a walkthrough card. */
+  focusOverview?: boolean;
   onFocused?: () => void;
   /** Read-only graph (Popular, D-73): cards offer "Add to mine" instead of tag editing. */
   onAdd?: (item: GraphItem) => Promise<void>;
@@ -105,6 +113,53 @@ export default function GraphCanvas({
   const card = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [active, setActive] = useState<Node | null>(null); // hovered or pinned item with a card
+  const previewSize = useRef<{ node: Node | null; width: number; height: number; dirty: boolean }>({ node: null, width: 0, height: 0, dirty: true });
+  const positionPreview = useCallback(() => {
+    const element = card.current, canvas = box.current, graph = fg.current;
+    if (!element || !canvas || !graph || !active) return;
+    const frame = canvas.getBoundingClientRect(), viewport = window.visualViewport;
+    const left = viewport?.offsetLeft ?? 0, top = viewport?.offsetTop ?? 0;
+    const bounds = { left: Math.max(12, left - frame.left + 12), top: Math.max(12, top - frame.top + 12), right: Math.min(frame.width - 12, left + (viewport?.width ?? innerWidth) - frame.left - 12), bottom: Math.min(frame.height - 12, top + (viewport?.height ?? innerHeight) - frame.top - 12) };
+    if (bounds.right <= bounds.left || bounds.bottom <= bounds.top) return;
+    const obstacles: Rect[] = [];
+    document.querySelectorAll<HTMLElement>(".workspace-top-tabs, .workspace-profile, .workspace-dock-shell, .workspace-notice, .workspace-tool-panel, .landing-demo-dock, .landing-demo-tools, .landing-header, [data-sonner-toast]").forEach(control => {
+      if (control.contains(element) || element.contains(control) || !control.getClientRects().length || getComputedStyle(control).visibility === "hidden") return;
+      const r = control.getBoundingClientRect();
+      if (r.right > frame.left && r.left < frame.right && r.bottom > frame.top && r.top < frame.bottom) obstacles.push({ left: r.left - frame.left, top: r.top - frame.top, right: r.right - frame.left, bottom: r.bottom - frame.top });
+    });
+    const anchor = graph.graph2ScreenCoords(active.x ?? 0, active.y ?? 0);
+    element.style.maxWidth = `${Math.floor(bounds.right - bounds.left)}px`;
+    const width = element.offsetWidth;
+    if (previewSize.current.dirty || previewSize.current.node !== active || previewSize.current.width !== width) {
+      // Measure without the previous card's clamp or scrollbar affecting the new thumbnail's aspect ratio.
+      element.style.maxHeight = "none";
+      previewSize.current = { node: active, width, height: Math.ceil(element.getBoundingClientRect().height) + 1, dirty: false };
+    }
+    const placement = cardPosition(anchor, width, previewSize.current.height, bounds, obstacles);
+    element.style.maxHeight = placement.height + "px";
+    element.style.overflowY = placement.height < previewSize.current.height ? "auto" : "hidden";
+    element.style.transform = `translate(${placement.x}px, ${placement.y}px)`;
+  }, [active]);
+  useEffect(() => {
+    if (!active) return;
+    let frame = 0;
+    const update = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(positionPreview); };
+    const resize = new ResizeObserver(update);
+    if (box.current) resize.observe(box.current);
+    if (card.current) resize.observe(card.current);
+    const changes = new MutationObserver(records => {
+      if (records.some(record => record.type === "childList" && card.current?.contains(record.target))) previewSize.current.dirty = true;
+      if (records.some(record => record.type === "childList" || record.target instanceof Element && record.target.closest("[data-sonner-toaster]"))) update();
+    });
+    changes.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "data-state"] });
+    addEventListener("scroll", update, true);
+    addEventListener("resize", update);
+    visualViewport?.addEventListener("resize", update);
+    visualViewport?.addEventListener("scroll", update);
+    update();
+    return () => { cancelAnimationFrame(frame); resize.disconnect(); changes.disconnect(); removeEventListener("scroll", update, true); removeEventListener("resize", update); visualViewport?.removeEventListener("resize", update); visualViewport?.removeEventListener("scroll", update); };
+  }, [active, positionPreview]);
+  const [zoomPreview, setZoomPreview] = useState<GraphItem | null>(null);
   const pinned = useRef(false);
   const hideTimer = useRef<number | undefined>(undefined);
   const roots = useMemo(() => new Map(rootColors), [rootColors]);
@@ -130,7 +185,7 @@ export default function GraphCanvas({
   // Paint reads these refs; changing them only needs a repaint, not a React render of the canvas.
   const focus = useRef<Set<string> | null>(null);
   const matchRef = useRef(matches);
-  const images = useRef(new Map<string, { path: string | null; image: HTMLImageElement; ascii: HTMLImageElement; fallback: HTMLImageElement; baked?: { from: HTMLImageElement; card: HTMLCanvasElement } }>());
+  const images = useRef(new Map<string, { path: string | null; image: HTMLImageElement; ascii: HTMLImageElement; fallback: HTMLImageElement; preview?: { src: string; card: HTMLCanvasElement }; baked?: { from: HTMLImageElement; card: HTMLCanvasElement } }>());
   const font = useRef("sans-serif");
   const [reduced] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches); // client-only component
   const fitted = useRef(false);
@@ -287,11 +342,12 @@ export default function GraphCanvas({
     const g = fg.current;
     if (!g) return;
     const ms = reduced ? 0 : 600;
-    g.centerAt(node.x, node.y, ms);
+    if (focusOverview) fitTo(undefined, 1.4);
+    else g.centerAt(node.x, node.y, ms);
     if (!open) return;
-    g.zoom(Math.max(g.zoom(), THUMB_ZOOM + 0.4), ms);
+    if (!focusOverview) g.zoom(Math.max(g.zoom(), THUMB_ZOOM + 0.4), ms);
     pinned.current = true;
-    setFocus(node);
+    setFocus(focusOverview ? null : node);
     setActive(node);
   };
 
@@ -330,12 +386,20 @@ export default function GraphCanvas({
       entry = { path: item.thumb, image, ascii, fallback };
       images.current.set(item.id, entry);
     }
+    if (entry.preview && entry.preview.src === item.preview) return entry.preview.card;
     const img = [entry.image, entry.ascii, entry.fallback].find((i) => i.complete && i.naturalWidth);
     if (!img) return null;
     // Bake once (D-198): drawing the SVG ASCII fallback re-renders hundreds of glyphs every frame, and clipping every
     // card is costly too. A pre-cropped, rounded bitmap is a cheap copy per frame, whatever the zoom.
     if (entry.baked?.from !== img) entry.baked = { from: img, card: bake(img) };
     return entry.baked.card;
+  };
+
+  const cachePreview = (item: GraphItem, image: HTMLImageElement | HTMLVideoElement) => {
+    thumb(item);
+    const entry = images.current.get(item.id)!;
+    if (item.preview) entry.preview = { src: item.preview, card: bake(image) };
+    redraw();
   };
 
 
@@ -361,7 +425,7 @@ export default function GraphCanvas({
       ctx.lineWidth = 1.4;
       ctx.strokeStyle = node.color;
       ctx.stroke();
-      label(ctx, node.label, x, y + r + 2, scale, clamp((scale - 0.55) / 0.4) * alpha, true);
+      label(ctx, node.label, x, y + r + 2, scale, (focusOverview ? 0.8 : clamp((scale - 0.55) / 0.4)) * alpha, true);
       return;
     }
 
@@ -478,6 +542,19 @@ export default function GraphCanvas({
           height={size.h}
           graphData={armed ? data : EMPTY}
           enableZoomInteraction={wheelZoom}
+          onZoomEnd={({ k }) => {
+            if (!readOnly || !fg.current) return;
+            let nearest: GraphItem | null = null, distance = Infinity;
+            if (k >= THUMB_ZOOM) for (const node of data.nodes as Node[]) {
+              if (!node.item?.preview || images.current.get(node.item.id)?.preview?.src === node.item.preview || matches && !matches.has(node.item.id)) continue;
+              const p = fg.current.graph2ScreenCoords(node.x ?? 0, node.y ?? 0);
+              if (p.x < 24 || p.x > size.w - 24 || p.y < SAFE.top || p.y > size.h - SAFE.bottom) continue;
+              const d = Math.hypot(p.x - size.w / 2, p.y - size.h / 2);
+              if (d < distance) { distance = d; nearest = node.item; }
+            }
+            // The library can emit zoom-end during render when its bounds change.
+            queueMicrotask(() => setZoomPreview(nearest));
+          }}
           backgroundColor="rgba(0,0,0,0)"
           nodeRelSize={4}
           nodeLabel={() => ""}
@@ -536,34 +613,23 @@ export default function GraphCanvas({
             const a = g.screen2GraphCoords(0, 0), b = g.screen2GraphCoords(size.w, size.h);
             view.current = { x0: a.x, y0: a.y, x1: b.x, y1: b.y };
           }}
-          onRenderFramePost={() => {
-            if (!card.current || !active || !fg.current) return;
-            const p = fg.current.graph2ScreenCoords(active.x ?? 0, active.y ?? 0);
-            const x = Math.max(12, Math.min(p.x + 14, size.w - card.current.offsetWidth - 12));
-            const y = Math.max(12, Math.min(p.y - 20, size.h - card.current.offsetHeight - SAFE.bottom));
-            card.current.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
-          }}
+          onRenderFramePost={positionPreview}
         />
       )}
 
+      {zoomPreview && !item && !images.current.get(zoomPreview.id)?.preview && (
+        <div hidden data-zoom-preview={zoomPreview.id}>
+          <LinkThumb key={zoomPreview.id} src={zoomPreview.preview} host={zoomPreview.host} seed={zoomPreview.id} onReady={image => cachePreview(zoomPreview, image)} />
+        </div>
+      )}
       {item && (
-        <div
-          ref={card}
+        <ReferenceCard ref={card} item={item} roots={roots} floating glow={cardGlow}
           data-node-preview role="dialog"
-          style={{ maxHeight: `calc(100% - ${SAFE.bottom + 12}px)` }}
-          aria-label={item.title}
-          className="pointer-events-auto absolute top-0 left-0 z-20 flex max-h-[calc(100%-1.5rem)] w-72 max-w-[calc(100%-1.5rem)] flex-col gap-3 overflow-y-auto overscroll-contain rounded-xl border bg-popover p-3 shadow-lg *:shrink-0"
           onPointerEnter={() => window.clearTimeout(hideTimer.current)}
-          onFocus={() => (pinned.current = true)} // typing in the card shouldn't let it vanish
+          onFocus={() => (pinned.current = true)}
           onPointerLeave={() => showCard(null)}
-        >
-          <LinkThumb path={item.thumb} host={item.host} seed={item.id} />
-          <div className="flex items-start gap-2 px-1">
-            <div className="min-w-0 flex-1 space-y-1">
-              <p className="line-clamp-2 text-sm leading-snug">{item.title}</p>
-              <p className="text-xs text-muted-foreground">{item.host}</p>
-            </div>
-            {/* Beside the title (D-211), well away from Delete. */}
+          onReady={image => cachePreview(item, image)}
+          headerActions={<>
             {!onAdd && !readOnly && <div className="-mr-1 -mt-1 shrink-0"><FavoriteButton key={item.id} itemId={item.id} title={item.title} favorite={item.favorite} /></div>}
             {review && reviewAt >= 0 && (
               <nav aria-label="Links you just added" className="flex shrink-0 items-center text-xs tabular-nums text-muted-foreground">
@@ -578,8 +644,8 @@ export default function GraphCanvas({
                 </Button>
               </nav>
             )}
-          </div>
-          {readOnly ? <TagList tags={item.tags} roots={roots} /> : onAdd ? (
+          </>}
+          tagContent={readOnly ? <TagList tags={item.tags} roots={roots} /> : onAdd ? (
             <>
               <TagList tags={item.tags} roots={roots} />
               <AddToMine onAdd={() => onAdd(item)} />
@@ -607,18 +673,13 @@ export default function GraphCanvas({
             />
             </>
           )}
-          <div data-card-actions className="flex gap-2">
-            <a href={item.url} target="_blank" rel="noopener noreferrer" className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-foreground text-sm text-background shadow-inset">
-              Open <ExternalLink aria-hidden className="size-3.5" />
-            </a>
-            {!onAdd && onDelete && <Button variant="ghost" size="icon" className="size-8" aria-label={"Delete “" + item.title + "”"} title="Delete" onClick={() => {
+          actions={!onAdd && onDelete && <Button variant="ghost" size="icon" className="size-8" aria-label={"Delete “" + item.title + "”"} title="Delete" onClick={() => {
               pinned.current = false;
               setFocus(null);
               setActive(null);
               onDelete(item);
             }}><Trash2 aria-hidden className="size-4" /></Button>}
-          </div>
-        </div>
+        />
       )}
 
       {/* The canvas isn't navigable by screen readers; the same links as a list (AGENTS rule 5). */}
@@ -634,18 +695,6 @@ export default function GraphCanvas({
   );
 }
 
-function TagList({ tags, roots }: { tags: string[]; roots: Map<string, string> }) {
-  if (!tags.length) return null;
-  return (
-    <ul aria-label="Tags" className="flex flex-wrap gap-1 px-1">
-      {tags.map((t) => (
-        <li key={t}><TagChip name={t} color={tagColor(t, roots)} /></li>
-      ))}
-    </ul>
-  );
-}
-
-/** Add or change a link's tags from its card. Orphans open straight into the editor, since tags are what link them in. */
 function TagEditor({ itemId, current, waiting, existing, roots, onSaved }: { itemId: string; current: string[]; waiting?: boolean; existing: string[]; roots: Map<string, string>; onSaved: () => void }) {
   const router = useRouter();
   const [editing, setEditing] = useState(current.length === 0);
@@ -700,16 +749,6 @@ function TagEditor({ itemId, current, waiting, existing, roots, onSaved }: { ite
         </Button>
       </div>
     </div>
-  );
-}
-
-function AddToMine({ onAdd }: { onAdd: () => Promise<void> }) {
-  const [adding, startAdding] = useTransition();
-  return (
-    <Button variant="outline" size="sm" className="w-full gap-1.5" disabled={adding} onClick={() => startAdding(onAdd)}>
-      <Plus aria-hidden className="size-3.5" />
-      {adding ? "Adding…" : "Add to mine"}
-    </Button>
   );
 }
 

@@ -1,0 +1,55 @@
+import { expect, test } from "@playwright/test";
+
+for (const width of [360, 1280]) test(`branded error recovery at ${width}px`, async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  await page.setViewportSize({ width, height: 800 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/tokens/error");
+  await expect(page.getByRole("heading", { name: "A connection broke." })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Pandora home" })).toBeVisible();
+  const retry = page.getByRole("button", { name: "Try again" });
+  await expect(retry).toHaveAttribute("data-variant", "brand");
+  await expect(page.getByRole("link", { name: "Back to your graph" })).toHaveAttribute("data-variant", "brand-outline");
+  await expect(page.locator(".workspace-aura canvas")).toBeVisible();
+  await expect(page.locator(".workspace-empty-aura")).not.toHaveCSS("mask-image", "none");
+  await expect(page.locator(".workspace-empty-aura")).not.toHaveCSS("background-image", "none");
+  expect(await page.locator(".workspace-empty-aura").evaluate(el => getComputedStyle(el, "::after").display)).toBe("none");
+  await expect(page.locator("[data-mesh-field]")).toHaveAttribute("data-mesh-moving", "false");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(page.locator("[data-mesh-field]")).toHaveAttribute("data-mesh-moving", "true");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(retry).toHaveCSS("height", "46px");
+  await expect(retry).toHaveCSS("border-radius", "999px");
+  const frame = (await page.locator("main").boundingBox())!;
+  const mesh = (await page.locator(".workspace-empty-aura").boundingBox())!;
+  expect(Math.abs(mesh.height - frame.height)).toBeLessThan(1);
+  expect(Math.abs(mesh.y - frame.y)).toBeLessThan(1);
+  await retry.focus();
+  await expect(retry).toBeFocused();
+  await Promise.all([page.waitForEvent("load"), page.keyboard.press("Enter")]);
+  await expect(retry).toBeVisible();
+  await expect(page.locator(".workspace-aura canvas")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: `test-results/error-${width}.png` });
+  expect(errors).toEqual([]);
+  const response = await page.goto("/this-node-does-not-exist");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "This node isn’t in the graph." })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back to your graph" })).toHaveAttribute("href", "/app");
+});
+
+test("empty Your tags uses the same broad flowing mesh", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/tokens#workspace");
+  const workspace = page.getByRole("region", { name: "Workspace preview" });
+  await workspace.scrollIntoViewIfNeeded();
+  const aura = workspace.locator(".workspace-empty-aura");
+  await expect(aura).not.toHaveCSS("background-image", "none");
+  await expect(aura.locator("canvas")).toBeVisible();
+  const frame = (await workspace.locator(".workspace").boundingBox())!, mesh = (await aura.boundingBox())!;
+  expect(Math.abs(mesh.height - frame.height)).toBeLessThan(1);
+  expect(Math.abs(mesh.y - frame.y)).toBeLessThan(1);
+  await workspace.screenshot({ path: "test-results/empty-tags-mesh.png" });
+});

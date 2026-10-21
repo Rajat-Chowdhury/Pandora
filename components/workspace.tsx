@@ -12,7 +12,9 @@ import { SharePrompt } from "@/components/share-prompt";
 import type { AiSwitch, Provider } from "@/lib/ai";
 import { ChevronLeft, ChevronRight, CloudAlert, Search, Sparkle, X } from "lucide-react";
 import { useQueryStates } from "nuqs";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { DockAura } from "@/components/dock-aura";
+import { TagViewTabs } from "@/components/tag-view-tabs";
+import { WorkspaceLoader } from "@/components/workspace-loader";
 import { Button } from "@/components/ui/button";
 import { SearchComposer } from "@/components/search-composer";
 import { AddDialog } from "@/components/add-dialog";
@@ -28,18 +30,25 @@ import { takeQueued, queueAdd } from "@/lib/pending-adds";
 import { toPopular, type PopularSeed } from "@/lib/popular";
 
 const WorkspaceMesh = dynamic(() => import("@/components/workspace-mesh"), { ssr: false });
-const GraphCanvas = dynamic(() => import("@/components/graph-canvas"), { ssr: false }); // canvas + d3 need the browser
-
-const constellation = `       ·          ·
-   ·       ◇ ── ·
-       ·  ╱ ╲
-         ·   ·      ·
-    ·           ·`;
+const GraphCanvas = dynamic(() => import("@/components/graph-canvas"), { ssr: false, loading: () => <WorkspaceLoader /> }); // canvas + d3 need the browser; first open only, so no delay
 
 type Library = { existingTags: string[]; rootColors: [string, string][]; itemCount: number; items?: GraphItem[]; links?: { source: string; target: string }[]; sharedUrl?: string; askToShare?: boolean };
 
-export function Workspace({ email, name, avatarUrl, signOutAction, library }: { email: string; name?: string; avatarUrl?: string; signOutAction?: () => Promise<void>; library?: Library }) {
+export function Workspace({ email, name, avatarUrl, signOutAction, library: given }: { email: string; name?: string; avatarUrl?: string; signOutAction?: () => Promise<void>; library?: Library | Promise<Library> }) {
+  // The library can arrive after the shell (D-234): tabs and profile first, the canvas loader until it's here.
+  // A refresh hands over a new promise; the previous library stays on screen meanwhile.
+  const streamed = given && "then" in given ? given : null;
+  const [arrived, setArrived] = useState<Library>();
+  const library = streamed ? arrived : (given as Library | undefined);
   const [panel, setPanel] = useState<WorkspacePanel>(library?.sharedUrl ? "add" : null);
+  const openedShared = useRef(false);
+  useEffect(() => {
+    streamed?.then((next) => {
+      setArrived(next);
+      if (next.sharedUrl && !openedShared.current) setPanel("add"); // a shared link opens Add once
+      openedShared.current = true;
+    });
+  }, [streamed]);
   const [query, setQuery] = useState("");
   const [dismissedSearch, setDismissedSearch] = useState<string | null>(null);
   const [submittedQuery, setSubmittedQuery] = useState("");
@@ -340,7 +349,7 @@ export function Workspace({ email, name, avatarUrl, signOutAction, library }: { 
     }
   };
   // Any graph with nodes on screen (yours, or Popular) gets the flat canvas: no full-screen mesh behind nodes (D-120).
-  const populated = Boolean(library?.itemCount) || (tagView === "popular" && !!popular);
+  const populated = Boolean(library?.itemCount) || (tagView === "popular" && !!popular) || !library; // flat canvas behind the loader too
   const busy = captureBusy || popularBusy || syncBusy || asking || tagging || (tagView === "popular" && !popular);
   useEffect(() => {
     // Keep the mesh through the existing fade, then release its WebGL context while idle.
@@ -394,12 +403,17 @@ export function Workspace({ email, name, avatarUrl, signOutAction, library }: { 
         view={view} onViewChange={setView} counts={counts} onTagUntagged={aiReady ? tagUntagged : undefined} tagging={tagging} onRemoveDead={removeDead} onManageTags={tagView === "your-tags" && library?.existingTags.length ? () => { setPanel(null); setManagingTags(true); } : undefined} />);
   return (
     <div data-populated={populated} data-loading={busy} data-background-motion={backgroundMotion} className="workspace relative isolate flex h-full min-h-96 flex-col overflow-hidden bg-background">
-      {!populated && <div aria-hidden="true" className="workspace-aura pointer-events-none absolute inset-0 -z-10"><WorkspaceMesh animated={backgroundMotion} /></div>}
-      <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-4 p-4 sm:p-6">
-        <SegmentedControl label="Tag view" value={tagView} onValueChange={(value) => { searchVersion.current++; setAsking(false); setSmart(null); setTagView(value); }} options={[{ value: "popular", label: "Popular" }, { value: "your-tags", label: "Your tags" }]} />
+      {!populated && <div aria-hidden="true" className="workspace-aura workspace-empty-aura pointer-events-none absolute -z-10"><WorkspaceMesh animated={backgroundMotion} /></div>}
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-4 p-4 sm:p-6 [&>*]:pointer-events-auto">
+        <TagViewTabs value={tagView} onValueChange={(value) => { searchVersion.current++; setAsking(false); setSmart(null); setTagView(value); }} />
         <ProfileMenu email={email} name={name} avatarUrl={avatarUrl} signOutAction={signOutAction} onPanel={(next) => { returnFocus.current = profileTrigger.current; setPanel(next); }} triggerRef={profileTrigger} />
       </header>
-      {tagView === "popular" && popular ? (
+      {(tagView === "popular" && !popular) || (tagView === "your-tags" && !library) ? (
+        <section aria-label="Graph canvas" className="relative flex-1">
+          {/* Your tags is the first thing you see: no delay. A switch to Popular shows it only past 400 ms. */}
+          <WorkspaceLoader key={tagView} delay={tagView === "popular" ? 400 : 0} label={tagView === "popular" ? "Loading Popular" : undefined} />
+        </section>
+      ) : tagView === "popular" && popular ? (
         <section aria-label="Popular graph" className="relative isolate flex-1">
           <GraphCanvas key="popular" items={popular.items} rootColors={popular.rootColors} query={submittedQuery} matches={found} focusId={resultId} onApi={setGraph} onAdd={addFromPopular} />
         </section>
@@ -409,25 +423,18 @@ export function Workspace({ email, name, avatarUrl, signOutAction, library }: { 
         </section>
       ) : (
       <section aria-label="Graph canvas" className="flex flex-1 items-center justify-center px-6 pb-40 pt-28 sm:pb-28">
-        {tagView === "your-tags" ? <div className="w-full max-w-2xl text-center">
+        <div className="w-full max-w-2xl text-center">
           <h1 className="text-3xl sm:text-4xl">What inspired you?</h1>
           <div className="mt-10 text-left">
             <AddDialog {...addProps} persistent open onOpenChange={(open) => !open && setPanel(null)} />
           </div>
-        </div> : <div className="max-w-xs text-center">
-          <pre aria-hidden="true" className="mb-7 font-mono text-sm leading-6 text-muted-foreground">{constellation}</pre>
-          <h1 className="text-2xl sm:text-3xl">Popular, picked for you.</h1>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">Loading a curated collection of design inspiration…</p>
-          <p className="mt-5 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-            Graph view · UI preview
-          </p>
-        </div>}
+        </div>
       </section>
       )}
       {/* The empty canvas has one action, Add, and it's already centre stage: no dock (D-140). */}
       {!empty && <div className="absolute inset-x-0 bottom-0 z-10 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-6">
         <div className="workspace-dock-shell relative isolate mx-auto w-full" data-mode="composer">
-        {populated && <div aria-hidden="true" className="workspace-aura pointer-events-none absolute -z-10" style={!panel ? { height: searchHeight + 16, borderRadius: searchHeight > 58 ? 36 : 37 } : undefined}>{(busy || keepAura) && <WorkspaceMesh dock animated={backgroundMotion} />}</div>}
+        {populated && <DockAura active={busy || keepAura} animated={backgroundMotion} height={!panel ? searchHeight : undefined} />}
         {/* D-121: Add turns the dock into a pill; the dock's buttons come back when it closes. */}
         <AddDialog
           {...addProps}

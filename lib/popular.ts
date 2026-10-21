@@ -5,7 +5,7 @@ export type PopularSeed = { url: string; title: string; description?: string; no
 
 /**
  * The Popular graph (D-73): the curated CollectUI set as read-only graph items, with its own root colours.
- * shortcut: a static file in the repo, no thumbnails (most CollectUI previews are videos); move to a table when curation needs editing without a deploy.
+ * shortcut: a static file in the repo; move to a table when curation needs editing without a deploy.
  */
 export function toPopular(seed: PopularSeed[]) {
   const items: GraphItem[] = seed.map((s) => ({
@@ -14,6 +14,7 @@ export function toPopular(seed: PopularSeed[]) {
     url: s.url,
     host: new URL(s.url).hostname,
     thumb: null,
+    preview: s.image,
     tags: s.tags,
     description: s.description,
     note: s.note?.replace(/\s*\[seed:[^\]]+\]/, ""),

@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+
 import { useState } from "react";
 import { Share2 } from "lucide-react";
 
@@ -17,7 +19,7 @@ export function LandingShare() {
     }
   }
   return <>
-    <button type="button" className="landing-btn landing-btn-ghost landing-btn-lg" onClick={share}><Share2 aria-hidden className="size-4" />Share</button>
+    <Button type="button" variant="brand-outline" size="brand-lg" onClick={share}><Share2 aria-hidden className="size-4" />Share</Button>
     <span role="status" className="landing-share-status">{message}</span>
   </>;
 }

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { MeshGradient, StaticMeshGradient } from "@paper-design/shaders-react";
-import { WORKSPACE_MESH_COLORS } from "@/lib/workspace-palette";
+import { WORKSPACE_MESH_COLORS, WORKSPACE_AMBIENT_COLORS } from "@/lib/workspace-palette";
 
 export default function WorkspaceMesh({ animated = true, dock = false }: { animated?: boolean; dock?: boolean }) {
   const [supported, setSupported] = useState(false);
@@ -32,10 +32,10 @@ export default function WorkspaceMesh({ animated = true, dock = false }: { anima
     });
     return () => media.revert();
   }, [animated, supported, dock]);
-  // D-120: the full-screen mesh flows (Paper's animated MeshGradient) unless motion is off or reduced; then the approved still mesh.
+  // Ambient states freeze the same field for reduced motion; the dock retains its approved still mesh.
   const moving = animated && !still;
-  return <div ref={detectWebGL} data-mesh-field data-mesh-moving={moving} className="absolute inset-0">{supported && moving ? <MeshGradient width="100%" height="100%" colors={WORKSPACE_MESH_COLORS}
-    distortion={0.8} swirl={dock ? 0.35 : 0.12} speed={dock ? 1.2 : 0.2} grainMixer={0} grainOverlay={0.045}
+  return <div ref={detectWebGL} data-mesh-field data-mesh-moving={moving} className="absolute inset-0">{supported && (!dock || moving) ? <MeshGradient width="100%" height="100%" colors={dock ? WORKSPACE_MESH_COLORS : WORKSPACE_AMBIENT_COLORS}
+    distortion={0.8} swirl={dock ? 0.35 : 0.12} speed={moving ? dock ? 1.2 : 0.2 : 0} frame={!moving ? 18000 : undefined} grainMixer={0} grainOverlay={dock ? 0.045 : 0.018}
     minPixelRatio={1} maxPixelCount={dock ? 400000 : 1500000} /> : supported && <StaticMeshGradient width="100%" height="100%" colors={WORKSPACE_MESH_COLORS}
     positions={2} waveX={0.25} waveXShift={0.6} waveY={0.2} waveYShift={0.21}
     mixing={0.72} grainOverlay={0.045} grainMixer={0} rotation={270}

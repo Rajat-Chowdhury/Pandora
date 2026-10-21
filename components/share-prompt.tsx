@@ -27,7 +27,7 @@ export function SharePrompt() {
       if (!(error instanceof Error && error.name === "AbortError")) toast.error("Couldn't share. Copy Pandora's address from the address bar instead.");
     }
   };
-  return <section role="dialog" aria-modal="false" aria-labelledby="share-prompt-title" className="workspace-notice mx-auto mb-2 flex w-[min(30rem,100%)] items-center gap-3 rounded-xl border p-2 pl-4 text-xs">
+  return <section role="dialog" aria-modal="false" aria-labelledby="share-prompt-title" className="card-glow relative workspace-notice mx-auto mb-2 flex w-[min(30rem,100%)] items-center gap-3 rounded-xl border p-2 pl-4 text-xs">
     <div className="min-w-0 flex-1">
       <h2 id="share-prompt-title" className="text-sm font-medium">Enjoying Pandora?</h2>
       <p className="text-muted-foreground">Please share us with the community.</p>

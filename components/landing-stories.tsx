@@ -21,7 +21,7 @@ export function LandingStories() {
   return <>
     <ul ref={row} className="landing-stories" aria-label="How people use Pandora">
       {STORIES.map(story => <li key={story.who}>
-        <article>
+        <article className="card-glow relative">
           <h3>{story.who}</h3>
           <blockquote>{story.line}</blockquote>
           <dl>{story.stats.map(([value, label]) => <div key={value}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>

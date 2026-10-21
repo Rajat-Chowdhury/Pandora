@@ -25,7 +25,7 @@ export function ComposerTags({ value, onChange, existing, rootColors, onExit, di
   return <Command shouldFilter={false} label="Add tags" className="relative h-auto overflow-visible bg-transparent p-0" onKeyDown={(event) => {
     if (event.key === "Escape") { event.stopPropagation(); if (draft) setDraft(""); else onExit(); }
   }}>
-    <div className="mx-2 mt-2 flex min-h-10 flex-wrap items-center gap-2 border-t border-border/50 px-1 pb-2 pt-3">
+    <div className="mx-2 mt-2 flex min-h-10 flex-wrap items-center gap-2 px-1 pb-2 pt-3">
       {value.map((name) => <TagChip key={name} name={name} color={tagColor(name, rootColors)} disabled={disabled} onRemove={() => onChange(value.filter((item) => item !== name))} />)}
       <CommandPrimitive.Input data-slot="composer" disabled={disabled} autoFocus aria-label="Add tags" value={draft} onValueChange={setDraft} placeholder="#tag or #tag/nested" className="min-w-28 flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground" spellCheck={false} autoComplete="off" />
     </div>

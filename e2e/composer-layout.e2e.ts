@@ -1,5 +1,26 @@
 import { expect, test } from "@playwright/test";
 
+test("empty and populated composers share the dock glass", async ({ page }) => {
+  await page.goto("/tokens#workspace");
+  const workspace = page.getByRole("region", { name: "Workspace preview" });
+  const add = workspace.getByRole("form", { name: "Add inspiration" });
+  const glass = (element: Element) => {
+    const style = getComputedStyle(element);
+    return { background: style.backgroundColor, blur: style.backdropFilter, border: style.borderTopColor, shadow: style.boxShadow };
+  };
+  await expect(add).toBeVisible();
+  const empty = await add.evaluate(glass);
+  expect(empty.blur).toBe("blur(20px) saturate(1.1)");
+  const popular = workspace.getByRole("radio", { name: "Popular", exact: true });
+  await expect(async () => { await popular.click(); await expect(popular).toBeChecked({ timeout: 1000 }); }).toPass();
+  const dock = workspace.getByRole("toolbar", { name: "Canvas tools" });
+  await expect(dock).toBeVisible();
+  expect(await dock.evaluate(glass)).toEqual(empty);
+  await dock.getByRole("button", { name: "Add new", exact: true }).click();
+  await expect(add).toBeVisible();
+  expect(await add.evaluate(glass)).toEqual(empty);
+});
+
 for (const width of [360, 1280]) test(`composer controls align at the bottom at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 800 });
   await page.goto("/tokens#workspace");

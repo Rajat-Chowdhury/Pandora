@@ -1,7 +1,7 @@
 "use client";
 
 import { Eye, EyeOff } from "lucide-react";
-import { siGoogle } from "simple-icons";
+import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { GoogleSignIn } from "@/components/google-sign-in";
@@ -25,17 +25,7 @@ export function LoginForm({ mode = "signin", next }: { mode?: AuthMode; next?: s
   const { submit, busy, password } = MODES[mode];
 
   return (
-    <div className="space-y-6">
-      {(mode === "signin" || mode === "signup") && <>
-        <GoogleSignIn next={next} fallback={<form action={signInWithGoogle}>
-          <input type="hidden" name="next" value={next ?? ""} />
-          <Button type="submit" variant="outline" className="h-10 w-full"><svg data-icon="inline-start" viewBox="0 0 24 24" aria-hidden className="size-4 fill-current"><path d={siGoogle.path} /></svg>Continue with Google</Button>
-        </form>} />
-        <div aria-hidden className="flex items-center gap-3 text-xs text-muted-foreground">
-          <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
-        </div>
-      </>}
-
+    <div className="auth-form">
       <form action={action} className="space-y-4">
         <input type="hidden" name="next" value={next ?? ""} />
         {mode !== "new-password" && <div className="space-y-2">
@@ -59,6 +49,17 @@ export function LoginForm({ mode = "signin", next }: { mode?: AuthMode; next?: s
         <Button type="submit" className="h-10 w-full" disabled={pending}>{pending ? busy : submit}</Button>
         <p id="login-status" role="status" aria-live="polite" className="min-h-5 text-sm text-muted-foreground">{state.message}</p>
       </form>
+      {(mode === "signin" || mode === "signup") && <div className="auth-social">
+        <div aria-hidden className="flex items-center gap-3 text-xs text-muted-foreground">
+          <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
+        </div>
+        <GoogleSignIn next={next} fallback={<form action={signInWithGoogle}>
+          <input type="hidden" name="next" value={next ?? ""} />
+          <Button type="submit" variant="outline" className="h-11 w-full">
+            <Image src="/google.svg" alt="" aria-hidden width={20} height={20} className="absolute left-4" />Continue with Google
+          </Button>
+        </form>} />
+      </div>}
     </div>
   );
 }

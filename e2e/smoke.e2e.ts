@@ -56,29 +56,27 @@ test("setting a new password needs the reset session", async ({ page }) => {
   await expect(page).toHaveURL(/\/reset$/);
 });
 
-test("keyboard focus has a subtle neutral outline without glow", async ({ page }) => {
+test("auth keyboard focus follows the password form then Google", async ({ page }) => {
+  // Google owns its iframe focus styling; exercise our accessible redirect fallback deterministically.
+  await page.route("https://accounts.google.com/gsi/client*", route => route.abort());
   await page.goto("/login");
-  const google = page.getByRole("button", { name: "Continue with Google" });
-  await expect(google).toBeVisible();
-  for (let i = 0; i < 5 && !(await google.evaluate((el) => el === document.activeElement)); i++) {
-    await page.keyboard.press("Tab");
-  }
-  await expect(google).toBeFocused();
-  await expect(google).toHaveCSS("outline-style", "solid");
-  await expect(google).toHaveCSS("outline-width", "1px");
-  await expect(google).toHaveCSS("outline-color", "rgba(255, 255, 255, 0.65)");
-  await expect(google).toHaveCSS("box-shadow", "none");
-
-  await page.keyboard.press("Tab"); // email
-  await page.keyboard.press("Tab"); // forgot password
+  await page.getByLabel("Email").focus();
+  await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Forgot password?" })).toBeFocused();
-  await page.keyboard.press("Tab"); // password
-  await page.keyboard.press("Tab"); // show password
-  await page.keyboard.press("Tab"); // cream submit button
-  const submit = page.getByRole("button", { name: "Sign in" });
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Show password" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  const submit = page.getByRole("button", { name: "Sign in", exact: true });
   await expect(submit).toBeFocused();
   await expect(submit).toHaveCSS("outline-style", "solid");
   await expect(submit).toHaveCSS("box-shadow", "none");
+  await page.keyboard.press("Tab");
+  const google = page.getByRole("button", { name: "Continue with Google" });
+  await expect(google).toBeFocused();
+  await expect(google).toHaveCSS("outline-width", "1px");
+  await expect(google).toHaveCSS("outline-color", "rgba(255, 255, 255, 0.65)");
 });
 
 test("PWA manifest registers the share target", async ({ request }) => {

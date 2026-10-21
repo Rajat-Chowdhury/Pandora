@@ -1,18 +1,16 @@
 "use client";
 
-import { ArrowUp, Link2, Square, Tags, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { deleteItems, previewLink, saveItem, type LinkPreview } from "@/app/app/actions";
 import { addWithAi, getAiStatus } from "@/app/app/ai-actions";
-import { ComposerTags } from "@/components/composer-tags";
-import { TagChip } from "@/components/tag-chip";
+import { AddTextField } from "@/components/add-text-field";
+import { AddComposer } from "@/components/add-composer";
 import { AiStatusIcon } from "@/components/ai-status-icon";
 import { LinkThumb } from "@/components/link-thumb";
 import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
-import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { dropHashtag, hashtagAt, parseAddText, splitKnown } from "@/lib/add-text";
 import { canonicalTag, slugifyTagPath, tagColor } from "@/lib/tags";
 import { ADD_CHUNK, MAX_ADD } from "@/lib/ai-tags";
@@ -385,33 +383,15 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
         </div>
       )}
 
-      <Collapsible open={tagMode} asChild>
-      <form
-        ref={composer}
-        aria-label="Add inspiration"
-        data-tag-mode={tagMode}
-        style={!tagMode && selectedTags.length > 0 ? { borderBottomLeftRadius: "var(--workspace-tag-corner)", borderBottomRightRadius: "var(--workspace-tag-corner)" } : undefined}
-        className="workspace-composer relative border bg-card/90 p-2 backdrop-blur-xl focus-within:border-foreground/30 motion-reduce:transition-none"
-        onSubmit={(e) => (e.preventDefault(), submit())}
-      >
-        {ripple && <span key={ripple.id} aria-hidden className="workspace-add-ripple" style={{ left: ripple.x, top: ripple.y }} onAnimationEnd={() => setRipple(null)} />}
-        {links.length > 0 && (
-          <ul className="flex flex-wrap gap-1.5 px-1 pb-2" aria-label="Links to add">
-            {links.map((href) => {
-              const u = new URL(href), label = `${u.hostname.replace(/^www\./, "")}${u.pathname.replace(/\/$/, "")}`;
-              return <li key={href} title={href} className="inline-flex max-w-[min(15rem,100%)] items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-xs leading-5">
-                <Link2 aria-hidden className="size-3 shrink-0 text-muted-foreground" />
-                {/* Long links fade out at the end instead of an ellipsis; only when they actually overflow. */}
-                <span ref={(el) => void el?.toggleAttribute("data-clip", el.scrollWidth > el.clientWidth)} className="min-w-0 overflow-hidden whitespace-nowrap data-clip:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]">{label}</span>
-                <button type="button" disabled={running} aria-label={`Remove link ${label}`} className="rounded-full p-0.5 text-muted-foreground hover:text-foreground" onClick={() => setLinks((l) => l.filter((x) => x !== href))}><X aria-hidden className="size-3" /></button>
-              </li>;
-            })}
-          </ul>
-        )}
-        <div className="flex flex-wrap items-end gap-2 sm:flex-nowrap">
-        {!persistent && <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" aria-label="Close" title="Close (Esc)" disabled={running} onClick={close}><X aria-hidden /></Button>}
-        <label htmlFor="add-text" className="sr-only">Links, and what they are</label>
-        <textarea
+      <AddComposer formRef={composer} submitRef={addButton}
+        links={links} onLinksChange={setLinks} tags={selectedTags} onTagsChange={setSelectedTags}
+        rootColors={rootColors} existingTags={existingTags} tagMode={tagMode}
+        onTagModeChange={next => { setTagMode(next); if (!next) requestAnimationFrame(() => textInput.current?.focus()); }}
+        running={running} submitDisabled={(!text.trim() && !links.length) || loading || saving}
+        onSubmit={submit} onClose={persistent ? undefined : close} onStop={() => (cancelled.current = true)}
+        status={<AiStatusIcon available={ai === "ok"} checking={ai === "checking"} message={hint} onSettings={onSettings} />}
+        ripple={ripple && <span key={ripple.id} aria-hidden className="workspace-add-ripple" style={{ left: ripple.x, top: ripple.y }} onAnimationEnd={() => setRipple(null)} />}
+        input={<><label htmlFor="add-text" className="sr-only">Links, and what they are</label><AddTextField
           ref={textInput}
           id="add-text"
           data-slot="composer" // globals.css: slotted fields show focus on their container (the pill border), not an inner outline
@@ -421,7 +401,6 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
           value={text}
           disabled={running}
           placeholder="Paste links—be as descriptive as possible…"
-          className="field-sizing-content order-first max-h-40 min-h-10 w-full min-w-0 basis-full sm:order-none sm:w-auto sm:flex-1 sm:basis-auto resize-none bg-transparent px-1 py-2.5 text-sm leading-5 outline-none placeholder:text-muted-foreground disabled:opacity-60"
           role="combobox"
           aria-autocomplete="list"
           aria-expanded={tagOptions.length > 0}
@@ -445,23 +424,8 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
               submit();
             }
           }}
-        />
-        <div className="mb-1 ml-auto shrink-0 sm:ml-0"><AiStatusIcon available={ai === "ok"} checking={ai === "checking"} message={hint} onSettings={onSettings} /></div>
-        <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" aria-label="Add a tag" aria-pressed={tagMode} title="Toggle tag mode" disabled={running} onClick={() => { setTagMode((mode) => !mode); if (tagMode) requestAnimationFrame(() => textInput.current?.focus()); }}><Tags aria-hidden />{selectedTags.length > 0 && <span className="sr-only">{selectedTags.length} selected</span>}</Button>
-        {running ? (
-          <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" aria-label="Stop after this batch" title="Stop after this batch" onClick={() => (cancelled.current = true)}>
-            <Square aria-hidden className="size-3.5 fill-current" />
-          </Button>
-        ) : (
-            <Button ref={addButton} type="submit" size="icon" className="workspace-add size-10 shrink-0 overflow-hidden rounded-full" aria-label="Add" disabled={(!text.trim() && !links.length) || loading || saving} onPointerMove={(event) => {
-              const box = event.currentTarget.getBoundingClientRect();
-              event.currentTarget.style.setProperty("--pointer-x", `${event.clientX - box.left}px`);
-              event.currentTarget.style.setProperty("--pointer-y", `${event.clientY - box.top}px`);
-            }}>
-              <ArrowUp aria-hidden />
-            </Button>
-        )}
-        </div>
+        /></>}
+        suggestions={<>
         {tagOptions.length > 0 && (
           <ul id="add-tag-options" role="listbox" aria-label="Tag suggestions" className="absolute inset-x-2 bottom-full z-50 mb-2 max-h-48 overflow-y-auto rounded-xl border bg-popover p-1 text-sm shadow-md">
             {tagOptions.map((tag, i) => (
@@ -475,16 +439,8 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
             <li aria-hidden className="px-2 pt-1 text-xs text-muted-foreground">Tab or Enter to add</li>
           </ul>
         )}
-        {!tagMode && selectedTags.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 pt-2" aria-label="Tags for these links">
-            {selectedTags.map((name) => (
-              <TagChip key={name} name={name} color={tagColor(name, rootColors)} disabled={running} onRemove={() => setSelectedTags((tags) => tags.filter((t) => t !== name))} />
-            ))}
-          </div>
-        )}
-        <CollapsibleContent className="composer-tags-reveal"><ComposerTags disabled={running} value={selectedTags} onChange={setSelectedTags} existing={existingTags} rootColors={rootColors} onExit={() => { setTagMode(false); textInput.current?.focus(); }} /></CollapsibleContent>
-      </form>
-      </Collapsible>
+        </>}
+      />
     </div>
   );
 }

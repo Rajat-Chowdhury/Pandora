@@ -2,7 +2,7 @@ import Fuse from "fuse.js";
 import { sameWord, synonymsOf, tagAncestors, tagColor } from "./tags";
 
 /** A saved link as the graph needs it. `tags` are leaf paths in order; the first one sets the colour (D-11). */
-export type GraphItem = { id: string; title: string; url: string; host: string; thumb: string | null; tags: string[]; note?: string | null; description?: string | null; /** Waiting for the AI to tag it (D-103). */ needsTag?: boolean; /** Saved at (ISO), for date searches. */ added?: string; /** Dead-link check result (D-106). */ health?: "ok" | "suspect" | "dead" | "unknown"; /** Hearted on its card (D-211). */ favorite?: boolean };
+export type GraphItem = { id: string; title: string; url: string; host: string; thumb: string | null; /** Curated remote image or video, loaded only on a focused card. */ preview?: string; tags: string[]; note?: string | null; description?: string | null; /** Waiting for the AI to tag it (D-103). */ needsTag?: boolean; /** Saved at (ISO), for date searches. */ added?: string; /** Dead-link check result (D-106). */ health?: "ok" | "suspect" | "dead" | "unknown"; /** Hearted on its card (D-211). */ favorite?: boolean };
 export type GraphNode = { id: string; kind: "item" | "tag"; label: string; color: string; degree: number; item?: GraphItem; path?: string };
 export type GraphLink = { source: string; target: string; kind: "tree" | "tag" | "manual" };
 

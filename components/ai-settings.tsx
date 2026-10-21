@@ -18,7 +18,7 @@ const remembered = new Map<string, AiStatus>();
 
 function ConnectionCard({ provider, disabled, status, onMove, children }: { provider: keyof typeof LABEL; disabled: boolean; status: ReactNode; onMove: (step: number) => void; children: ReactNode }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: provider, disabled });
-  return <li ref={setNodeRef} aria-label={`${LABEL[provider]} connection`} className="relative min-w-0 space-y-3 rounded-xl border bg-card p-3" style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 1 : undefined, opacity: isDragging ? 0.85 : 1 }}>
+  return <li ref={setNodeRef} aria-label={`${LABEL[provider]} connection`} className="card-glow relative min-w-0 space-y-3 rounded-xl border bg-card p-3" style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 1 : undefined, opacity: isDragging ? 0.85 : 1 }}>
     <div className="flex flex-wrap items-center gap-2">
       <Button ref={setActivatorNodeRef} {...attributes} {...listeners} type="button" variant="ghost" size="icon-sm" aria-label={`Reorder ${LABEL[provider]}`} aria-describedby="ai-priority-hint" aria-pressed={undefined} title="Drag to change priority, or use Up and Down arrow keys" disabled={disabled} style={{ touchAction: "none" }} className="cursor-grab text-muted-foreground active:cursor-grabbing" onKeyDown={(event) => { if (event.key === "ArrowUp" || event.key === "ArrowDown") { event.preventDefault(); event.stopPropagation(); onMove(event.key === "ArrowUp" ? -1 : 1); } }}><GripVertical aria-hidden /></Button>
       <span className="text-sm font-medium">{LABEL[provider]}</span>
@@ -150,7 +150,7 @@ export function AiSettings({ account }: { account: string }) {
             </div>
           </ConnectionCard>
         ))}
-        {adding && addable && <li className="rounded-xl border p-3">
+        {adding && addable && <li className="card-glow relative rounded-xl border p-3">
           <form aria-label="Add AI connection" className="space-y-3" onSubmit={(event) => {
             event.preventDefault();
             act(async () => {

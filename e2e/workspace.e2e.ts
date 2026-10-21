@@ -47,14 +47,14 @@ test("dock light washes in and recedes instead of appearing instantly", async ({
   await expect(aura).toHaveCSS("transition-delay", "0.4s");
   await page.waitForTimeout(150);
   expect(Number(await aura.evaluate((el) => getComputedStyle(el).opacity))).toBe(0);
-  await expect(aura).toHaveCSS("opacity", "0.12");
+  await expect(aura).toHaveCSS("opacity", "0.18");
   await expect(aura).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
   await workspace.evaluate((el) => el.setAttribute("data-loading", "false"));
   await expect(aura).toHaveCSS("opacity", "0");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await workspace.evaluate((el) => el.setAttribute("data-loading", "true"));
   await expect(aura).toHaveCSS("transition-property", "none");
-  await expect(aura).toHaveCSS("opacity", "0.12");
+  await expect(aura).toHaveCSS("opacity", "0.18");
 });
 
 test("processing light travels along composer borders and stops with motion preferences", async ({ page }) => {
@@ -364,10 +364,10 @@ test("Add pill has a grey base and an aurora on hover and keyboard focus", async
   await expect.poll(async () => (await glow()).animation).toBe("none");
   await page.getByRole("searchbox", { name: "Search inspirations", exact: true }).fill("motion");
   const palettes = await page.locator(".workspace").evaluate((el) => {
-    const colors = (selector: string, pseudo: string) => [...new Set(getComputedStyle(el.querySelector(selector)!, pseudo).backgroundImage.match(/(?:oklch|lab)\([^)]+\)/g))].sort();
+    const colors = (selector: string, pseudo: string) => [...new Set(getComputedStyle(el.querySelector(selector)!, pseudo).backgroundImage.match(/(?:oklch|lab|rgba?)\([^)]+\)/g))].filter(color => color !== "rgba(0, 0, 0, 0)").sort();
     return [colors(".workspace-dock", "::after"), colors(".workspace-add-opener", "::before"), colors(".workspace-add", "::before")];
   });
-  expect(palettes[0]).toHaveLength(3);
+  expect(palettes[0]).toHaveLength(6);
   expect(palettes[1]).toEqual(palettes[0]);
   expect(palettes[2]).toEqual(palettes[0]);
   await add.press("Enter");
@@ -734,13 +734,11 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       }).toBe(true);
     }
     await expect(tags).toBeHidden();
-    await expect(form).toHaveCSS("border-bottom-left-radius", "20px");
-    await expect(form).toHaveCSS("border-bottom-right-radius", "20px");
-    const insets = await form.getByRole("button", { name: "Remove tag motion", exact: true }).evaluate((button) => {
-      const chip = button.parentElement!.getBoundingClientRect(), form = button.closest("form")!.getBoundingClientRect();
-      return { left: chip.left - form.left, bottom: form.bottom - chip.bottom };
-    });
-    expect(insets.left).toBeCloseTo(insets.bottom, 0);
+    // Three rows (D-264): text, then the tags, then the actions; the pill keeps its corners.
+    await expect(form).toHaveCSS("border-bottom-left-radius", "28px");
+    const chipBottom = (await form.getByRole("button", { name: "Remove tag motion", exact: true }).boundingBox())!;
+    const addTop = (await form.getByRole("button", { name: "Add", exact: true }).boundingBox())!;
+    expect(chipBottom.y + chipBottom.height).toBeLessThan(addTop.y);
     const bounds = (await form.boundingBox())!;
     await page.screenshot({ path: test.info().outputPath("concentric-tags.png"), clip: { x: bounds.x - 8, y: bounds.y - 8, width: bounds.width + 16, height: bounds.height + 16 } });
     // Picked tags stay visible as chips after tag mode closes (D-180); removing the last one restores the pill.

@@ -20,7 +20,12 @@ export function FavoriteButton({ itemId, title, favorite = false }: { itemId: st
       toast.error(res.error);
     } else router.refresh(); // the Favourites filter and its count follow
   };
-  return <Button variant="ghost" size="icon" className="size-8" aria-pressed={on} aria-label={on ? `Remove “${title}” from favourites` : `Add “${title}” to favourites`} title={on ? "Remove from favourites" : "Add to favourites"} onClick={toggle}>
+  return <FavoriteToggle title={title} on={on} onToggle={toggle} />;
+}
+
+/** Local, controlled heart; persistence stays in FavoriteButton. */
+export function FavoriteToggle({ title, on, onToggle }: { title: string; on: boolean; onToggle: () => void }) {
+  return <Button variant="ghost" size="icon" className="size-8" aria-pressed={on} aria-label={on ? `Remove “${title}” from favourites` : `Add “${title}” to favourites`} title={on ? "Remove from favourites" : "Add to favourites"} onClick={onToggle}>
     <Heart aria-hidden className={on ? "size-4 fill-[var(--workspace-pink)] text-[var(--workspace-pink)]" : "size-4"} />
   </Button>;
 }

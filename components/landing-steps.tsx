@@ -1,33 +1,38 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useState, type CSSProperties } from "react";
-import { Link2, Search, Share2, Sparkles, Tags } from "lucide-react";
-import { AI_LOGOS } from "@/lib/ai-logos";
-import { siBehance, siDribbble, siFigma, siFramer, siInstagram, siPinterest, siReaddotcv, siX, siYoutube, type SimpleIcon } from "simple-icons";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Check } from "lucide-react";
+import { AddTextField } from "@/components/add-text-field";
+import { AiStatusIcon } from "@/components/ai-status-icon";
+import { AddComposer } from "@/components/add-composer";
+import { DockAura } from "@/components/dock-aura";
+import { FavoriteToggle } from "@/components/favorite-button";
+import { ReferenceCard, ReferenceTags, AddToMine } from "@/components/reference-card";
+import { SearchComposer } from "@/components/search-composer";
+import { Button } from "@/components/ui/button";
+import { TagViewTabs } from "@/components/tag-view-tabs";
+import samples from "@/lib/landing-samples.json";
+import { searchItems } from "@/lib/graph";
+import { toPopular } from "@/lib/popular";
 
+const Graph = dynamic(() => import("@/components/graph-canvas"), { ssr: false });
+const Mesh = dynamic(() => import("@/components/workspace-mesh"), { ssr: false });
+const { items, rootColors } = toPopular(samples);
+const sample = items[8];
+const popularSample = items[11];
+const favouriteSample = items[14];
+const graphItems = items.slice(0, 24);
+const roots = new Map(rootColors);
+const tags = [...new Set(items.flatMap(item => item.tags))];
 const STEPS = [
-  { title: "Save a link", body: "Paste it into the Add box with a few words, share it from your phone, or import your bookmarks.", shot: "/product/capture-composer.webp", alt: "The Add box with a note and a link", fit: "contain" },
-  { title: "Your AI tags it", body: "Pandora reads the page and your note, then files it under nested tags it already knows, so near-duplicates never start.", shot: "/product/search-results.webp", alt: "A saved reference with the tags sections/pricing, motion/interaction and tools/rive", fit: "cover" },
-  { title: "Find it again", body: "Follow a tag across the graph, or ask in plain words. Matches light up and everything else fades back.", shot: "/product/graph-overview.webp", alt: "The graph of saved references grouped by tag", fit: "cover" },
-] as const;
-const NODES = [Link2, Share2, Sparkles, Tags, Search];
-const NODE_STEP = [0, 0, 1, 1, 2];
-
-type Logo = { name: string; step: number; path?: string; mask?: string; color?: string };
-const brand = (icon: SimpleIcon): Logo => ({ name: icon.title, step: 0, path: icon.path, color: `#${icon.hex}` });
-const ai = (name: keyof typeof AI_LOGOS): Logo => ({ name, step: 1, mask: AI_LOGOS[name] });
-// Where links come from (step 1) around the AI services that tag them (step 2), with Pandora in the middle.
-const LOGOS: (Logo | null)[] = [
-  brand(siDribbble), brand(siBehance), brand(siPinterest), brand(siFigma), brand(siFramer),
-  brand(siInstagram), ai("Gemini"), null, ai("OpenAI"), brand(siYoutube),
-  brand(siX), ai("Groq"), ai("Anthropic"), ai("OpenRouter"), brand(siReaddotcv),
+  { id: "save", title: "Save a link", body: "Paste a link with a few words and any tags you already have in mind." },
+  { id: "tag", title: "Your AI tags it", body: "Your AI connects the reference to related tags. Hover a node to take a closer look." },
+  { id: "find", title: "Find it again", body: "Search in plain words, or follow a tag back to the reference you remember." },
+  { id: "popular", title: "Explore Popular", body: "Find something new in Popular and add it to your own collection." },
+  { id: "favourite", title: "Mark your favourite resources", body: "Heart the references you keep coming back to, so they are always close at hand." },
 ];
 
-/**
- * How it works, after Lovable's "For building and beyond". On wide screens LandingMotion pins the section and
- * sends `landing-step` as you scroll; the buttons ask it to scroll to a step. Elsewhere the buttons switch directly.
- */
 export function LandingSteps() {
   const [step, setStep] = useState(0);
   useEffect(() => {
@@ -35,63 +40,106 @@ export function LandingSteps() {
     addEventListener("landing-step", onStep);
     return () => removeEventListener("landing-step", onStep);
   }, []);
-  const pick = (index: number) => { setStep(index); dispatchEvent(new CustomEvent("landing-step-go", { detail: index })); };
-
+  const pick = (index: number) => {
+    setStep(index);
+    document.getElementById("how-" + STEPS[index].id)?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  };
   return <div className="landing-how" data-step={step}>
     <div className="landing-how-copy">
-      <div>
-        <h2 id="how-title">How it works</h2>
-        <p>Three steps. The middle one happens without you.</p>
-      </div>
-      <ol className="landing-step-list">
-        {STEPS.map((item, index) => <li key={item.title} data-active={step === index || undefined}>
-          <button type="button" aria-current={step === index ? "step" : undefined} onClick={() => pick(index)}>{item.title}</button>
-          <p hidden={step !== index}>{item.body}</p>
-          <span aria-hidden className="landing-step-line" />
-        </li>)}
-      </ol>
+      <div><h2 id="how-title">How it works</h2><p>From your first link to your next idea.</p></div>
+      <ol className="landing-step-list">{STEPS.map((item, index) => <li key={item.id} data-active={step === index || undefined}>
+        <button type="button" aria-controls={"how-" + item.id} aria-current={step === index ? "step" : undefined} onClick={() => pick(index)}>{item.title}</button>
+        <p hidden={step !== index}>{item.body}</p><span aria-hidden className="landing-step-line" />
+      </li>)}</ol>
+      <p className="landing-flow-note">Try the controls. This is a sample collection; nothing is saved.</p>
     </div>
     <div className="landing-how-art">
-      <figure className="landing-stage" hidden={step !== 0}>
-        <div className="landing-stage-ghosts" aria-hidden><span /><span /><span /><span /><span /><span /></div>
-        <svg className="landing-orbit" viewBox="0 0 600 300" preserveAspectRatio="none" aria-hidden><ellipse cx="300" cy="150" rx="290" ry="70" /></svg>
-        <div className="landing-window">
-          <div className="landing-window-bar" aria-hidden><span /><span /><span /><p>pandora.app</p></div>
-          <div className="landing-window-body">
-            {STEPS.map((item, index) => <Image key={item.shot} src={item.shot} alt={step === index ? item.alt : ""} fill sizes="480px" data-fit={item.fit} data-on={step === index || undefined} />)}
-          </div>
-        </div>
-        <div className="landing-nodes" aria-hidden>{NODES.map((Icon, i) => <span key={i} data-on={NODE_STEP[i] === step || undefined}><Icon className="size-4" /></span>)}</div>
-      </figure>
-      <NetworkGlobe hidden={step !== 1} />
-      <ul hidden={step !== 2} className="landing-logos" aria-label="Save from anywhere, tagged by the AI service you choose">
-        {LOGOS.map((logo, i) => logo
-          ? <li key={logo.name} data-on style={{ "--brand-color": logo.color || "var(--workspace-peach)" } as CSSProperties}>
-            {logo.path ? <svg viewBox="0 0 24 24" role="img" aria-label={logo.name}><path d={logo.path} /></svg>
-              : <span role="img" aria-label={logo.name} className="landing-mask" style={{ maskImage: `url(${logo.mask})` }} />}
-          </li>
-          : <li key={i} className="landing-logo-brand" data-on><span role="img" aria-label="Pandora" className="brand-icon size-9" /></li>)}
-      </ul>
+      <Scene index={0}>{active => <SaveDemo active={active} />}</Scene>
+      <Scene index={1}>{active => <>{active && <Graph items={graphItems} rootColors={rootColors} query="" readOnly wheelZoom={false} cardGlow={false} focusId={sample.id} focusOverview />}<p className="landing-flow-hint">Drag nodes · hover or tap to inspect</p></>}</Scene>
+      <Scene index={2}>{active => <FindDemo active={active} onAdd={() => pick(0)} />}</Scene>
+      <Scene index={3}>{active => <><div aria-hidden inert className="pointer-events-none absolute inset-0">{active && <Graph items={graphItems} rootColors={rootColors} query="" readOnly wheelZoom={false} focusOverview />}</div><PopularDemo /></>}</Scene>
+      <Scene index={4}>{() => <FavouriteDemo />}</Scene>
     </div>
   </div>;
 }
 
-function NetworkGlobe({ hidden }: { hidden: boolean }) {
-  const points = Array.from({ length: 96 }, (_, i) => {
-    const y = 1 - 2 * (i + .5) / 96;
-    const radius = Math.sqrt(1 - y * y);
-    const angle = i * 2.39996;
-    return { x: Number((300 + 190 * radius * Math.cos(angle)).toFixed(3)), y: Number((250 + 190 * y).toFixed(3)), z: Number((radius * Math.sin(angle)).toFixed(3)) };
-  });
-  return <figure hidden={hidden} className="landing-globe" aria-label="AI connects references into a network of related tags" role="img">
-    <svg viewBox="0 0 600 500" aria-hidden>
-      <defs><linearGradient id="tag-arc"><stop stopColor="var(--workspace-pink)" /><stop offset="1" stopColor="var(--workspace-blue)" /></linearGradient></defs>
-      {points.map((point, i) => <g key={i} opacity={.2 + (point.z + 1) * .3}>
-        {points.slice(i+1).filter(other => Math.hypot(point.x-other.x, point.y-other.y) < 63 && Math.abs(point.z-other.z) < .45).map((other,j) => <path key={j} d={`M${point.x},${point.y} L${other.x},${other.y}`} />)}
-        <circle cx={point.x} cy={point.y} r="2" />
-      </g>)}
-      <path className="landing-globe-arc" d="M145 190 Q330 70 466 300" />
-      <circle className="landing-globe-start" cx="145" cy="190" r="5" /><circle className="landing-globe-end" cx="466" cy="300" r="5" />
-    </svg>
-  </figure>;
+/** Keep local edits when scrolling away; only the visible scene runs a mesh or force graph. */
+function Scene({ index, children }: { index: number; children: (active: boolean) => ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  const [active, setActive] = useState(false);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => { setActive(entry.isIntersecting); if (entry.isIntersecting) setSeen(true); });
+    observer.observe(ref.current!);
+    return () => observer.disconnect();
+  }, []);
+  return <section ref={ref} id={"how-" + STEPS[index].id} className={"landing-flow-scene landing-flow-" + STEPS[index].id} aria-label={STEPS[index].title + " demo"}>
+    {(index === 0 || index === 2) && active && <div aria-hidden className="workspace-aura workspace-empty-aura landing-flow-mesh pointer-events-none absolute -z-10"><Mesh /></div>}
+    {seen ? children(active) : <p className="landing-flow-hint">{STEPS[index].title}</p>}
+  </section>;
+}
+
+function SaveDemo({ active }: { active: boolean }) {
+  const [text, setText] = useState("A landing page reference for my next project.");
+  const [links, setLinks] = useState([sample.url]);
+  const [selected, setSelected] = useState(sample.tags);
+  const [tagMode, setTagMode] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+  return <div className="landing-flow-composer workspace" data-populated="true" data-loading="true">
+    <div className="workspace-dock-shell relative isolate mx-auto w-full" data-mode="composer">
+      <DockAura active={active} />
+      <AddComposer links={links} onLinksChange={setLinks} tags={selected} onTagsChange={setSelected} rootColors={roots} existingTags={tags}
+        tagMode={tagMode} onTagModeChange={next => { setTagMode(next); if (!next) input.current?.focus(); }}
+        submitDisabled={!links.length && !text.trim()} onSubmit={() => setSaved(true)}
+        status={<AiStatusIcon available message="Sample AI is ready. This demo does not call an AI service." />}
+        input={<><label htmlFor="how-add-text" className="sr-only">Links, and what they are</label><AddTextField ref={input} id="how-add-text"
+          onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }}
+          value={text} onChange={event => { setText(event.target.value); setSaved(false); }} placeholder="Paste links—be as descriptive as possible…" /></>} />
+    </div>
+    <p role="status" className="landing-flow-status">{saved ? "Added to this demo. Your AI takes it from here." : "Add a note, change the tags, then try Add."}</p>
+  </div>;
+}
+
+function FindDemo({ active, onAdd }: { active: boolean; onAdd: () => void }) {
+  const [query, setQuery] = useState("motion");
+  const [submitted, setSubmitted] = useState("motion");
+  const [height, setHeight] = useState(58);
+  const inputRef = useRef<HTMLTextAreaElement>(null), dockRef = useRef<HTMLDivElement>(null);
+  const found = searchItems(items, submitted);
+  const results = items.filter(item => !found || found.has(item.id));
+  return <div className="landing-flow-composer workspace" data-populated="true" data-loading="true">
+    <p role="status" className="landing-flow-status">{results.length} matching references</p>
+    <div className="workspace-dock-shell relative isolate mx-auto w-full" data-mode="composer"><DockAura active={active} height={height} /><SearchComposer value={query} onChange={setQuery} onSubmit={() => setSubmitted(query)} pending={false} onAdd={onAdd} filtersOpen={false} onFit={() => { setQuery(""); setSubmitted(""); }} canFit inputRef={inputRef} dockRef={dockRef} onHeight={setHeight} /></div>
+    <ul className="landing-flow-results">{results.slice(0, 3).map(item => <li key={item.id}>{item.title}</li>)}</ul>
+    {!results.length && <p className="landing-flow-status">Try “motion”, “pricing” or “onboarding”.</p>}
+  </div>;
+}
+
+function PopularDemo() {
+  const [added, setAdded] = useState(false);
+  return <div className="landing-flow-collection workspace">
+    <TagViewTabs value="popular" onValueChange={() => {}} popularOnly />
+    <ReferenceCard item={popularSample} roots={roots} glow={false} tagContent={<><ReferenceTags tags={popularSample.tags} roots={roots} />{added ? <Button variant="outline" size="sm" disabled><Check aria-hidden />Added to your demo collection</Button> : <AddToMine onAdd={async () => { setAdded(true); }} />}</>} />
+    <p role="status" className="landing-flow-status">{added ? "One reference added locally. No account needed to try it." : "A little inspiration from the community."}</p>
+  </div>;
+}
+function FavouriteDemo() {
+  const [favorite, setFavorite] = useState(false);
+  const collection = useRef<HTMLDivElement>(null);
+  const demonstrated = useRef(false);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const observer = new IntersectionObserver(([entry]) => {
+      clearTimeout(timer);
+      if (entry.intersectionRatio >= 0.6 && !demonstrated.current) timer = setTimeout(() => {
+        if (demonstrated.current) return;
+        demonstrated.current = true;
+        setFavorite(true);
+      }, 200);
+    }, { threshold: 0.6 });
+    observer.observe(collection.current!);
+    return () => { clearTimeout(timer); observer.disconnect(); };
+  }, []);
+  return <div ref={collection} className="landing-flow-collection workspace"><ReferenceCard item={favouriteSample} roots={roots} glow={false} headerActions={<div className="-mr-1 -mt-1 shrink-0"><FavoriteToggle title={favouriteSample.title} on={favorite} onToggle={() => { demonstrated.current = true; setFavorite(!favorite); }} /></div>} /><p role="status" className="landing-flow-status">{favorite ? "In your demo favourites. Click the heart to remove it." : "Keep a good reference close. Try the heart."}</p></div>;
 }
