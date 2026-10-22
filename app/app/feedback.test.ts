@@ -4,7 +4,7 @@ const { insert, getClaims, createClient, rateLimit } = vi.hoisted(() => ({
   insert: vi.fn(), getClaims: vi.fn(), createClient: vi.fn(), rateLimit: vi.fn(),
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient }));
-vi.mock("@/lib/rate-limit", () => ({ rateLimit }));
+vi.mock("@/lib/rate-limit", () => ({ sharedRateLimit: rateLimit }));
 import { submitFeedback } from "./feedback";
 
 beforeEach(() => {

@@ -2,7 +2,7 @@
 
 import { getPreview, storeThumbnail, type Preview } from "@/lib/link-preview";
 import { classifyProbe, isDue, nextHealth, type Health } from "@/lib/link-health";
-import { rateLimit } from "@/lib/rate-limit";
+import { sharedRateLimit } from "@/lib/rate-limit";
 import { safeFetch } from "@/lib/safe-fetch";
 import { createClient } from "@/lib/supabase/server";
 import { canonicalTag, rootColor, slugifyTagPath, tagAncestors } from "@/lib/tags";
@@ -21,7 +21,7 @@ async function session() {
 export async function previewLink(raw: string): Promise<LinkPreview | Fail> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!rateLimit(`preview:${userId}`, 60, 60_000)) return { error: "Too many links at once. Wait a minute." };
+  if (!await sharedRateLimit(supabase, `preview:${userId}`, 60, 60_000)) return { error: "Too many links at once. Wait a minute." };
   const url = parseUrl(raw);
   if (!url) return { error: "That doesn't look like a web link." };
 
@@ -36,7 +36,7 @@ export async function previewLink(raw: string): Promise<LinkPreview | Fail> {
 export async function saveItem(input: SaveInput): Promise<{ id: string } | (Fail & { duplicateId?: string })> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!rateLimit(`save:${userId}`, 120, 60_000)) return { error: "Too many saves at once. Wait a minute." };
+  if (!await sharedRateLimit(supabase, `save:${userId}`, 120, 60_000)) return { error: "Too many saves at once. Wait a minute." };
   const url = parseUrl(input.url);
   if (!url) return { error: "That doesn't look like a web link." };
 
@@ -89,7 +89,7 @@ export async function deleteItems(ids: string[]): Promise<{ deleted: number } | 
 export async function updateItem(id: string, fields: { title?: string; note?: string }): Promise<{ ok: true } | Fail> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!rateLimit(`save:${userId}`, 120, 60_000)) return { error: "Too many changes at once. Wait a minute." };
+  if (!await sharedRateLimit(supabase, `save:${userId}`, 120, 60_000)) return { error: "Too many changes at once. Wait a minute." };
   const patch: { title?: string | null; note?: string | null } = {};
   if (fields.title !== undefined) patch.title = fields.title.trim().slice(0, 300) || null;
   if (fields.note !== undefined) patch.note = fields.note.trim().slice(0, 5000) || null;
@@ -110,7 +110,7 @@ export async function setFavorite(id: string, favorite: boolean): Promise<{ ok: 
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
   if (typeof id !== "string" || typeof favorite !== "boolean") return { error: "Couldn't update that. Try again." };
-  if (!rateLimit(`save:${userId}`, 120, 60_000)) return { error: "Too many changes at once. Wait a minute." };
+  if (!await sharedRateLimit(supabase, `save:${userId}`, 120, 60_000)) return { error: "Too many changes at once. Wait a minute." };
   const { error } = await supabase.from("items").update({ favorite }).eq("id", id);
   return error ? { error: "Couldn't update that. Try again." } : { ok: true };
 }
@@ -146,7 +146,7 @@ export async function clearTags(ids: string[]): Promise<{ ok: true } | Fail> {
 export async function setItemTags(itemId: string, tags: string[]): Promise<{ ok: true } | Fail> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!rateLimit(`save:${userId}`, 120, 60_000)) return { error: "Too many changes at once. Wait a minute." };
+  if (!await sharedRateLimit(supabase, `save:${userId}`, 120, 60_000)) return { error: "Too many changes at once. Wait a minute." };
 
   const { data: item } = await supabase.from("items").select("id").eq("id", itemId).maybeSingle();
   if (!item) return { error: "That link no longer exists." };
@@ -196,7 +196,7 @@ async function attachTags(supabase: Awaited<ReturnType<typeof createClient>>, it
 export async function checkLinks(): Promise<{ checked: number; dead: number; remaining: boolean }> {
   const { supabase, userId } = await session();
   const none = { checked: 0, dead: 0, remaining: false };
-  if (!userId || !rateLimit(`health:${userId}`, 20, 60_000)) return none;
+  if (!userId || !await sharedRateLimit(supabase, `health:${userId}`, 20, 60_000)) return none;
   const { data } = await supabase.from("items").select("id,url,health,checked_at").order("checked_at", { ascending: true, nullsFirst: true }).limit(200);
   const due = (data ?? []).filter((i) => isDue(i.health as Health, i.checked_at)).slice(0, 10);
   if (!due.length) return none;
@@ -225,7 +225,7 @@ const TAG_FAIL = { error: "Couldn't change that tag. Try again." };
 export async function renameTag(from: string, to: string): Promise<{ ok: true } | Fail> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!rateLimit(`save:${userId}`, 120, 60_000)) return { error: "Too many changes at once. Wait a minute." };
+  if (!await sharedRateLimit(supabase, `save:${userId}`, 120, 60_000)) return { error: "Too many changes at once. Wait a minute." };
   const target = slugifyTagPath(to);
   if (!target) return { error: "Give the tag a name with letters or numbers." };
   if (target === from) return { ok: true };
@@ -239,7 +239,7 @@ export async function renameTag(from: string, to: string): Promise<{ ok: true } 
 export async function mergeTag(from: string, into: string): Promise<{ ok: true } | Fail> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!rateLimit(`save:${userId}`, 120, 60_000)) return { error: "Too many changes at once. Wait a minute." };
+  if (!await sharedRateLimit(supabase, `save:${userId}`, 120, 60_000)) return { error: "Too many changes at once. Wait a minute." };
   if (from === into || into.startsWith(`${from}/`)) return { error: "A tag can't merge into itself or its own child." };
   const { error } = await supabase.rpc("merge_tag", { p_from: from, p_into: into });
   return error ? TAG_FAIL : { ok: true };
