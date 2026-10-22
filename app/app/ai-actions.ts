@@ -255,7 +255,7 @@ async function tagExisting(supabase: Awaited<ReturnType<typeof createClient>>, i
 }
 
 /**
- * "Retag with AI" on one card (D-308): replaces its tags with the AI's picks, for links tagged by hand while the AI
+ * "Retag with AI" on one card (D-309): replaces its tags with the AI's picks, for links tagged by hand while the AI
  * was down. Returns the new tags; the card offers Undo with the old ones. Counts as one AI use.
  */
 export async function retagWithAi(itemId: string): Promise<{ tags: string[]; switched?: AiSwitch } | Fail> {

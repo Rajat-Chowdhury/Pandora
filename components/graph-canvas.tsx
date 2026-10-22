@@ -771,7 +771,7 @@ function TagEditor({ itemId, current, waiting, existing, roots, onSaved }: { ite
         },
       });
     });
-  // Let the AI pick fresh tags (D-308), e.g. for links tagged by hand while it was down. Undo restores the old ones.
+  // Let the AI pick fresh tags (D-309), e.g. for links tagged by hand while it was down. Undo restores the old ones.
   const retag = () =>
     startSaving(async () => {
       const res = await retagWithAi(itemId);
