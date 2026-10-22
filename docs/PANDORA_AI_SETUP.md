@@ -107,8 +107,6 @@ Vercel → project **pandora** → Settings → Environment Variables (Productio
 | `OMNIROUTE_URL` | `https://YOUR-HOSTNAME/v1` | plain |
 | `OMNIROUTE_KEY` | the OmniRoute key from step 4 | **Sensitive** |
 | `OMNIROUTE_MODEL` | `pandora-free` | plain |
-| `OPENROUTER_BACKUP_KEY` (optional) | a separate OpenRouter key, used only if your server is down | **Sensitive** |
-| `OPENROUTER_BACKUP_MODEL` (optional) | a model ID ending in `:free` from openrouter.ai/models | plain |
 
 Then **Redeploy**. For local testing, put the same values in `.env.local`. Never add the `NEXT_PUBLIC_` prefix: these
 must stay on the server.
@@ -118,7 +116,7 @@ must stay on the server.
 - Everyone gets **60 Pandora AI calls a day** (one call tags up to 10 links, or runs one search). The database counts
   them, and users can't reset their own count.
 - Order: a user's own keys (optional, under Settings → Advanced) → Pandora AI (OmniRoute falls through the free
-  providers) → the OpenRouter backup → manual tagging and search.
+  providers) → manual tagging and search.
 - Settings shows "Pandora AI: Included, free · x of 60 today".
 
 ## Upkeep

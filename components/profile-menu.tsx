@@ -6,6 +6,8 @@ import { ChevronDown, Download, LogOut, MessageSquare, Settings, UserRound } fro
 import { Button } from "@/components/ui/button";
 import { getAiStatus, type SharedAi } from "@/app/app/ai-actions";
 import { aiAllowance } from "@/lib/ai-usage";
+import type { Provider } from "@/lib/ai";
+import { activeOwnAi, OwnAiActive } from "@/components/own-ai-active";
 import { toast } from "sonner";
 
 export function ProfileMenu({ email, name, avatarUrl, signOutAction, onPanel, triggerRef, busy = false }: {
@@ -18,13 +20,14 @@ export function ProfileMenu({ email, name, avatarUrl, signOutAction, onPanel, tr
   busy?: boolean;
 }) {
   const [usage, setUsage] = useState<SharedAi>(null);
+  const [own, setOwn] = useState<Provider | null>(null); // your own AI answers first (D-323)
   const allowance = aiAllowance(usage);
   const description = useId();
   const warned = useRef("");
   const request = useRef(0);
   const refresh = useCallback(() => {
     const version = ++request.current;
-    void getAiStatus().then(status => { if (version === request.current) setUsage(status.shared); })
+    void getAiStatus().then(status => { if (version === request.current) { setUsage(status.shared); setOwn(activeOwnAi(status)?.provider ?? null); } })
       .catch(() => { if (version === request.current) setUsage(null); });
   }, []);
   useEffect(() => {
@@ -35,12 +38,12 @@ export function ProfileMenu({ email, name, avatarUrl, signOutAction, onPanel, tr
     return () => { window.removeEventListener("focus", refresh); window.removeEventListener("online", refresh); };
   }, [busy, refresh]);
   useEffect(() => {
-    if (!allowance?.low) return;
+    if (!allowance?.low || own) return; // your own AI is answering: Pandora AI uses aren't being spent
     const key = new Date().toISOString().slice(0, 10) + (allowance.remaining ? ":low" : ":empty");
     if (warned.current === key) return;
     warned.current = key;
     toast.warning(allowance.remaining ? `AI allowance running low: ${allowance.remaining} uses left today.` : "Today's AI allowance is used up. You can still search and tag manually.", { id: "ai-allowance" });
-  }, [allowance]);
+  }, [allowance, own]);
   const openingPanel = useRef(false);
   function selectPanel(panel: "profile" | "settings" | "export" | "feedback") {
     openingPanel.current = true;
@@ -70,6 +73,7 @@ export function ProfileMenu({ email, name, avatarUrl, signOutAction, onPanel, tr
           <DropdownMenu.Item className={`${itemClass} mb-1 border border-foreground/15 bg-muted shadow-inset`} style={{ backdropFilter: "var(--surface-glass-filter)" }} onSelect={() => selectPanel("profile")} aria-label="Edit profile"><Avatar.Root className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted"><Avatar.Image src={avatarUrl} alt="" referrerPolicy="no-referrer" className="size-full object-cover" /><Avatar.Fallback><UserRound aria-hidden className="size-4" /></Avatar.Fallback></Avatar.Root><div className="min-w-0"><p className="truncate text-sm">{name || "Your workspace"}</p><p className="mt-1 truncate text-xs text-muted-foreground">{email}</p></div></DropdownMenu.Item>
           <div className="space-y-2 border-b px-3 py-3" aria-label="AI usage">
             <p className="text-sm font-medium">Pandora AI</p>
+            {own && <OwnAiActive provider={own} />}
             {allowance ? <>
               <p role="status" className="text-sm tabular-nums">{allowance.remaining} of {allowance.limit} uses left today</p>
               <div role="meter" aria-label="AI uses remaining" aria-valuemin={0} aria-valuemax={allowance.limit} aria-valuenow={allowance.remaining} className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full" style={{ width: `${allowance.fraction * 100}%`, background: "var(--brand-gradient)" }} /></div>

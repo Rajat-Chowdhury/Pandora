@@ -27,8 +27,8 @@ export const AI_MESSAGES: Record<AiReason, string> = {
 /** Shared AI per user per day (D-279): fair use of the free pool, so one person or script can't drain it for everyone. */
 export const SHARED_DAILY_CALLS = 60;
 const SHARED_SPENT = "You've used today's free Pandora AI. Tag by hand, try again tomorrow, or add your own AI key in Settings.";
-/** Pandora AI is on when the server has its gateway (or backup) configured; keys live only in server env vars. */
-export const sharedAiEnabled = () => Boolean((process.env.OMNIROUTE_URL && process.env.OMNIROUTE_KEY) || (process.env.OPENROUTER_BACKUP_KEY && process.env.OPENROUTER_BACKUP_MODEL));
+/** Pandora AI is on when the server has its gateway configured; the key lives only in server env vars. */
+export const sharedAiEnabled = () => Boolean(process.env.OMNIROUTE_URL && process.env.OMNIROUTE_KEY);
 
 export class AiError extends Error {
   constructor(readonly reason: AiReason) {
@@ -239,7 +239,8 @@ export async function runAi(supabase: SupabaseClient<Database>, system: string, 
 /**
  * Pandora AI (D-279): one call from the shared free pool. The daily budget is taken first, atomically in the database
  * (take_shared_ai only ever counts up, so it can't be reset from the browser). OmniRoute picks a free provider and
- * falls through them as quotas run out; if the gateway itself is down, a direct OpenRouter free model answers.
+ * falls through them as quotas run out. There's no server-side backup (D-323): an OpenRouter key is something users add
+ * themselves under Settings → Advanced, and their own keys always come first.
  */
 async function askShared(supabase: SupabaseClient<Database>, system: string, prompt: string, opts: AiOptions): Promise<AiResult> {
   // Check the allowance first, count the use only once Pandora AI answers: a busy gateway doesn't cost you a use.
@@ -247,30 +248,22 @@ async function askShared(supabase: SupabaseClient<Database>, system: string, pro
   const { data: used, error } = await supabase.rpc("shared_ai_used");
   if (error) return { ok: false, reason: "unavailable", message: AI_MESSAGES.unavailable };
   if (!opts.repair && (used ?? 0) >= SHARED_DAILY_CALLS) return { ok: false, reason: "quota", message: SHARED_SPENT }; // a repair belongs to an answered, counted call
-  const routes: ["omniroute" | "openrouter", string | undefined, string | undefined][] = [
-    ["omniroute", process.env.OMNIROUTE_URL && process.env.OMNIROUTE_KEY, process.env.OMNIROUTE_MODEL || "auto"], // key only counts with a URL
-    ["openrouter", process.env.OPENROUTER_BACKUP_KEY, process.env.OPENROUTER_BACKUP_MODEL],
-  ];
-  let failure: AiReason = "unavailable";
-  for (const [endpoint, key, model] of routes) {
-    if (!key || !model) continue;
-    const ask = (o: AiOptions) => complete(endpoint, key, model, system, prompt, o);
+  const ask = (o: AiOptions) => complete("omniroute", process.env.OMNIROUTE_KEY!, process.env.OMNIROUTE_MODEL || "auto", system, prompt, o);
+  try {
+    let text: string;
     try {
-      let text: string;
-      try {
-        text = await ask(opts);
-      } catch (err) {
-        if (!(err instanceof AiError && err.reason === "model" && opts.images?.length)) throw err;
-        text = await ask({ ...opts, images: [] }); // a free model that can't read screenshots tags from text
-      }
-      if (!opts.repair) await supabase.rpc("take_shared_ai", { p_limit: SHARED_DAILY_CALLS });
-      return { ok: true, text, model: "pandora-ai" };
+      text = await ask(opts);
     } catch (err) {
-      failure = err instanceof AiError ? err.reason : "unavailable";
+      if (!(err instanceof AiError && err.reason === "model" && opts.images?.length)) throw err;
+      text = await ask({ ...opts, images: [] }); // a free model that can't read screenshots tags from text
     }
+    if (!opts.repair) await supabase.rpc("take_shared_ai", { p_limit: SHARED_DAILY_CALLS });
+    return { ok: true, text, model: "pandora-ai" };
+  } catch (err) {
+    // Never "your key was rejected": these are Pandora's keys, not yours.
+    const reason = err instanceof AiError && err.reason === "quota" ? "quota" : "unavailable";
+    return { ok: false, reason, message: "Pandora AI is busy right now. Tag by hand, or try again in a minute." };
   }
-  // Never "your key was rejected": these are Pandora's keys, not yours.
-  return { ok: false, reason: failure === "quota" ? "quota" : "unavailable", message: "Pandora AI is busy right now. Tag by hand, or try again in a minute." };
 }
 
 /**

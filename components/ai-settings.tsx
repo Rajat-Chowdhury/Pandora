@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Breathe } from "@/components/ui/breathe";
 import { aiAllowance } from "@/lib/ai-usage";
+import { activeOwnAi, OwnAiActive } from "@/components/own-ai-active";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const LABEL = { openrouter: "OpenRouter", gemini: "Gemini", openai: "OpenAI", anthropic: "Anthropic", groq: "Groq" } as const;
@@ -87,6 +88,7 @@ export function AiSettings({ account }: { account: string }) {
   const connections = status?.connected ? status.connections : [];
   const shared = status?.shared ?? null;
   const allowance = aiAllowance(shared);
+  const active = activeOwnAi(status); // your own key answers first (D-323)
   const unused = PROVIDERS.filter((p) => !connections.some((c) => c.provider === p));
   const addable = unused.includes(provider) ? provider : unused[0];
   function reorder(provider: string, to: number) {
@@ -113,7 +115,8 @@ export function AiSettings({ account }: { account: string }) {
       <h3 id="ai-settings" className="flex items-center gap-2 font-sans text-sm"><Sparkles aria-hidden className="size-4 text-muted-foreground" />AI tagging and search</h3>
       {/* Pandora AI (D-279): free shared AI, nothing to connect. */}
       <div className="space-y-3 rounded-xl border bg-card p-4" style={{ borderColor: "var(--workspace-blue)" }}>
-        <div className="flex items-center justify-between gap-2"><p className="flex items-center gap-2 text-sm"><span aria-hidden className="brand-icon size-5" />Pandora AI</p><span className="inline-flex items-center gap-1.5 rounded-full border bg-muted px-2 py-0.5 text-[11px]">{checking && !allowance && <Breathe size={12} />}{allowance ? allowance.remaining > 0 ? "Included, free" : "Used up today" : checking ? "Checking" : "Unavailable"}</span></div>
+        <div className="flex items-center justify-between gap-2"><p className="flex items-center gap-2 text-sm"><span aria-hidden className="brand-icon size-5" />Pandora AI</p><span className="inline-flex items-center gap-1.5 rounded-full border bg-muted px-2 py-0.5 text-[11px]">{checking && !allowance && <Breathe size={12} />}{allowance ? active ? "On standby" : allowance.remaining > 0 ? "Included, free" : "Used up today" : checking ? "Checking" : "Unavailable"}</span></div>
+        {active && <OwnAiActive provider={active.provider} />}
         <p role="status" className="text-sm font-medium tabular-nums">{allowance ? `${allowance.remaining} of ${allowance.limit} uses left today` : checking ? "Checking your AI connection…" : "Usage unavailable right now."}</p>
         <div role={allowance ? "meter" : undefined} aria-label={allowance ? "Pandora AI remaining usage" : undefined} aria-valuemin={allowance ? 0 : undefined} aria-valuemax={allowance?.limit} aria-valuenow={allowance?.remaining} className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full" style={{ width: (allowance?.fraction ?? 0) * 100 + "%", background: "var(--brand-gradient)" }} /></div>
         <p className="text-xs leading-5 text-muted-foreground">AI tags and searches are included. Your allowance resets daily; manual tags and local search always stay available.</p>
