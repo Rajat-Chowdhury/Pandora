@@ -1,11 +1,12 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Sparkles, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import ForceGraph2D, { type ForceGraphMethods, type NodeObject } from "react-force-graph-2d";
 import { setItemTags } from "@/app/app/actions";
+import { retagWithAi } from "@/app/app/ai-actions";
 import { ReferenceCard, ReferenceTags as TagList, AddToMine } from "@/components/reference-card";
 import { FavoriteButton } from "@/components/favorite-button";
 import { LinkThumb, thumbSrc } from "@/components/link-thumb";
@@ -770,13 +771,44 @@ function TagEditor({ itemId, current, waiting, existing, roots, onSaved }: { ite
         },
       });
     });
+  // Let the AI pick fresh tags (D-308), e.g. for links tagged by hand while it was down. Undo restores the old ones.
+  const retag = () =>
+    startSaving(async () => {
+      const res = await retagWithAi(itemId);
+      if ("error" in res) return void toast.error(res.error);
+      setTags(res.tags);
+      setEditing(false);
+      onSaved();
+      router.refresh();
+      toast.success(`Tagged with AI: ${res.tags.join(", ")}`, {
+        duration: 10_000,
+        action: current.length ? {
+          label: "Undo",
+          onClick: async () => {
+            const undo = await setItemTags(itemId, current);
+            if ("error" in undo) return void toast.error(undo.error);
+            toast("Tags restored");
+            router.refresh();
+          },
+        } : undefined,
+      });
+    });
+  const aiButton = (
+    <Button variant="ghost" size="sm" className="h-7 flex-1 gap-1.5 text-xs" disabled={saving} onClick={retag}>
+      <Sparkles aria-hidden className="size-3.5" />
+      {saving ? "Tagging…" : current.length ? "Retag with AI" : "Tag with AI"}
+    </Button>
+  );
   if (!editing)
     return (
       <div className="space-y-2">
         <TagList tags={current} roots={roots} />
-        <Button variant="ghost" size="sm" className="h-7 w-full text-xs" onClick={() => setEditing(true)}>
-          Edit tags
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="ghost" size="sm" className="h-7 flex-1 text-xs" onClick={() => setEditing(true)}>
+            Edit tags
+          </Button>
+          {aiButton}
+        </div>
       </div>
     );
   return (
@@ -796,6 +828,7 @@ function TagEditor({ itemId, current, waiting, existing, roots, onSaved }: { ite
           {saving ? "Saving…" : "Save tags"}
         </Button>
       </div>
+      {!current.length && <div className="flex">{aiButton}</div>}
     </div>
   );
 }

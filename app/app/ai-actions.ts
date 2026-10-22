@@ -254,6 +254,24 @@ async function tagExisting(supabase: Awaited<ReturnType<typeof createClient>>, i
   return { tagged, switched: res.switched };
 }
 
+/**
+ * "Retag with AI" on one card (D-308): replaces its tags with the AI's picks, for links tagged by hand while the AI
+ * was down. Returns the new tags; the card offers Undo with the old ones. Counts as one AI use.
+ */
+export async function retagWithAi(itemId: string): Promise<{ tags: string[]; switched?: AiSwitch } | Fail> {
+  const { supabase, userId } = await session();
+  if (!userId) return { error: "Your session expired. Sign in again." };
+  if (!rateLimit(`ai-retag:${userId}`, 10, 60_000)) return { error: "Too many at once. Wait a minute." };
+  const { data: item } = await supabase.from("items").select("id,url,title,description,site_name,thumb_path,note").eq("id", itemId).maybeSingle();
+  if (!item) return { error: "That link is gone. Refresh and try again." };
+  const res = await tagExisting(supabase, [item]);
+  if ("aiError" in res) return { error: res.aiError.error };
+  if (!res.tagged.length) return { error: "The AI couldn't find good tags for this one. Your tags are unchanged." };
+  await supabase.from("items").update({ needs_tag: false }).eq("id", itemId);
+  const { data: rows } = await supabase.from("item_tags").select("position,tags(path)").eq("item_id", itemId).order("position");
+  return { tags: (rows ?? []).flatMap((r) => (r.tags ? [r.tags.path] : [])), switched: res.switched };
+}
+
 // shortcut: per-server-instance memory like rateLimit, so the 5-minute backoff isn't shared across Vercel instances;
 // a missed backoff only costs one extra AI call.
 const pendingFailedAt = new Map<string, number>();

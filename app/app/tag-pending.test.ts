@@ -1,11 +1,13 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ runJson: vi.fn(), setItemTags: vi.fn(), updates: [] as unknown[], items: [] as unknown[] }));
+const m = vi.hoisted(() => ({ runJson: vi.fn(), setItemTags: vi.fn(), updates: [] as unknown[], items: [] as unknown[], itemTags: [] as unknown[] }));
 // Every query chain resolves to the table's canned rows; updates are recorded.
-const chain = (table: string): unknown => new Proxy({}, {
+const rows = (table: string) => (table === "items" ? m.items : table === "item_tags" ? m.itemTags : []) as unknown[];
+const chain = (table: string, single = false): unknown => new Proxy({}, {
   get: (_, prop) => prop === "then"
-    ? (resolve: (v: unknown) => void) => resolve({ data: table === "items" ? m.items : [] })
-    : prop === "update" ? (row: unknown) => { m.updates.push(row); return chain(table); } : () => chain(table),
+    ? (resolve: (v: unknown) => void) => resolve({ data: single ? rows(table)[0] ?? null : rows(table) })
+    : prop === "update" ? (row: unknown) => { m.updates.push(row); return chain(table); }
+    : prop === "maybeSingle" ? () => chain(table, true) : () => chain(table, single),
 });
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getClaims: async () => ({ data: { claims: { sub: "user-1" } } }) }, from: chain }) }));
 vi.mock("@/lib/ai", () => ({ runJson: m.runJson, runAi: vi.fn(), listModels: vi.fn(), sharedAiEnabled: () => true, PROVIDERS: [], AI_MESSAGES: {}, SHARED_DAILY_CALLS: 60, AiError: class {} }));
@@ -17,7 +19,7 @@ vi.mock("@/lib/ai-tags", () => ({ ADD_CHUNK: 10, MAX_ADD: 10, checkApproved: vi.
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: () => true }));
 vi.mock("@/lib/ai-order", () => ({ validAiOrder: vi.fn() }));
 vi.mock("@/lib/url", () => ({ normalizeUrl: vi.fn(), parseUrl: vi.fn(), repeatedImages: vi.fn() }));
-import { tagPending } from "./ai-actions";
+import { retagWithAi, tagPending } from "./ai-actions";
 
 const link = (id: string, tagged = false) => ({ id, url: `https://${id}.test`, title: id, description: "", site_name: null, thumb_path: null, note: null, item_tags: tagged ? [{ tag_id: "t" }] : [] });
 beforeEach(() => { m.updates.length = 0; m.setItemTags.mockResolvedValue({ ok: true }); });
@@ -40,4 +42,19 @@ test("tags waiting links with any AI, keeps hand-tagged ones, then backs off aft
   m.runJson.mockClear();
   expect(await tagPending()).toEqual({ tagged: 0, remaining: true });
   expect(m.runJson).not.toHaveBeenCalled();
+});
+
+test("Retag with AI replaces one card's tags and returns the new ones; a failed AI leaves them alone", async () => {
+  m.items = [link("d", true)];
+  m.updates.length = 0;
+  m.itemTags = [{ position: 0, tags: { path: "style/dark-mode" } }, { position: 1, tags: { path: "pages/landing" } }];
+  m.runJson.mockResolvedValueOnce({ ok: true, value: [["style/dark-mode", "pages/landing"]], model: "pandora-ai" });
+  expect(await retagWithAi("d")).toMatchObject({ tags: ["style/dark-mode", "pages/landing"] });
+  expect(m.setItemTags).toHaveBeenLastCalledWith("d", ["style/dark-mode", "pages/landing"]);
+  expect(m.updates).toContainEqual({ needs_tag: false });
+
+  m.setItemTags.mockClear();
+  m.runJson.mockResolvedValueOnce({ ok: false, reason: "quota", message: "You've used today's free Pandora AI." });
+  expect(await retagWithAi("d")).toEqual({ error: "You've used today's free Pandora AI." });
+  expect(m.setItemTags).not.toHaveBeenCalled();
 });
