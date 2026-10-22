@@ -254,6 +254,10 @@ async function tagExisting(supabase: Awaited<ReturnType<typeof createClient>>, i
   return { tagged, switched: res.switched };
 }
 
+// shortcut: per-server-instance memory like rateLimit, so the 5-minute backoff isn't shared across Vercel instances;
+// a missed backoff only costs one extra AI call.
+const pendingFailedAt = new Map<string, number>();
+
 /**
  * Tags links saved while the AI was down (D-103), 10 at a time. Called when the workspace opens and when the device comes
  * back online; skips quietly while the AI has failed in the last 5 minutes, so a dead key isn't retried on every load.
@@ -264,13 +268,14 @@ export async function tagPending(): Promise<{ tagged: number; remaining: boolean
   if (!userId) return none;
   const { data: items } = await supabase.from("items").select("id,url,title,description,site_name,thumb_path,note,item_tags(tag_id)").eq("needs_tag", true).limit(ADD_CHUNK);
   if (!items?.length) return none;
-  const { data: conn } = await supabase.from("ai_connections").select("status,checked_at").maybeSingle();
-  if (!conn || (conn.status === "error" && Date.now() - Date.parse(conn.checked_at ?? "") < 5 * 60_000)) return { tagged: 0, remaining: true };
+  // Any AI will do: your keys first, then Pandora AI (runAi decides). After a failure, wait before trying again.
+  if (Date.now() - (pendingFailedAt.get(userId) ?? 0) < 5 * 60_000) return { tagged: 0, remaining: true };
   if (!rateLimit(`ai-pending:${userId}`, 6, 60_000)) return { tagged: 0, remaining: true };
 
   // Links you tagged by hand in the meantime keep your tags.
   const res = await tagExisting(supabase, items.filter((i) => !i.item_tags.length));
-  if ("aiError" in res) return { tagged: 0, remaining: true };
+  if ("aiError" in res) { pendingFailedAt.set(userId, Date.now()); return { tagged: 0, remaining: true }; }
+  pendingFailedAt.delete(userId);
   await supabase.from("items").update({ needs_tag: false }).in("id", items.map((i) => i.id));
   return { tagged: res.tagged.length, remaining: items.length === ADD_CHUNK, switched: res.switched };
 }
