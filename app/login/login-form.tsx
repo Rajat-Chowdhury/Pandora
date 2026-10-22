@@ -3,9 +3,11 @@
 import { Eye, EyeOff } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { formFeedback } from "@/lib/form-feedback";
+import { fillDigits } from "@/lib/otp";
 import { Input } from "@/components/ui/input";
 import { sendReset, setNewPassword, signInWithGoogle, signInWithPassword, signUp, verifyCode, type AuthState } from "./actions";
 
@@ -83,26 +85,73 @@ export function LoginForm({ mode = "signin", next }: { mode?: AuthMode; next?: s
   );
 }
 
-/** Second step of sign-up and reset: the code from the email (D-195). */
+const CODE_LENGTH = 6;
+const RESEND_WAIT = 60;
+
+/** Second step of sign-up and reset: the code from the email, one box per digit (D-195, D-300). */
 function CodeForm({ start, next }: { start: AuthState; next?: string }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(verifyCode, start);
+  const [editedState, setEditedState] = useState<AuthState | null>(null);
+  const invalidCode = !!state.codeError && editedState !== state;
+  useEffect(() => {
+    if (state.codeError && state.message) toast.error(state.message, { id: "verification-code" });
+  }, [state]);
+  const [digits, setDigits] = useState<string[]>(() => Array(CODE_LENGTH).fill(""));
+  const [wait, setWait] = useState(RESEND_WAIT);
+  const boxes = useRef<(HTMLInputElement | null)[]>([]);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
+  const write = (index: number, text: string) => {
+    setEditedState(state);
+    const filled = fillDigits(digits, index, text);
+    setDigits(filled.digits);
+    boxes.current[filled.focus]?.focus();
+  };
+  const code = digits.join("");
+
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} onSubmit={event => {
+      if ((event.nativeEvent as SubmitEvent).submitter?.getAttribute("name") === "resend") setWait(RESEND_WAIT);
+    }} className="auth-code-form space-y-5">
       <input type="hidden" name="next" value={next ?? ""} />
+      <input type="hidden" name="code" value={code} />
       <p className="text-sm leading-6 text-muted-foreground">
-        We sent a code to 
-        <span className="break-all text-foreground">{state.email}</span>
-        {state.type === "recovery" ? ". Enter it to choose a new password." : ". Enter it to confirm your email."}
+        We sent a {CODE_LENGTH}-digit code to <span className="break-all text-foreground">{state.email}</span>.
+        {state.type === "recovery" ? " Enter it to choose a new password." : " Enter it to confirm your email."}
       </p>
-      <div className="space-y-2">
-        <label htmlFor="code" className="block text-sm">Code</label>
-        <Input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,12}" maxLength={12} required autoFocus className="h-10 font-mono tracking-[0.2em]" aria-describedby="code-status" />
-      </div>
-      <Button type="submit" variant="brand" size="brand-lg" className="w-full" disabled={pending}>{pending ? "Checking…" : "Continue"}</Button>
-      <div className="flex items-center justify-between gap-4">
-        <p id="code-status" role="status" aria-live="polite" className="min-h-5 text-sm text-muted-foreground">{state.message}</p>
-        <Button type="submit" name="resend" value="1" variant="ghost" size="sm" formNoValidate disabled={pending}>Send a new code</Button>
-      </div>
+      <fieldset className="space-y-2">
+        <legend className={"mb-2 text-sm " + (invalidCode ? "text-destructive" : "")}>Type in the {CODE_LENGTH}-digit code</legend>
+        <div className="flex justify-between gap-2">
+          {digits.map((digit, i) => <Input key={i} ref={el => { boxes.current[i] = el; }} value={digit}
+            inputMode="numeric" autoComplete={i === 0 ? "one-time-code" : "off"} maxLength={CODE_LENGTH} autoFocus={i === 0}
+            aria-label={`Digit ${i + 1} of ${CODE_LENGTH}`} aria-describedby="code-status" aria-invalid={invalidCode || undefined}
+            className="h-14 w-full min-w-0 rounded-xl px-0 text-center font-mono text-xl"
+            onChange={event => {
+              const value = event.target.value;
+              setEditedState(state);
+              if (!value) setDigits(d => d.map((v, j) => j === i ? "" : v));
+              else write(i, value.length > 1 ? value.replace(digit, "") : value); // boxes select on focus, so this is the new key
+            }}
+            onPaste={event => { event.preventDefault(); write(i, event.clipboardData.getData("text")); }}
+            onFocus={event => event.target.select()}
+            onKeyDown={event => {
+              if (event.key === "Backspace" && !digit && i > 0) { event.preventDefault(); setEditedState(state); setDigits(d => d.map((v, j) => j === i - 1 ? "" : v)); boxes.current[i - 1]?.focus(); }
+              if (event.key === "ArrowLeft" && i > 0) { event.preventDefault(); boxes.current[i - 1]?.focus(); }
+              if (event.key === "ArrowRight" && i < CODE_LENGTH - 1) { event.preventDefault(); boxes.current[i + 1]?.focus(); }
+            }} />)}
+        </div>
+      </fieldset>
+      <Button type="submit" variant="brand" size="brand-lg" className="w-full" disabled={pending || code.length < CODE_LENGTH}>{pending ? "Checking…" : "Verify"}</Button>
+      <p id="code-status" role="status" aria-live="polite" className={"min-h-5 text-sm " + (invalidCode ? "text-destructive" : "text-muted-foreground")}>{state.codeError && !invalidCode ? "" : state.message}</p>
+      <p className="border-t border-border pt-4 text-center text-sm text-muted-foreground">
+        Didn&apos;t get an email?{" "}
+        <Button type="submit" name="resend" value="1" variant="link" size="sm" className="h-auto p-0" formNoValidate disabled={pending || wait > 0}>
+          {wait > 0 ? `Send again in ${wait}s` : "Send again"}
+        </Button>
+      </p>
     </form>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
-import { ExternalLink, Link2, X } from "lucide-react";
+import { ExternalLink, Link2, Sparkles, X } from "lucide-react";
+import { announceAiResult } from "@/lib/ai-notice";
+import { retagWithAi } from "@/app/app/ai-actions";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -12,6 +14,7 @@ import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { PopupBody } from "@/components/ui/popup-body";
 import type { GraphItem } from "@/lib/graph";
 
 type Props = {
@@ -29,7 +32,7 @@ type Props = {
 export function ItemDetails({ item, ...rest }: Props) {
   return (
     <Sheet open={!!item} onOpenChange={(open) => !open && rest.onClose()}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">{item && <Details key={item.id} item={item} {...rest} />}</SheetContent>
+      <SheetContent className="w-full overflow-hidden gap-0 sm:max-w-md">{item && <Details key={item.id} item={item} {...rest} />}</SheetContent>
     </Sheet>
   );
 }
@@ -54,11 +57,12 @@ function Details({ item, items, links, existingTags, rootColors, onShow }: Omit<
   const saveText = (field: "title" | "note", value: string) => (field === "title" ? value.trim() !== item.title : value.trim() !== (item.note ?? "")) && run(() => updateItem(item.id, { [field]: value }));
 
   return (
-    <div className="space-y-5 p-4">
-      <SheetHeader className="p-0">
+    <>
+      <SheetHeader>
         <SheetTitle>Link details</SheetTitle>
         <SheetDescription className="sr-only">Edit this link and connect it to others.</SheetDescription>
       </SheetHeader>
+      <PopupBody className="space-y-5 px-4">
       <LinkThumb path={item.thumb} host={item.host} seed={item.id} />
       <div className="space-y-1.5">
         <label htmlFor="detail-title" className="text-xs text-muted-foreground">Title</label>
@@ -69,8 +73,9 @@ function Details({ item, items, links, existingTags, rootColors, onShow }: Omit<
       </div>
       {item.description && <p className="text-sm leading-6 text-muted-foreground">{item.description}</p>}
       <div className="space-y-1.5">
-        <label htmlFor="tags" className="text-xs text-muted-foreground">Tags</label>
+        <p className="text-xs text-muted-foreground">Tags</p>
         <TagInput value={tags} onChange={setTags} existing={existingTags} rootColors={roots} />
+        <Button variant="ghost" size="sm" disabled={busy} onClick={() => run(async () => { const result = await retagWithAi(item.id); announceAiResult(result); if ("tags" in result) setTags(result.tags); return result; }, "Tags updated with AI")}><Sparkles aria-hidden className="size-3.5" />Retag with AI</Button>
         {tags.join() !== item.tags.join() && (
           <Button size="sm" disabled={busy} onClick={() => run(() => setItemTags(item.id, tags), "Tags saved")}>
             Save tags
@@ -119,6 +124,7 @@ function Details({ item, items, links, existingTags, rootColors, onShow }: Omit<
           </ul>
         )}
       </section>
-    </div>
+      </PopupBody>
+    </>
   );
 }

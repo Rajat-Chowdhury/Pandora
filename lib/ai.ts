@@ -3,10 +3,11 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 import { open } from "./secret-box";
+import { SHARED_DAILY_CALLS } from "./ai-usage";
 
 // Pandora AI (D-279): everyone gets free shared AI through one OmniRoute gateway that pools free-tier providers and
 // falls through them as quotas run out; a direct OpenRouter key backs it up. Users may still bring their own keys
-// (tried first, outside the shared budget). Pandora pays for nothing (D-69). Any failure means "do it by hand".
+// (explicitly selected, outside the shared budget). Pandora pays for nothing (D-69). Any failure means "do it by hand".
 
 export const PROVIDERS = ["openrouter", "gemini", "openai", "anthropic", "groq"] as const;
 export type Provider = (typeof PROVIDERS)[number];
@@ -19,14 +20,14 @@ export type AiResult = { ok: true; text: string; model: string; switched?: AiSwi
 export const AI_MESSAGES: Record<AiReason, string> = {
   not_connected: "No AI connected. Connect one in Settings.",
   auth: "Your AI key was rejected. Reconnect it in Settings.",
-  quota: "Your AI account is out of credits or rate-limited. Try again in a minute.",
+  quota: "Your selected AI is out of credits or rate-limited. Select another AI in Settings, or continue manually.",
   model: "The selected AI model isn't available. Pick another in Settings.",
   unavailable: "Your AI isn't responding right now. Try again in a minute.",
 };
 
 /** Shared AI per user per day (D-279): fair use of the free pool, so one person or script can't drain it for everyone. */
-export const SHARED_DAILY_CALLS = 60;
-const SHARED_SPENT = "You've used today's free Pandora AI. Tag by hand, try again tomorrow, or add your own AI key in Settings.";
+export { SHARED_DAILY_CALLS };
+const SHARED_SPENT = "Pandora AI usage has run out for today. Select another AI in Settings, or continue manually.";
 /** Pandora AI is on when the server has its gateway configured; the key lives only in server env vars. */
 export const sharedAiEnabled = () => Boolean(process.env.OMNIROUTE_URL && process.env.OMNIROUTE_KEY);
 
@@ -77,27 +78,37 @@ const anthropicFail = (err: unknown): never => {
   throw new AiError(err instanceof Anthropic.APIError ? classify(err.status) : "unavailable");
 };
 
-/**
- * Models this key can use, best default first. Listing is free on every provider, so it doubles as key validation.
- * Defaults favour free/cheap models: the user pays for every call (D-69).
- */
+// shortcut: curated stable text models (official catalogues, 2026-10-22); refresh when providers promote or retire models.
+const CURRENT_MODELS = {
+  gemini: ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.1-flash-lite", "gemini-4-argon"],
+  openai: ["gpt-6-luna", "gpt-6.1-sol", "gpt-6-astra"],
+  groq: ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
+  anthropic: ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-1"],
+};
+const currentModels = (provider: keyof typeof CURRENT_MODELS, available: string[]) => CURRENT_MODELS[provider].filter(id => available.includes(id));
+
+/** Current stable tagging/search models intersected with the provider catalogue; listing does not prove remaining quota. */
 export async function listModels(provider: Provider, key: string): Promise<string[]> {
   if (provider === "openrouter") {
     await call("https://openrouter.ai/api/v1/key", { headers: bearer(key) }); // validates the key
-    const { data } = (await call("https://openrouter.ai/api/v1/models", {})) as { data: { id: string; pricing?: { prompt?: string } }[] };
+    const { data } = (await call("https://openrouter.ai/api/v1/models/user", { headers: bearer(key) })) as { data: { id: string; expiration_date?: string | null; pricing?: { prompt?: string } }[] };
+    const current = new Set([
+      ...CURRENT_MODELS.gemini.map(id => `google/${id}`),
+      ...CURRENT_MODELS.openai.map(id => `openai/${id}`),
+      ...CURRENT_MODELS.anthropic.map(id => `anthropic/${id.replace(/(\d)-(\d)$/, "$1.$2")}`),
+      "openai/gpt-oss-20b", "openai/gpt-oss-120b",
+    ]);
+    const models = data.filter(m => !m.expiration_date && current.has(m.id.replace(/:free$/, "")));
     const free = (m: { id: string; pricing?: { prompt?: string } }) => m.id.endsWith(":free") || m.pricing?.prompt === "0";
-    return [...data.filter(free), ...data.filter((m) => !free(m))].map((m) => m.id);
+    return [...models.filter(free), ...models.filter((m) => !free(m))].map((m) => m.id);
   }
   if (provider === "openai") {
     const { data } = (await call("https://api.openai.com/v1/models", { headers: bearer(key) })) as { data: { id: string }[] };
-    const chat = data.map((m) => m.id).filter((id) => /^(gpt-|o\d)/.test(id) && !/(audio|realtime|tts|transcribe|image|embed|search|instruct)/.test(id));
-    return chat.sort((a, b) => Number(b.includes("mini")) - Number(a.includes("mini")));
+    return currentModels("openai", data.map(m => m.id));
   }
   if (provider === "groq") {
-    // Groq's free tier (~1,000 requests a day, D-177). Llama 4 Scout first: fast and it reads screenshots.
     const { data } = (await call("https://api.groq.com/openai/v1/models", { headers: bearer(key) })) as { data: { id: string; active?: boolean }[] };
-    const chat = data.filter((m) => m.active !== false && !/(whisper|tts|guard|orpheus)/.test(m.id)).map((m) => m.id);
-    return chat.sort((a, b) => Number(b.includes("llama-4-scout")) - Number(a.includes("llama-4-scout")));
+    return currentModels("groq", data.filter(m => m.active !== false).map(m => m.id));
   }
   if (provider === "gemini") {
     // Gemini answers a bad key with 400 (API_KEY_INVALID); listing involves no model, so 400 here means the key.
@@ -108,15 +119,17 @@ export async function listModels(provider: Provider, key: string): Promise<strin
       models: { name: string; supportedGenerationMethods?: string[] }[];
     };
     const ids = models.filter((m) => m.supportedGenerationMethods?.includes("generateContent")).map((m) => m.name.replace(/^models\//, ""));
-    return ids.sort((a, b) => Number(b.includes("flash")) - Number(a.includes("flash")));
+    return currentModels("gemini", ids);
   }
   const ids: string[] = [];
   try {
-    for await (const m of anthropic(key).models.list()) ids.push(m.id);
+    for await (const m of anthropic(key).models.list({ lifecycle: ["active"] })) {
+      if (m.lifecycle === "active") ids.push(m.id);
+    }
   } catch (err) {
     anthropicFail(err);
   }
-  return ids.sort((a, b) => Number(b === "claude-opus-5-5") - Number(a === "claude-opus-5-5"));
+  return currentModels("anthropic", ids);
 }
 
 // Claude models that take the server-side refusal fallback (`fallbacks: "default"`).
@@ -130,7 +143,7 @@ export type AiImage = { mediaType: "image/jpeg"; data: string };
  */
 /** `repair`: runJson's "send it again as bare JSON" turn; Pandora AI doesn't count it as another use. */
 export type AiOptions = { maxTokens?: number; images?: AiImage[]; json?: boolean; repair?: boolean };
-const RETRY_AFTER_MS = 10 * 60_000;
+
 const LONG = 45_000; // tagging a batch with screenshots, or reading a whole library, takes longer than a ping
 
 /** One completion, optionally with screenshots. "omniroute" is Pandora's shared gateway (OpenAI-compatible). Throws AiError. */
@@ -194,28 +207,28 @@ export async function complete(provider: Provider | "omniroute", key: string, mo
 }
 
 /**
- * Runs a prompt on the signed-in user's connected AIs (D-178): healthy connections first, in your order, then the ones
- * that failed last time (quota resets, outages end). Whatever fails is recorded on its connection, so Settings shows it,
- * and the next one answers. Never throws: all failing = manual fallback (D-69). `only` limits it to one provider (Test).
+ * Runs only the user's selected AI. Failures are recorded for Settings; choosing another service is manual.
+ * `only` tests a specific provider without changing the selection. Never throws on provider failure.
  * A model that can't read images (a 400) is asked again without them, so screenshots never cost a working setup.
  */
 export async function runAi(supabase: SupabaseClient<Database>, system: string, prompt: string, opts: AiOptions = {}, only?: Provider): Promise<AiResult> {
   let query = supabase.from("ai_connections").select("user_id,provider,model,key_ciphertext,status,position,checked_at").order("position");
   if (only) query = query.eq("provider", only);
-  // A failure from the last 10 minutes waits at the back; an older one may have recovered (quotas reset), so it gets its turn again (D-184).
-  const resting = (c: { status: string; checked_at: string | null }) => c.status === "error" && !!c.checked_at && Date.now() - Date.parse(c.checked_at) < RETRY_AFTER_MS;
-  const conns = (await query).data?.filter((c) => c.model).sort((a, b) => Number(resting(a)) - Number(resting(b))) ?? [];
-  const shared = !only && sharedAiEnabled();
+  // Position zero is the explicit selection; no zero means Pandora AI. Never skip a failed selection.
+  const result = await query;
+  if (result.error) return { ok: false, reason: "unavailable", message: AI_MESSAGES.unavailable };
+  const conns = result.data?.filter(c => only ? c.provider === only : c.position === 0).slice(0, 1) ?? [];
+  const shared = !only && !conns.length && sharedAiEnabled();
   if (!conns.length && !shared) return { ok: false, reason: "not_connected", message: AI_MESSAGES.not_connected };
 
   let failure: AiReason = "unavailable";
-  let first: { provider: Provider; reason: AiReason } | null = null; // the one you expected to answer
   for (const conn of conns) {
     const checked_at = new Date().toISOString();
     const mark = (fields: { status: "ok" | "error"; last_error: string | null }) =>
       supabase.from("ai_connections").update({ ...fields, checked_at }).eq("user_id", conn.user_id).eq("provider", conn.provider);
     const ask = (o: AiOptions) => complete(conn.provider as Provider, open(conn.key_ciphertext), conn.model!, system, prompt, o);
     try {
+      if (!conn.model) return { ok: false, reason: "model", message: AI_MESSAGES.model };
       let text: string;
       try {
         text = await ask(opts);
@@ -224,14 +237,13 @@ export async function runAi(supabase: SupabaseClient<Database>, system: string, 
         text = await ask({ ...opts, images: [] });
       }
       await mark({ status: "ok", last_error: null });
-      return { ok: true, text, model: conn.model!, ...(first ? { switched: { from: first.provider, to: conn.provider as Provider, reason: first.reason } } : {}) };
+      return { ok: true, text, model: conn.model!,  };
     } catch (err) {
       failure = err instanceof AiError ? err.reason : "unavailable";
-      first ??= { provider: conn.provider as Provider, reason: failure };
       await mark({ status: "error", last_error: AI_MESSAGES[failure] });
     }
   }
-  // Then Pandora AI, shared by everyone: quietly, with no "switch?" notice (nothing for you to change).
+  // Pandora only runs when selected, never as a fallback from a personal connection.
   if (shared) return askShared(supabase, system, prompt, opts);
   return { ok: false, reason: failure, message: AI_MESSAGES[failure] };
 }
@@ -240,7 +252,7 @@ export async function runAi(supabase: SupabaseClient<Database>, system: string, 
  * Pandora AI (D-279): one call from the shared free pool. The daily budget is taken first, atomically in the database
  * (take_shared_ai only ever counts up, so it can't be reset from the browser). OmniRoute picks a free provider and
  * falls through them as quotas run out. There's no server-side backup (D-323): an OpenRouter key is something users add
- * themselves under Settings → Advanced, and their own keys always come first.
+ * themselves under Settings → Advanced, and explicitly select the service to use.
  */
 async function askShared(supabase: SupabaseClient<Database>, system: string, prompt: string, opts: AiOptions): Promise<AiResult> {
   // Check the allowance first, count the use only once Pandora AI answers: a busy gateway doesn't cost you a use.

@@ -5,7 +5,7 @@ import { parseSearch, SEARCH_SYSTEM, searchPrompt } from "@/lib/ai-search";
 import { ADD_CHUNK, MAX_ADD, pickBatch, TAG_SYSTEM, tagBatchPrompt } from "@/lib/ai-tags";
 import { aiScreenshot, getPreview } from "@/lib/link-preview";
 import { rateLimit } from "@/lib/rate-limit";
-import { validAiOrder } from "@/lib/ai-order";
+import { parseOpenRouterUsage, type OpenRouterUsage } from "@/lib/openrouter-usage";
 import { open, seal } from "@/lib/secret-box";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeUrl, parseUrl, repeatedImages } from "@/lib/url";
@@ -16,10 +16,9 @@ export type AiConnection = { provider: Provider; model: string | null; keyHint: 
 /** Pandora AI's daily allowance for you (D-279); null when the server has no shared AI configured. */
 export type SharedAi = { used: number; limit: number } | null;
 /**
- * `status` is "ok" when any of your connections works or Pandora AI has calls left today: Pandora falls through to it
- * (D-178, D-279). `connections` are your own keys (optional).
+ * Status describes only the selected service; other connections require manual selection.
  */
-export type AiStatus = { connected: false; shared: null } | { connected: true; status: "ok" | "error"; connections: AiConnection[]; shared: SharedAi };
+export type AiStatus = { connected: false; shared: null } | { connected: true; status: "ok" | "error"; connections: AiConnection[]; selected?: Provider | "pandora"; shared: SharedAi };
 
 /** Provider names arrive from the browser: only the known ones get through. */
 const asProvider = (value: unknown): Provider | null => (PROVIDERS.includes(value as Provider) ? (value as Provider) : null);
@@ -39,24 +38,38 @@ async function session() {
   return { supabase, userId: data?.claims.sub ?? null };
 }
 
-/** What Settings shows, in fallback order. Never includes the key. */
+/** Read-only billing metadata for your own OpenRouter key. No key/provider response leaves the server. */
+export async function getOpenRouterUsage(): Promise<OpenRouterUsage | null> {
+  try {
+    const { supabase, userId } = await session();
+    if (!userId || !rateLimit(`ai-usage:${userId}`, 20, 60_000)) return null;
+    const { data } = await supabase.from("ai_connections").select("key_ciphertext").eq("user_id", userId).eq("provider", "openrouter").maybeSingle();
+    if (!data) return null;
+    const response = await fetch("https://openrouter.ai/api/v1/key", { headers: { authorization: `Bearer ${open(data.key_ciphertext)}` }, signal: AbortSignal.timeout(5000), cache: "no-store", redirect: "error" });
+    if (!response.ok) return null;
+    return parseOpenRouterUsage(await response.json());
+  } catch { return null; }
+}
+
+/** Settings metadata and explicit selection. Never includes the key. */
 export async function getAiStatus(): Promise<AiStatus> {
   const { supabase, userId } = await session();
   if (!userId) return { connected: false, shared: null };
   const [{ data }, used] = await Promise.all([
-    supabase.from("ai_connections").select("provider,model,key_hint,status,last_error,checked_at").order("position"),
+    supabase.from("ai_connections").select("provider,model,key_hint,status,last_error,checked_at,position").order("position"),
     sharedAiEnabled() ? supabase.rpc("shared_ai_used").then((r) => r.error ? null : r.data ?? 0) : Promise.resolve(null),
   ]);
   const shared: SharedAi = used === null ? null : { used, limit: SHARED_DAILY_CALLS };
   if (!data?.length && !shared) return { connected: false, shared: null };
   const connections = (data ?? []).map((c) => ({ provider: c.provider as Provider, model: c.model, keyHint: c.key_hint, status: c.status as "ok" | "error", lastError: c.last_error, checkedAt: c.checked_at }));
-  const working = connections.some((c) => c.status === "ok") || (!!shared && shared.used < shared.limit);
-  return { connected: true, status: working ? "ok" : "error", connections, shared };
+  const selected = (data ?? []).find(c => c.position === 0)?.provider as Provider | undefined;
+  const working = selected ? connections.some(c => c.provider === selected && c.status === "ok") : !!shared && shared.used < shared.limit;
+  return { connected: true, status: working ? "ok" : "error", connections, selected: selected ?? "pandora", shared };
 }
 
 /**
  * Validates a key (by listing models, which is free), then stores it encrypted (D-70) with the best default model.
- * One connection per provider: a new provider joins the end of the fallback order; a provider you reconnect keeps its place.
+ * One connection per provider. New connections are unselected; reconnecting preserves the current selection.
  */
 export async function connectWithKey(rawProvider: string, rawKey: string): Promise<{ models: string[]; model: string } | Fail> {
   const { supabase, userId } = await session();
@@ -72,16 +85,31 @@ export async function connectWithKey(rawProvider: string, rawKey: string): Promi
   } catch (err) {
     return { error: err instanceof AiError ? err.message : AI_MESSAGES.unavailable };
   }
-  if (!models.length) return { error: "This key works, but has no models that can tag links." };
+  if (!models.length) return { error: "This key works, but has no current stable models available for tagging and search." };
 
   const { data: rows } = await supabase.from("ai_connections").select("provider,position");
   const mine = rows?.find((r) => r.provider === provider);
-  const position = mine ? mine.position : Math.max(-1, ...(rows ?? []).map((r) => r.position)) + 1;
+  const position = mine ? mine.position : Math.max(0, ...(rows ?? []).map((r) => r.position)) + 1;
   const { error } = await supabase.from("ai_connections").upsert(
     { user_id: userId, provider, position, model: models[0], key_ciphertext: seal(key), key_hint: key.slice(-4), status: "ok", last_error: null, checked_at: new Date().toISOString() },
     { onConflict: "user_id,provider" },
   );
   return error ? { error: "Couldn't save the connection. Try again." } : { models: models.slice(0, 200), model: models[0] };
+}
+
+/** Select one owned connection, or Pandora. One upsert changes every position atomically. */
+export async function selectAi(rawProvider: string): Promise<{ ok: true } | Fail> {
+  const { supabase, userId } = await session();
+  if (!userId) return { error: "Your session expired. Sign in again." };
+  if (!rateLimit(`ai-select:${userId}`, 20, 60_000)) return { error: "Too many changes. Wait a minute." };
+  const provider = rawProvider === "pandora" ? "pandora" : asProvider(rawProvider);
+  if (!provider) return { error: "Choose a connected AI." };
+  const { data, error } = await supabase.from("ai_connections").select("*").eq("user_id", userId).order("position");
+  if (error || (provider !== "pandora" && !data?.some(c => c.provider === provider))) return { error: "Choose a connected AI." };
+  if (!data?.length) return { ok: true };
+  // shortcut: settings edits are single-user; add row-version checks if simultaneous connection editing is supported.
+  const result = await supabase.from("ai_connections").upsert(data.map((c, i) => ({ ...c, position: c.provider === provider ? 0 : i + 1 })), { onConflict: "user_id,provider" });
+  return result.error ? { error: "Couldn't select this AI. Try again." } : { ok: true };
 }
 
 /** Models one connected key can use (for its model picker). */
@@ -128,39 +156,6 @@ export async function disconnectAi(rawProvider: string): Promise<{ ok: true } | 
   if (!provider) return { error: "Couldn't disconnect. Try again." };
   const { error } = await supabase.from("ai_connections").delete().eq("user_id", userId).eq("provider", provider);
   return error ? { error: "Couldn't disconnect. Try again." } : { ok: true };
-}
-
-/** Moves a connection one place earlier in the fallback order, or to the top with `first` (the switch notice, D-185). */
-export async function moveAiUp(rawProvider: string, first = false): Promise<{ ok: true } | Fail> {
-  const { supabase, userId } = await session();
-  if (!userId) return { error: "Your session expired. Sign in again." };
-  const provider = asProvider(rawProvider);
-  const { data } = await supabase.from("ai_connections").select("provider").order("position");
-  const order = (data ?? []).map((r) => r.provider);
-  const i = provider ? order.indexOf(provider) : -1;
-  if (i === 0 && first === true) return { ok: true }; // already first
-  if (i < 1) return { error: "Couldn't reorder. Try again." };
-  order.splice(i, 1);
-  order.splice(first === true ? 0 : i - 1, 0, provider!);
-  const results = await Promise.all(order.map((p, position) => supabase.from("ai_connections").update({ position }).eq("user_id", userId).eq("provider", p)));
-  return results.some((r) => r.error) ? { error: "Couldn't reorder. Try again." } : { ok: true };
-}
-
-/** Save the order chosen with the Settings drag handles. Keys and models are untouched. */
-export async function reorderAiConnections(rawOrder: unknown): Promise<{ ok: true } | Fail> {
-  const { supabase, userId } = await session();
-  if (!userId) return { error: "Your session expired. Sign in again." };
-  const { data, error } = await supabase.from("ai_connections").select("provider").eq("user_id", userId).order("position");
-  const previous = (data ?? []).map((row) => row.provider);
-  if (error || !validAiOrder(rawOrder, previous)) return { error: "Your connections changed. Reopen Settings and try again." };
-  // shortcut: writes are separate for this five-row list; use an atomic RPC if concurrent priority editing is supported.
-  const write = (order: string[]) => Promise.all(order.map((provider, position) => supabase.from("ai_connections").update({ position }).eq("user_id", userId).eq("provider", provider)));
-  const results = await write(rawOrder);
-  if (results.some((result) => result.error)) {
-    await write(previous);
-    return { error: "Couldn't save the order. Try again." };
-  }
-  return { ok: true };
 }
 
 export type Added = { id: string; url: string; title: string; tags: string[] };

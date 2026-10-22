@@ -1,44 +1,112 @@
 "use client";
 
-import { useTransition, type ComponentProps, type ReactNode } from "react";
-import { ExternalLink, Plus } from "lucide-react";
+import { useEffect, useRef, useState, useTransition, type ComponentProps, type ReactNode } from "react";
+import { ExternalLink, MoreVertical, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { DropdownMenu } from "radix-ui";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { setItemTags } from "@/app/app/actions";
+import { retagWithAi } from "@/app/app/ai-actions";
+import { FavoriteButton } from "@/components/favorite-button";
+import { TagInput } from "@/components/tag-input";
 import { LinkThumb } from "@/components/link-thumb";
 import { TagChip } from "@/components/tag-chip";
 import { Button } from "@/components/ui/button";
+import { PopupBody } from "@/components/ui/popup-body";
+import "./reference-card.css";
 import type { GraphItem } from "@/lib/graph";
+import { announceAiResult } from "@/lib/ai-notice";
 import { tagColor } from "@/lib/tags";
 
 /** One resource-card presentation for live graph popups and local landing scenes. */
-export function ReferenceCard({ item, roots, headerActions, tagContent, actions, onReady, floating = false, glow = true, ...props }: Omit<ComponentProps<"div">, "children"> & {
+export function ReferenceCard({ item, roots, headerActions, favoriteAction, tagContent, onReady, floating = false, editable = false, existingTags = [], onSaved, onDelete, onEdit, onSaveTags, onRetag, ...props }: Omit<ComponentProps<"div">, "children"> & {
   item: GraphItem;
   roots: Map<string, string>;
   headerActions?: ReactNode;
+  favoriteAction?: ReactNode;
   tagContent?: ReactNode;
-  actions?: ReactNode;
   onReady?: (image: HTMLImageElement | HTMLVideoElement) => void;
   floating?: boolean;
-  glow?: boolean;
+  editable?: boolean;
+  existingTags?: string[];
+  onSaved?: () => void;
+  onDelete?: () => void;
+  onEdit?: () => void;
+  onSaveTags?: (tags: string[]) => Promise<{ ok: true } | { error: string }>;
+  onRetag?: () => Promise<{ tags: string[] } | { error: string }>;
 }) {
-  return <div {...props} aria-label={item.title} className={`reference-card ${glow ? "card-glow " : ""}${floating ? "pointer-events-auto absolute top-0 left-0 z-20 max-h-[calc(100%-1.5rem)] overflow-y-auto overscroll-contain" : "relative"} flex w-72 max-w-[calc(100%-1.5rem)] flex-col gap-3 rounded-xl border bg-popover p-3 shadow-lg *:shrink-0 ${props.className ?? ""}`}>
-    <LinkThumb key={item.id} path={item.thumb} src={item.preview} host={item.host} seed={item.id} onReady={onReady} />
-    <div className="flex items-start gap-2 px-1">
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(item.tags);
+  const [error, setError] = useState("");
+  const [saving, start] = useTransition();
+  const editor = useRef<HTMLFieldSetElement>(null);
+  const edit = () => { if (onEdit) onEdit(); else { setDraft(item.tags); setError(""); setEditing(true); } };
+  const persistTags = onSaveTags ?? ((tags: string[]) => setItemTags(item.id, tags));
+  useEffect(() => {
+    if (!editing) return;
+    const frame = requestAnimationFrame(() => editor.current?.querySelector("input")?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [editing]);
+  const restore = async () => {
+    const result = await persistTags(item.tags).catch(() => ({ error: "Couldn't restore tags. Try again." }));
+    if ("error" in result) return void toast.error(result.error);
+    toast("Tags restored"); if (!onSaveTags) router.refresh();
+  };
+  const save = () => start(async () => {
+    try {
+      const result = await persistTags(draft);
+      if ("error" in result) { setError(result.error); return; }
+      setEditing(false); onSaved?.(); if (!onSaveTags) router.refresh();
+      toast.success(draft.length ? "Tags updated" : "Tags removed", { duration: 10_000, action: { label: "Undo", onClick: restore } });
+    } catch { setError("Couldn't save tags. Try again."); }
+  });
+  const retag = () => start(async () => {
+    try {
+      const result = await (onRetag ? onRetag() : retagWithAi(item.id));
+      if (!onRetag) announceAiResult(result);
+      if ("error" in result) return void toast.error(result.error);
+      setDraft(result.tags); setEditing(false); onSaved?.(); if (!onRetag) router.refresh();
+      toast.success(`Tagged with AI: ${result.tags.join(", ")}`, { duration: 10_000, action: item.tags.length ? { label: "Undo", onClick: restore } : undefined });
+    } catch { toast.error("Couldn't retag this link. Try again."); }
+  });
+  const favorite = favoriteAction ?? (editable ? <FavoriteButton itemId={item.id} title={item.title} favorite={item.favorite} /> : null);
+  const picture = <div data-card-image className="relative"><LinkThumb key={item.id} path={item.thumb} src={item.preview} host={item.host} seed={item.id} onReady={onReady} /></div>;
+  const menu = editable ? <DropdownMenu.Root modal={false}>
+        <DropdownMenu.Trigger asChild><Button variant="ghost" size="icon" className="shrink-0" aria-label={`Options for ${item.title}`}><MoreVertical aria-hidden className="size-4" /></Button></DropdownMenu.Trigger>
+        <DropdownMenu.Portal><DropdownMenu.Content align="end" sideOffset={4} onEscapeKeyDown={event => event.stopPropagation()} className="workspace-menu z-50 min-w-40 rounded-xl border bg-popover p-1 shadow-lg">
+          <DropdownMenu.Item disabled={saving} onSelect={edit} className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm outline-none data-highlighted:bg-muted"><Pencil aria-hidden className="size-4" />Edit</DropdownMenu.Item>
+          <DropdownMenu.Item disabled={saving} onSelect={retag} className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm outline-none data-highlighted:bg-muted"><Sparkles aria-hidden className="size-4" />Retag with AI</DropdownMenu.Item>
+          {onDelete && <DropdownMenu.Item disabled={saving} onSelect={onDelete} className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-destructive outline-none data-highlighted:bg-muted"><Trash2 aria-hidden className="size-4" />Delete</DropdownMenu.Item>}
+        </DropdownMenu.Content></DropdownMenu.Portal>
+      </DropdownMenu.Root> : null;
+  const heading = <div data-card-heading className="flex items-start gap-2 px-1">
       <div className="min-w-0 flex-1 space-y-1">
         <p className="line-clamp-2 text-sm leading-snug">{item.title}</p>
         <p className="text-xs text-muted-foreground">{item.host}</p>
       </div>
       {headerActions}
-    </div>
-    {tagContent ?? <ReferenceTags tags={item.tags} roots={roots} />}
-    <div data-card-actions className="flex gap-2">
+      {favorite && <div className="-mt-1 -mr-1 shrink-0">{favorite}</div>}
+    </div>;
+  const tags = editable ? editing ? <fieldset ref={editor} disabled={saving} data-card-editing className="min-w-0 space-y-3 px-1">
+    <p className="text-xs text-muted-foreground">Edit tags</p>
+    <TagInput label="Edit tags" value={draft} onChange={setDraft} existing={existingTags} rootColors={roots} />
+    {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+    <div><Button variant="outline" size="sm" className="w-full" onClick={retag}><Sparkles aria-hidden className="size-3.5" />{saving ? "Tagging…" : "Retag with AI"}</Button></div><div className="grid grid-cols-2 gap-2"><Button variant="outline" size="sm" onClick={() => { setDraft(item.tags); setEditing(false); setError(""); }}>Cancel</Button><Button size="sm" disabled={draft.join() === item.tags.join()} onClick={save}>{saving ? "Saving…" : "Save tags"}</Button></div>
+  </fieldset> : item.tags.length ? <ReferenceTags tags={item.tags} roots={roots} onEdit={edit} /> : <div className="flex items-center gap-2"><Button variant="ghost" size="sm" onClick={edit}>Add tags</Button><Button variant="ghost" size="sm" disabled={saving} onClick={retag}><Sparkles aria-hidden className="size-3.5" />{saving ? "Tagging…" : "Tag with AI"}</Button></div> : tagContent ?? <ReferenceTags tags={item.tags} roots={roots} />;
+  const content = <>{picture}{heading}{editable && (item.health === "dead" || item.health === "suspect") && <p className="px-1 text-xs text-destructive">{item.health === "dead" ? "This link looks dead: it wasn't found on two checks a day apart." : "This link didn't answer the last check. It's re-checked tomorrow."}</p>}{tags}{editable && !editing && tagContent}</>;
+  return <div {...props} aria-label={item.title} className={`reference-card ${floating ? "pointer-events-auto absolute top-0 left-0 z-20 max-h-[calc(100%-1.5rem)] overflow-hidden overscroll-contain" : "relative"} flex w-72 max-w-[calc(100%-1.5rem)] flex-col gap-2 rounded-xl border bg-popover p-3 shadow-lg *:shrink-0 ${props.className ?? ""}`}>
+    {floating ? <PopupBody className="reference-card-body space-y-3 p-0" style={{ flex: "0 1 auto", maskImage: "none" }}>{content}</PopupBody> : content}
+    {!editing && <div data-card-actions className={`flex shrink-0 items-center gap-2 ${editable && item.tags.length && !tagContent ? "mt-2" : ""}`}>
       <a href={item.url} target="_blank" rel="noopener noreferrer" className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-foreground text-sm text-background shadow-inset">Open <ExternalLink aria-hidden className="size-3.5" /></a>
-      {actions}
-    </div>
+      {menu}
+    </div>}
   </div>;
 }
 
-export function ReferenceTags({ tags, roots }: { tags: string[]; roots: Map<string, string> }) {
+export function ReferenceTags({ tags, roots, onEdit }: { tags: string[]; roots: Map<string, string>; onEdit?: () => void }) {
   if (!tags.length) return null;
-  return <ul aria-label="Tags" className="flex flex-wrap gap-1 px-1">{tags.map(name => <li key={name}><TagChip name={name} color={tagColor(name, roots)} /></li>)}</ul>;
+  return <ul aria-label="Tags" className="flex flex-wrap gap-1 px-1">{tags.map(name => <li key={name}>{onEdit ? <button type="button" className="rounded-full" aria-label={`Edit tag ${name}`} onClick={onEdit}><TagChip name={name} color={tagColor(name, roots)} /></button> : <TagChip name={name} color={tagColor(name, roots)} />}</li>)}</ul>;
 }
 
 export function AddToMine({ onAdd }: { onAdd: () => Promise<void> }) {

@@ -2,7 +2,7 @@
 
 import { isAvatar } from "@/lib/avatar";
 import { createClient } from "@/lib/supabase/server";
-import { cleanInterests } from "./interests";
+import { cleanInterests, MAX_INTERESTS } from "./interests";
 
 async function signedIn() {
   const supabase = await createClient();
@@ -26,6 +26,7 @@ export async function updateProfile(name: string, avatar: string, input: string[
   if (!displayName || displayName.length > 60) return { error: "Enter a name up to 60 characters." };
   if (!isAvatar(avatar)) return { error: "Pick a profile picture." };
   const interests = cleanInterests(input);
+  if (interests.length > MAX_INTERESTS) return { error: `Choose up to ${MAX_INTERESTS} interests.` };
   const { supabase, userId } = await signedIn();
   if (!userId) return { error: "Your session ended. Sign in again." };
   const { error } = await supabase.from("profiles").upsert({ id: userId, display_name: displayName, avatar, interests });
@@ -35,6 +36,7 @@ export async function updateProfile(name: string, avatar: string, input: string[
 /** Saves interests as empty root tags and marks onboarding done, so it never shows again. */
 export async function finishOnboarding(input: string[]): Promise<{ error?: string }> {
   const interests = cleanInterests(input);
+  if (interests.length > MAX_INTERESTS) return { error: `Choose up to ${MAX_INTERESTS} interests.` };
   const { supabase, userId } = await signedIn();
   if (!userId) return { error: "Your session ended. Sign in again." };
   if (interests.length) {

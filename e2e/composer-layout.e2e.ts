@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
 
+function isRound(element: Element) {
+  const bounds = element.getBoundingClientRect();
+  return parseFloat(getComputedStyle(element).borderTopLeftRadius) >= Math.min(bounds.width, bounds.height) / 2;
+}
+
 test("empty and populated composers share the dock glass", async ({ page }) => {
   await page.goto("/tokens#workspace");
   const workspace = page.getByRole("region", { name: "Workspace preview" });
@@ -32,6 +37,16 @@ for (const width of [360, 1280]) test(`composer controls align at the bottom at 
   const dock = page.getByRole("toolbar", { name: "Canvas tools" });
   const search = dock.getByRole("searchbox");
   const add = dock.getByRole("button", { name: "Add new" });
+  for (const button of await dock.getByRole("button").all()) {
+    expect(await button.evaluate(isRound)).toBe(true);
+    await expect(button).toHaveCSS("corner-shape", /^(round|superellipse\(1\))$/);
+    if (await button.isEnabled()) {
+      await button.hover();
+      expect(await button.evaluate(isRound)).toBe(true);
+      await button.focus();
+      expect(await button.evaluate(isRound)).toBe(true);
+    }
+  }
   const searchBox = (await search.boundingBox())!, addBox = (await add.boundingBox())!;
   await expect(dock).toHaveCSS("border-radius", width < 640 ? "28px" : "9999px");
   if (width === 360) {
@@ -58,6 +73,7 @@ for (const width of [360, 1280]) test(`composer controls align at the bottom at 
   // Three rows (D-264): the action buttons share one row below the text, at every width.
   const rows = new Set<number>();
   for (const name of buttons) {
+    expect(await form.getByRole("button", { name, exact: true }).evaluate(isRound)).toBe(true);
     const button = (await form.getByRole("button", { name, exact: true }).boundingBox())!;
     expect(button.y).toBeGreaterThanOrEqual(textBox.y + textBox.height);
     rows.add(Math.round(button.y));

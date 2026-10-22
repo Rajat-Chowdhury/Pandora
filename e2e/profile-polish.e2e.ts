@@ -2,10 +2,13 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Locator } from "@playwright/test";
 
 async function closeInTitleRow(dialog: Locator) {
-  const title = (await dialog.getByRole("heading").first().boundingBox())!;
   const close = dialog.getByRole("button", { name: "Close", exact: true });
-  const box = (await close.boundingBox())!;
-  expect(Math.abs(title.y + title.height / 2 - box.y - box.height / 2)).toBeLessThan(2);
+  // Read both rectangles in one frame while asynchronous Settings content can resize the dialog.
+  expect(await dialog.evaluate(element => {
+    const title = element.querySelector('[data-slot="dialog-title"]')!.getBoundingClientRect();
+    const close = element.querySelector('button[aria-label="Close"]')!.getBoundingClientRect();
+    return Math.abs(title.y + title.height / 2 - close.y - close.height / 2);
+  })).toBeLessThan(2);
   await expect(close).toHaveCSS("border-radius", "8px");
   await expect(close).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
   await expect(close).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
@@ -38,12 +41,24 @@ for (const width of [390, 1280]) test(`editable profile and polished utility pan
   for (const side of ["top", "right", "bottom", "left"]) await expect(identity).toHaveCSS(`border-${side}-width`, "1px");
   await expect(identity).toHaveCSS("backdrop-filter", /blur\(20px\)/);
   await expect(identity.locator("img")).toHaveAttribute("src", "/avatar/voxel-art/preview");
-  await expect(page.getByRole("meter", { name: "AI uses remaining" }).locator("div")).toHaveCSS("background-image", /linear-gradient/);
+  await expect(page.getByRole("menu").getByText("sample-model", { exact: true })).toBeVisible();
+  await expect(page.getByRole("menu").getByRole("meter")).toHaveCount(0);
   await expect(page.getByRole("menuitem", { name: "Profile", exact: true })).toHaveCount(0);
   await page.getByRole("menuitem", { name: "Edit profile", exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Profile", exact: true });
   await closeInTitleRow(editor);
-  await editor.getByLabel("Display name", { exact: true }).fill("Ada Example");
+  for (const name of ["Cancel", "Save changes"]) {
+    await expect(editor.getByRole("button", { name, exact: true })).toHaveCSS("border-radius", "8px");
+    await expect(editor.getByRole("button", { name, exact: true })).toHaveCSS("background-image", "none");
+  }
+  await expect(editor.getByText("Choose up to 5. Changing your interests keeps all your saved links and tags.", { exact: true })).toBeVisible();
+  const selectedPortrait = editor.getByRole("img", { name: "Selected profile picture", exact: true });
+  await expect(editor.getByRole("button", { name: "Show others", exact: true })).toHaveCount(0);
+  for (const option of await editor.locator('label:has(input[name="avatar"])').all()) await expect(option).toHaveCSS("width", "56px");
+  expect((await selectedPortrait.boundingBox())!.width).toBeGreaterThanOrEqual(144);
+  expect((await selectedPortrait.boundingBox())!.y).toBeLessThan((await editor.getByLabel("What should we call you?", { exact: true }).boundingBox())!.y);
+  await editor.screenshot({ path: `test-results/profile-onboarding-${width}.png` });
+  await editor.getByLabel("What should we call you?", { exact: true }).fill("Ada Example");
   await editor.getByRole("radio", { name: "Picture 2", exact: true }).locator("..").click();
   await expect(editor.getByRole("radio", { name: "Picture 2", exact: true })).toBeChecked();
   const avatar = await editor.getByRole("radio", { name: "Picture 2", exact: true }).getAttribute("value");
@@ -53,6 +68,14 @@ for (const width of [390, 1280]) test(`editable profile and polished utility pan
   expect(saved).toEqual(["Ada Example", avatar, ["motion"]]);
   await expect(page.getByText("Profile updated.", { exact: true })).toBeVisible();
   await expect(profile).toBeFocused();
+
+  await profile.click();
+  await page.getByRole("menuitem", { name: "Edit profile", exact: true }).click();
+  await editor.getByLabel("What should we call you?", { exact: true }).fill("Discard this edit");
+  await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(editor).toBeHidden();
+  await expect(profile).toBeFocused();
+  expect(saved).toEqual(["Ada Example", avatar, ["motion"]]);
 
   await profile.click();
   await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
@@ -81,9 +104,12 @@ for (const width of [390, 1280]) test(`editable profile and polished utility pan
     await closeInTitleRow(dialog);
     if (item === "Export graph") for (const name of ["JSON", "CSV", "Markdown"]) {
       const button = dialog.getByRole("button", { name, exact: true });
-      await expect(button).toHaveCSS("justify-content", "center");
+      await expect(button).toHaveCSS("justify-content", "flex-start");
+      await expect(button).toHaveAccessibleDescription(name === "JSON" ? "Best for backups · full metadata" : name === "CSV" ? "Best for spreadsheets" : "Best for notes");
       await expect(button).toHaveCSS("border-radius", "8px");
       await expect(button.locator("svg")).toHaveCount(1);
+      await expect(dialog.getByText("Not included: thumbnail files or account secrets.", { exact: true })).toBeVisible();
+      await dialog.screenshot({ path: `test-results/export-options-${width}.png` });
     }
     else await expect(dialog.getByRole("button", { name: "Send feedback", exact: true })).toHaveCSS("border-radius", "8px");
     await dialog.getByRole("button", { name: "Close", exact: true }).click();

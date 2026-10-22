@@ -2,6 +2,8 @@
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
+import { PopupBody } from "@/components/ui/popup-body";
+
 export const SHORTCUTS: [string, string][] = [
   ["N  or  Ctrl/⌘ K", "Add a link"],
   ["/", "Search"],
@@ -21,7 +23,7 @@ export function Shortcuts({ open, onOpenChange }: { open: boolean; onOpenChange:
           <DialogTitle>Keyboard shortcuts</DialogTitle>
           <DialogDescription>They work anywhere except while you&rsquo;re typing.</DialogDescription>
         </DialogHeader>
-        <dl className="divide-y rounded-lg border text-sm">
+        <PopupBody><dl className="divide-y rounded-lg border text-sm">
           {SHORTCUTS.map(([keys, what]) => (
             <div key={keys} className="flex items-center justify-between gap-4 px-3 py-2">
               <dt className="text-muted-foreground">{what}</dt>
@@ -30,7 +32,7 @@ export function Shortcuts({ open, onOpenChange }: { open: boolean; onOpenChange:
               </dd>
             </div>
           ))}
-        </dl>
+        </dl></PopupBody>
       </DialogContent>
     </Dialog>
   );

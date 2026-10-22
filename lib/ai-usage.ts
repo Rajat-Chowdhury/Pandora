@@ -5,3 +5,5 @@ export function aiAllowance(usage: { used: number; limit: number } | null) {
   const remaining = usage.limit - used;
   return { used, limit: usage.limit, remaining, fraction: remaining / usage.limit, low: remaining / usage.limit <= .2 };
 }
+export const SHARED_DAILY_CALLS = 60;
+

@@ -1,16 +1,10 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Sparkles, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { toast } from "sonner";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ForceGraph2D, { type ForceGraphMethods, type NodeObject } from "react-force-graph-2d";
-import { setItemTags } from "@/app/app/actions";
-import { retagWithAi } from "@/app/app/ai-actions";
 import { ReferenceCard, ReferenceTags as TagList, AddToMine } from "@/components/reference-card";
-import { FavoriteButton } from "@/components/favorite-button";
 import { LinkThumb, thumbSrc } from "@/components/link-thumb";
-import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
 import { buildGraph, neighbours, searchItems, tagNodeId, type GraphItem, type GraphNode } from "@/lib/graph";
 import type { GraphView } from "@/lib/graph-view";
@@ -79,7 +73,6 @@ export default function GraphCanvas({
   readOnly = false,
   wheelZoom = true,
   gestures = true,
-  cardGlow = true,
 }: {
   items: GraphItem[];
   rootColors: [string, string][];
@@ -90,7 +83,6 @@ export default function GraphCanvas({
   wheelZoom?: boolean;
   /** Embedded scenes let wheel and touch gestures scroll the surrounding page. */
   gestures?: boolean;
-  cardGlow?: boolean;
   onApi?: (api: GraphApi | null) => void;
   onReady?: () => void;
   /** Fly to this item and open its card once it's on the graph (e.g. just saved). */
@@ -670,7 +662,7 @@ export default function GraphCanvas({
         </div>
       )}
       {item && (
-        <ReferenceCard ref={card} item={item} roots={roots} floating glow={cardGlow}
+        <ReferenceCard key={item.id} ref={card} item={item} roots={roots} floating editable={!onAdd && !readOnly} existingTags={existingTags}
           data-node-preview role="dialog"
           onPointerDownCapture={() => { blockPreviewClick.current = false; }}
           onClickCapture={event => { if (blockPreviewClick.current && event.detail) { event.preventDefault(); event.stopPropagation(); } }}
@@ -679,7 +671,6 @@ export default function GraphCanvas({
           onPointerLeave={() => showCard(null)}
           onReady={image => cachePreview(item, image)}
           headerActions={<>
-            {!onAdd && !readOnly && <div className="-mr-1 -mt-1 shrink-0"><FavoriteButton key={item.id} itemId={item.id} title={item.title} favorite={item.favorite} /></div>}
             {review && reviewAt >= 0 && (
               <nav aria-label="Links you just added" className="flex shrink-0 items-center text-xs tabular-nums text-muted-foreground">
                 <Button variant="ghost" size="icon" className="size-7" aria-label="Previous added link" disabled={reviewAt === 0} onClick={() => onReview?.(reviewAt - 1)}>
@@ -694,40 +685,9 @@ export default function GraphCanvas({
               </nav>
             )}
           </>}
-          tagContent={readOnly ? <TagList tags={item.tags} roots={roots} /> : onAdd ? (
-            <>
-              <TagList tags={item.tags} roots={roots} />
-              <AddToMine onAdd={() => onAdd(item)} />
-            </>
-          ) : (
-            <>
-            {item.health === "dead" || item.health === "suspect" ? (
-              <p className="px-1 text-xs text-destructive">
-                {item.health === "dead" ? "This link looks dead: it wasn't found on two checks a day apart." : "This link didn't answer the last check. It's re-checked tomorrow."}
-              </p>
-            ) : null}
-            <TagEditor
-              key={item.id}
-              itemId={item.id}
-              current={item.tags}
-              waiting={item.needsTag}
-              existing={existingTags}
-              roots={roots}
-              onSaved={() => {
-                follow.current = { id: item.id, open: false };
-                pinned.current = false;
-                setFocus(null);
-                setActive(null);
-              }}
-            />
-            </>
-          )}
-          actions={!onAdd && onDelete && <Button variant="ghost" size="icon" className="size-8" aria-label={"Delete “" + item.title + "”"} title="Delete" onClick={() => {
-              pinned.current = false;
-              setFocus(null);
-              setActive(null);
-              onDelete(item);
-            }}><Trash2 aria-hidden className="size-4" /></Button>}
+          tagContent={onAdd ? <><TagList tags={item.tags} roots={roots} /><AddToMine onAdd={() => onAdd(item)} /></> : undefined}
+          onSaved={() => { follow.current = { id: item.id, open: false }; pinned.current = false; setFocus(null); setActive(null); }}
+          onDelete={!onAdd && onDelete ? () => { pinned.current = false; setFocus(null); setActive(null); onDelete(item); } : undefined}
         />
       )}
 
@@ -741,95 +701,6 @@ export default function GraphCanvas({
       </ul>
     </div>
     </>
-  );
-}
-
-function TagEditor({ itemId, current, waiting, existing, roots, onSaved }: { itemId: string; current: string[]; waiting?: boolean; existing: string[]; roots: Map<string, string>; onSaved: () => void }) {
-  const router = useRouter();
-  const [editing, setEditing] = useState(current.length === 0);
-  const [tags, setTags] = useState(current);
-  const [error, setError] = useState("");
-  const [saving, startSaving] = useTransition();
-  const changed = tags.join() !== current.join();
-  const save = () =>
-    startSaving(async () => {
-      const res = await setItemTags(itemId, tags);
-      if ("error" in res) return setError(res.error);
-      onSaved();
-      router.refresh();
-      // Quick undo: put the exact previous tags back (order included, so the colour returns too).
-      toast.success(tags.length ? "Tags updated" : "Tags removed", {
-        duration: 10_000,
-        action: {
-          label: "Undo",
-          onClick: async () => {
-            const undo = await setItemTags(itemId, current);
-            if ("error" in undo) return void toast.error(undo.error);
-            toast("Tags restored");
-            router.refresh();
-          },
-        },
-      });
-    });
-  // Let the AI pick fresh tags (D-309), e.g. for links tagged by hand while it was down. Undo restores the old ones.
-  const retag = () =>
-    startSaving(async () => {
-      const res = await retagWithAi(itemId);
-      if ("error" in res) return void toast.error(res.error);
-      setTags(res.tags);
-      setEditing(false);
-      onSaved();
-      router.refresh();
-      toast.success(`Tagged with AI: ${res.tags.join(", ")}`, {
-        duration: 10_000,
-        action: current.length ? {
-          label: "Undo",
-          onClick: async () => {
-            const undo = await setItemTags(itemId, current);
-            if ("error" in undo) return void toast.error(undo.error);
-            toast("Tags restored");
-            router.refresh();
-          },
-        } : undefined,
-      });
-    });
-  const aiButton = (
-    <Button variant="ghost" size="sm" className="h-7 flex-1 gap-1.5 text-xs" disabled={saving} onClick={retag}>
-      <Sparkles aria-hidden className="size-3.5" />
-      {saving ? "Tagging…" : current.length ? "Retag with AI" : "Tag with AI"}
-    </Button>
-  );
-  if (!editing)
-    return (
-      <div className="space-y-2">
-        <TagList tags={current} roots={roots} />
-        <div className="flex gap-2">
-          <Button variant="ghost" size="sm" className="h-7 flex-1 text-xs" onClick={() => setEditing(true)}>
-            Edit tags
-          </Button>
-          {aiButton}
-        </div>
-      </div>
-    );
-  return (
-    <div data-editing-tags className="space-y-2 px-1">
-      <label htmlFor="tags" className="block text-xs text-muted-foreground">
-        {current.length ? "Edit tags" : waiting ? "Your AI will tag this when it's back. Or tag it yourself now." : "Not connected yet. Add tags to link it into your graph."}
-      </label>
-      <TagInput value={tags} onChange={setTags} existing={existing} rootColors={roots} />
-      {error && <p role="alert" className="text-xs text-destructive">✕ {error}</p>}
-      <div className="flex gap-2">
-        {current.length > 0 && (
-          <Button variant="ghost" size="sm" className="flex-1" onClick={() => (setTags(current), setEditing(false), setError(""))}>
-            Cancel
-          </Button>
-        )}
-        <Button size="sm" className="flex-1" disabled={!changed || (!tags.length && !current.length) || saving} onClick={save}>
-          {saving ? "Saving…" : "Save tags"}
-        </Button>
-      </div>
-      {!current.length && <div className="flex">{aiButton}</div>}
-    </div>
   );
 }
 

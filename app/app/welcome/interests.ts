@@ -1,4 +1,5 @@
 // Onboarding interests (D-196). Each slug becomes an empty root tag; slugs match the synonym heads in lib/tags.ts.
+export const MAX_INTERESTS = 5;
 export const INTERESTS = [
   ["motion", "Motion"], ["typography", "Typography"], ["components", "Components"], ["color", "Colour"],
   ["layout", "Layout"], ["illustration", "Illustration"], ["icon", "Icons"], ["3d", "3D"],

@@ -23,7 +23,7 @@ test("shared glow follows cards and highlights the complete How it works panel",
 
 });
 
-test("dynamic graph preview glows without moving or blocking its controls", async ({ page }) => {
+test("dynamic graph preview stays neutral and keeps its controls usable", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.getByRole("button", { name: "pricing", exact: true }).click();
@@ -32,12 +32,10 @@ test("dynamic graph preview glows without moving or blocking its controls", asyn
   await expect(card).toBeVisible();
   await expect(card).toHaveCSS("position", "absolute");
   await card.hover();
-  await expect(card).toHaveCSS("--pointer-x", /px/);
+  await expect(card).not.toHaveClass(/card-glow/);
   const link = card.getByRole("link", { name: "Open", exact: true });
   await page.keyboard.press("Tab");
   await link.focus();
   await expect(link).toBeFocused();
-  await expect(card).toHaveCSS("--pointer-x", "50%");
-  expect(await card.evaluate(el => getComputedStyle(el, "::after").pointerEvents)).toBe("none");
-  expect(await card.evaluate(el => getComputedStyle(el, "::after").transitionDuration)).toBe("0s");
+  expect(await card.evaluate(el => getComputedStyle(el, "::after").content)).toBe("none");
 });

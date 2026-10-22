@@ -5,13 +5,14 @@ for (const width of [360, 1280]) test(`AI connection cards, model menus and inli
   await page.setViewportSize({ width, height: 1000 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   const connections = [
-    { provider: "gemini", model: "gemini-current", keyHint: "demo", status: "error", lastError: "Quota reached. Try again later.", checkedAt: null },
+    { provider: "gemini", model: "gemini-legacy-saved", keyHint: "demo", status: "error", lastError: "Quota reached. Try again later.", checkedAt: null },
     { provider: "groq", model: "groq-current", keyHint: "test", status: "ok", lastError: null as string | null, checkedAt: null },
   ];
   const calls: string[] = [];
   let rejectSave = true;
   let rejectTest = true;
-  let rejectReorder = false;
+  let rejectSelection = false;
+  let selected = "gemini";
   let releaseStatus!: () => void;
   let statusGate: Promise<void> | null = new Promise((resolve) => { releaseStatus = resolve; });
   let releaseModels!: () => void;
@@ -24,16 +25,16 @@ for (const width of [360, 1280]) test(`AI connection cards, model menus and inli
     const name = manifest.node[action]?.exportedName;
     const args = JSON.parse(route.request().postData() || "[]");
     let result: unknown;
-    if (name === "getAiStatus") { if (statusGate) await statusGate; result = { connected: true, status: "ok", connections }; }
-    else if (name === "listAiModels") { await modelsGate; result = [`${args[0]}-current`, `${args[0]}-next`]; }
+    if (name === "getAiStatus") { if (statusGate) await statusGate; result = { connected: true, status: "ok", connections, selected }; }
+    else if (name === "listAiModels") { await modelsGate; result = [`${args[0]}-current`, `${args[0]}-next`, ...Array.from({ length: 40 }, (_, index) => `${args[0]}-sample-${index}`)]; }
     else if (name === "setAiModel") { connections.find((c) => c.provider === args[0])!.model = args[1]; result = { ok: true }; }
     else if (name === "testAi") {
       if (rejectTest) result = { error: "Provider unavailable" };
       else { connections.find((c) => c.provider === args[0])!.status = "ok"; result = { ok: true }; }
     }
-    else if (name === "reorderAiConnections") {
-      if (rejectReorder) result = { error: "Couldn't save the order. Try again." };
-      else { const ordered = args[0].map((provider: string) => connections.find((c) => c.provider === provider)); connections.splice(0, connections.length, ...ordered); result = { ok: true }; }
+    else if (name === "selectAi") {
+      if (rejectSelection) result = { error: "Couldn't select this AI. Try again." };
+      else { selected = args[0]; result = { ok: true }; }
     }
     else if (name === "disconnectAi") { connections.splice(connections.findIndex((c) => c.provider === args[0]), 1); result = { ok: true }; }
     else if (name === "connectWithKey") {
@@ -56,9 +57,12 @@ for (const width of [360, 1280]) test(`AI connection cards, model menus and inli
   expect(Math.abs(headingBox.y + headingBox.height / 2 - closeBox.y - closeBox.height / 2)).toBeLessThan(2);
   if (width > 600) expect((await settings.boundingBox())!.width).toBe(576);
   await expect(settings.getByRole("heading", { name: "AI tagging and search" })).toBeVisible();
-  await expect(settings.getByRole("switch", { name: "Background motion", exact: true })).toHaveAccessibleDescription("Animates the empty canvas and the glows around the toolbar and Add button. Turn off to keep these effects still.");
+  const aiSection = settings.getByRole("region", { name: "AI tagging and search", exact: true });
+  await expect(aiSection).toHaveCSS("border-top-width", "0px");
+  await expect(aiSection).toHaveCSS("padding", "0px");
+  await expect(settings.getByRole("switch", { name: "Background motion", exact: true })).toHaveCount(0);
   await settings.getByText("Advanced: use your own AI key", { exact: true }).click();
-  await expect(settings.getByText(/Pandora tries these in order/)).toBeVisible();
+  await expect(settings.getByText(/Choose one AI to use/)).toBeVisible();
   const loader = settings.locator('[data-loader="breathe"]');
   await expect(loader).toBeVisible();
   await expect(loader.locator(".breathe-petal")).toHaveCount(6);
@@ -73,14 +77,43 @@ for (const width of [360, 1280]) test(`AI connection cards, model menus and inli
   const list = settings.getByRole("list", { name: "AI connections" });
   const gemini = list.getByRole("listitem", { name: "Gemini connection" });
   await expect(gemini.getByText("Out of credits", { exact: true })).toBeVisible();
+  await expect(settings.locator("details")).toHaveAttribute("open");
+  const pandoraCard = settings.getByRole("radio", { name: "Pandora AI", exact: true }).locator("xpath=../..").locator("..");
+  await expect(gemini).toHaveCSS("border-color", "rgb(36, 131, 255)");
+  await expect(pandoraCard).not.toHaveCSS("border-color", "rgb(36, 131, 255)");
+  await expect(pandoraCard.getByText("Gemini is selected", { exact: true })).toHaveCount(0);
   await expect(gemini.getByText("Quota reached. Try again later.", { exact: true })).toHaveCount(0);
-  await expect(list.getByText("Active", { exact: true })).toBeVisible();
-  await expect(gemini.getByRole("combobox", { name: "Gemini model" })).toHaveText("gemini-current");
+  await expect(list.getByText("Ready", { exact: true })).toBeVisible();
+  await expect(gemini.getByRole("combobox", { name: "Gemini model" })).toHaveText("gemini-legacy-saved");
   expect(calls).not.toContain("listAiModels");
   await gemini.getByRole("combobox", { name: "Gemini model" }).click();
   await expect(page.getByText("Loading models…", { exact: true })).toBeVisible();
   await expect(page.getByRole("listbox").locator('[data-loader="breathe"]')).toBeVisible();
   releaseModels();
+  const modelMenu = page.getByRole("listbox");
+  const viewport = modelMenu.locator("[data-radix-select-viewport]");
+  await expect(modelMenu.getByRole("option")).toHaveCount(42);
+  await expect(modelMenu.getByRole("option", { name: "gemini-legacy-saved", exact: true })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(gemini.getByText(/Your saved model is outside/)).toBeVisible();
+  await expect(gemini.getByRole("combobox")).toHaveText("gemini-legacy-saved");
+  await gemini.getByRole("combobox").click();
+  expect(calls).not.toContain("setAiModel");
+  await expect.poll(() => viewport.evaluate(element => element.scrollHeight - element.clientHeight)).toBeGreaterThan(200);
+  await page.mouse.move(0, 0);
+  await modelMenu.getByRole("option", { name: "gemini-sample-20", exact: true }).focus();
+  for (const direction of ["up", "down"]) {
+    const arrow = modelMenu.locator(`[data-slot="select-scroll-${direction}-button"]`);
+    await expect(arrow).toBeVisible();
+    const outer = (await modelMenu.boundingBox())!, box = (await arrow.boundingBox())!, icon = (await arrow.locator("svg").boundingBox())!;
+    expect(box.x - outer.x).toBeGreaterThanOrEqual(8);
+    expect(outer.x + outer.width - box.x - box.width).toBeGreaterThanOrEqual(8);
+    expect(parseFloat(await arrow.evaluate(element => getComputedStyle(element).borderRadius))).toBeGreaterThan(0);
+    expect(Math.abs(icon.x + icon.width / 2 - box.x - box.width / 2)).toBeLessThan(1);
+    expect(Math.abs(icon.y + icon.height / 2 - box.y - box.height / 2)).toBeLessThan(1);
+  }
+  await modelMenu.screenshot({ path: `test-results/model-menu-insets-${width}.png` });
+  await viewport.evaluate(element => { element.scrollTop = 0; });
   await page.getByRole("option", { name: "gemini-next", exact: true }).click();
   await expect(gemini.getByRole("combobox")).toHaveText("gemini-next");
   await gemini.getByRole("button", { name: "Test Gemini" }).click();
@@ -90,7 +123,7 @@ for (const width of [360, 1280]) test(`AI connection cards, model menus and inli
   rejectTest = false;
   await gemini.getByRole("button", { name: "Test Gemini" }).click();
   await expect(gemini.getByRole("status", { name: "Gemini test result" })).toHaveText("Connection works.");
-  await expect(gemini.getByText("Active", { exact: true })).toBeVisible();
+  await expect(gemini.getByText("Selected", { exact: true })).toBeVisible();
   await expect(gemini.getByRole("button", { name: "Remove Gemini" }).locator("svg")).toBeVisible();
   await settings.getByRole("button", { name: "Add new", exact: true }).click();
   const draft = list.getByRole("form", { name: "Add AI connection" });
@@ -106,34 +139,20 @@ for (const width of [360, 1280]) test(`AI connection cards, model menus and inli
   await draft.getByRole("button", { name: "Save", exact: true }).click();
   await expect(draft).toHaveCount(0);
   await expect(list.getByRole("listitem", { name: "Anthropic connection" })).toBeVisible();
-  const groqHandle = list.getByRole("button", { name: "Reorder Groq" });
-  await groqHandle.focus();
-  await groqHandle.press("ArrowUp");
-  await expect.poll(() => calls.includes("reorderAiConnections")).toBe(true);
-  await expect(list.getByRole("listitem").first()).toHaveAttribute("aria-label", "Groq connection");
-  await expect(groqHandle).toBeEnabled();
-  expect(calls).toContain("reorderAiConnections");
-  await expect(settings.getByText(/moved up|order saved/i)).toHaveCount(0);
-  rejectReorder = true;
-  await groqHandle.focus();
-  await groqHandle.press("ArrowDown");
-  await expect(settings.getByRole("status", { name: "AI connection update" })).toContainText("Couldn't save the order");
-  await expect(list.getByRole("listitem").first()).toHaveAttribute("aria-label", "Groq connection");
-  rejectReorder = false;
-  await expect(groqHandle).toBeEnabled();
-  await settings.evaluate((el) => { el.scrollTop = 0; });
-  const geminiHandle = list.getByRole("button", { name: "Reorder Gemini" });
-  await geminiHandle.scrollIntoViewIfNeeded();
-  const source = (await geminiHandle.boundingBox())!, target = (await groqHandle.boundingBox())!;
-  await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2 - 8);
-  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 });
-  await page.mouse.up();
-  await expect(list.getByRole("listitem").first()).toHaveAttribute("aria-label", "Gemini connection");
-  await expect(groqHandle).toBeEnabled();
-  await groqHandle.press("ArrowUp");
-  await expect(list.getByRole("listitem").first()).toHaveAttribute("aria-label", "Groq connection");
+  const groqRadio = list.getByRole("radio", { name: "Groq", exact: true });
+  await groqRadio.check();
+  await expect(groqRadio).toBeChecked();
+  await expect(list.getByRole("listitem", { name: "Groq connection" })).toHaveCSS("border-color", "rgb(36, 131, 255)");
+  await expect(gemini).not.toHaveCSS("border-color", "rgb(36, 131, 255)");
+  expect(calls).toContain("selectAi");
+  await expect(list.getByRole("button", { name: /^Reorder / })).toHaveCount(0);
+  rejectSelection = true;
+  await list.getByRole("radio", { name: "Gemini", exact: true }).click();
+  await expect(settings.getByRole("status", { name: "AI connection update" })).toContainText("Couldn't select this AI");
+  await expect(groqRadio).toBeChecked();
+  rejectSelection = false;
+  await settings.getByRole("radio", { name: "Pandora AI", exact: true }).check();
+  await expect(settings.getByRole("radio", { name: "Pandora AI", exact: true })).toBeChecked();
   await list.getByRole("button", { name: "Remove Anthropic" }).click();
   await expect(list.getByRole("listitem", { name: "Anthropic connection" })).toHaveCount(0);
   await settings.getByRole("button", { name: "Add new", exact: true }).click();
@@ -160,5 +179,5 @@ for (const width of [360, 1280]) test(`AI connection cards, model menus and inli
   statusGate = null;
   releaseStatus();
   await expect(list.getByText("Connecting", { exact: true })).toHaveCount(0);
-  await expect(list.getByText("Active", { exact: true })).toHaveCount(2);
+  await expect(list.getByText("Ready", { exact: true })).toHaveCount(2);
 });

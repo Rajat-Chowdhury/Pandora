@@ -414,7 +414,6 @@ test("source toggle, frosted profile menu and motion setting work", async ({ pag
   await yourTags.hover();
   await expect(yourTags).toHaveCSS("color", "rgb(28, 28, 28)");
   await expect(yourTags).toHaveCSS("background-image", /linear-gradient/);
-  const accent = await yourTags.evaluate((el) => getComputedStyle(el).backgroundImage);
   await popular.click();
   await expect(popular).toBeChecked();
   await expect(workspace.getByRole("region", { name: "Popular graph" })).toBeVisible(); // the curated CollectUI graph (D-73)
@@ -430,19 +429,13 @@ test("source toggle, frosted profile menu and motion setting work", async ({ pag
   expect(after).toEqual(before);
   const menuBounds = await menu.boundingBox();
   expect(after!.x - menuBounds!.x).toBeGreaterThanOrEqual(8);
-  await page.getByRole("menuitem", { name: "Settings" }).click();
-  const motion = page.getByRole("switch", { name: "Background motion" });
-  await expect(motion).toBeChecked();
-  await expect(motion).toHaveCSS("background-image", accent);
-  const thumb = motion.locator('[data-slot="switch-thumb"]');
-  await expect(thumb).toHaveCSS("translate", "calc(100% - 2px)");
-  await motion.click();
+  const motion = page.getByRole("menuitemcheckbox", { name: "Reduce motion", exact: true });
   await expect(motion).not.toBeChecked();
-  await expect(thumb).toHaveCSS("translate", "0px");
+  await motion.click();
+  await expect(motion).toBeChecked();
   await motion.focus();
   await page.keyboard.press("Space");
-  await expect(motion).toBeChecked();
-  await expect(thumb).toHaveCSS("translate", "calc(100% - 2px)");
+  await expect(motion).not.toBeChecked();
   await page.keyboard.press("Space");
   await page.keyboard.press("Escape");
   await expect(workspace.locator('[data-mesh-field]')).toHaveCSS("transform", "none");
@@ -716,7 +709,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     });
     await toggle.click();
     const reveal = form.locator(".composer-tags-reveal");
-    await expect(reveal).toHaveCSS("animation-name", reducedMotion === "reduce" ? "none" : "tags-expand");
+    await expect(reveal).toHaveCSS("animation-name", reducedMotion === "reduce" ? "none" : "composer-tags-open");
     if (reducedMotion === "no-preference") {
       await expect.poll(() => form.evaluate((el, start) => {
         const heights: number[] = JSON.parse((el as HTMLElement).dataset.heights ?? "[]");
@@ -733,7 +726,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     const expanded = (await reveal.boundingBox())!.height;
     await toggle.click();
     if (reducedMotion === "no-preference") {
-      await expect(reveal).toHaveCSS("animation-name", "tags-collapse");
+      await expect(reveal).toHaveCSS("animation-name", "composer-tags-close");
       await expect.poll(async () => {
         const current = await reveal.boundingBox();
         return !!current && current.height > 0 && current.height < expanded;
@@ -767,7 +760,7 @@ for (const width of [1280, 360]) {
     await page.getByRole("button", { name: "Open profile menu" }).click();
     await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
     const settings = page.getByRole("dialog", { name: "Settings", exact: true });
-    await expect(settings.getByText("Checking your AI connection…", { exact: true })).toBeVisible();
+    await expect(settings.getByRole("status", { name: "Loading AI usage", exact: true })).toBeVisible();
     const before = (await settings.boundingBox())!;
     release();
     await expect(settings.getByText("Usage unavailable right now.", { exact: true })).toBeVisible();

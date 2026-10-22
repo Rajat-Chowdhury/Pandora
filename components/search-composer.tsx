@@ -57,7 +57,7 @@ export function SearchComposer({ value, onChange, onSubmit, pending, onAdd, onFi
   }
 
   return <div ref={dockRef} role="toolbar" aria-label="Canvas tools" data-multiline={multiline} data-expanded={expanded && multiline}
-    className="workspace-dock workspace-composer relative mx-auto w-full border p-2 focus-within:border-foreground/30"
+    className="workspace-dock workspace-composer relative mx-auto w-full border p-2 focus-within:border-foreground/30 [&_button]:rounded-full [&_button]:[corner-shape:round]"
     style={multiline ? { borderRadius: "var(--workspace-composer-radius)" } : undefined}>
     {ripple && <span key={ripple.id} aria-hidden className="workspace-add-ripple" style={{ left: ripple.x, top: ripple.y }} onAnimationEnd={() => setRipple(null)} />}
     <form aria-label="Search inspirations" className={`relative flex items-end gap-2 ${multiline ? "flex-wrap" : ""}`} onSubmit={(event) => { event.preventDefault(); submit(); }}>

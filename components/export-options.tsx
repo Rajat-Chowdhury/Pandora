@@ -25,9 +25,13 @@ export function ExportOptions() {
       setPending(null);
     }
   }
-  return <div className="space-y-3 text-center">
-    <p className="text-sm text-muted-foreground">Export your whole library, including tags and manual connections. JSON keeps all metadata; CSV works in spreadsheets; Markdown is for notes. Thumbnail files and account secrets are excluded.</p>
-    {(["json", "csv", "markdown"] as const).map((format) => <Button key={format} variant="outline" className="h-11 w-full justify-center gap-3" disabled={pending !== null} onClick={() => download(format)}>{format === "json" ? <FileJson aria-hidden /> : format === "csv" ? <FileSpreadsheet aria-hidden /> : <FileText aria-hidden />}{pending === format ? "Exporting…" : format === "markdown" ? "Markdown" : format.toUpperCase()}</Button>)}
+  return <div className="space-y-3 text-left">
+    <p className="text-sm text-muted-foreground">Your whole library, including tags and manual connections.</p>
+    {(["json", "csv", "markdown"] as const).map((format) => <Button key={format} variant="outline" className="h-auto min-h-14 w-full justify-start gap-5 whitespace-normal px-3 py-3 text-left" aria-label={format === "markdown" ? "Markdown" : format.toUpperCase()} aria-describedby={`export-${format}-hint`} disabled={pending !== null} onClick={() => download(format)}>
+      {format === "json" ? <FileJson aria-hidden /> : format === "csv" ? <FileSpreadsheet aria-hidden /> : <FileText aria-hidden />}
+      <span className="flex min-w-0 flex-col gap-1"><span>{pending === format ? "Exporting…" : format === "markdown" ? "Markdown" : format.toUpperCase()}</span><span id={`export-${format}-hint`} className="text-xs font-normal text-muted-foreground">{format === "json" ? "Best for backups · full metadata" : format === "csv" ? "Best for spreadsheets" : "Best for notes"}</span></span>
+    </Button>)}
+    <p className="text-xs leading-5 text-muted-foreground">Not included: thumbnail files or account secrets.</p>
     <p role="status" className="text-sm text-destructive">{error}</p>
   </div>;
 }

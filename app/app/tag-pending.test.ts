@@ -1,4 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
+vi.mock("@/lib/openrouter-usage", () => import("../../lib/openrouter-usage"));
 
 const m = vi.hoisted(() => ({ runJson: vi.fn(), setItemTags: vi.fn(), saveItem: vi.fn(), updates: [] as unknown[], items: [] as unknown[], itemTags: [] as unknown[] }));
 // Every query chain resolves to the table's canned rows; updates are recorded.

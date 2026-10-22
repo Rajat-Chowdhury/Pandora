@@ -271,3 +271,59 @@ Before any UI PR merges:
 **Live landing walkthrough (D-248):** the landing scenes render AddComposer, SearchComposer, ReferenceCard, TagViewTabs, FiltersPanel, FavoriteToggle and DockAura from the same sources as the workspace. Keep visual changes in those shared components; demo controllers own only local data/actions and framing. Product-card groups share pointer lighting. Graph previews fit around visible overlays and use an internal scroll area if space is limited (D-250).
 
 **Utility controls and profile (D-295–D-299):** normal action/icon buttons use the shared 8px radius. Ghost controls, including like and close, have transparent borders/backgrounds at rest and subtle hover fill; selected hearts keep their icon state without a persistent button fill. Preserve explicit Add/Send, brand CTA and selection-chip shapes. Dialog/sheet close controls share the title row. Profile and onboarding reuse the name, local avatar and interest controls; settings leads with the branded remaining-use card and starts Advanced collapsed. Keep the usage-card geometry while checking, and show unavailable rather than inventing a quota when it cannot be read. The profile menu reuses the selected avatar and brand usage gradient. Advanced uses a rotating chevron, and test feedback belongs beside its provider's Test action. Form validation uses the shared glass toast while retaining native submission blocking, field focus and server validation. Auth errors also use an inline description, coloured label and a rounded input halo. The profile identity row has a complete rounded border and glass fill.
+
+**AI usage explanations (D-300/D-301):** reuse `AiUsageInfo` for the landing section, profile allowance dialog and empty Your tags capture screen. Three dark cards have 24px corners, larger palette-coloured icons, prominent use counts and short captions. Use three columns on wider screens and stack on phones. The `data-card-glow-group` attribute joins them to the existing delegated pointer light and grouped hover styling. Free-from-allowance actions form a compact icon row; full action descriptions, retries, failures and own-key fallback live in native disclosure details. The empty collection scrolls within its viewport and reserves header space when focusing capture. Opening a landing disclosure refreshes Stories' scroll geometry. Do not show account history or provider-specific guesses in shared instructional copy.
+
+**Feature bento (D-302):** retain the original nine tiles, explanatory copy, browser logos, full live feature graph and responsive grid. Import, share and export have separate tiles. The compact AI usage cards and their grouped glow remain independent of this restored feature layout.
+
+**Illustrated landing usage (D-303):** the landing variant of AiUsageInfo uses inert real product components in masked artwork above bottom captions. Keep counting, retry/failure and own-key fallback rules visible without a disclosure. Unlimited actions are noninteractive chips. Compact popup and empty-state variants retain their disclosure. Feature utility titles use matching typography, bottom alignment and one-line subtext; icons share 24px dimensions.
+
+**Usage preview refinements (D-304):** enlarged inputs crop at the artwork edge; the tagging crop highlights a different sample's tags. Mesh colour belongs to a local blurred component aura, with opaque component surfaces and the existing grouped border light. Keep more space between cards and unlimited chips, omit landing fine print, and centre the Stories heading.
+
+**Usage preview completion (D-305):** product and usage artwork share a 360–400px responsive height. Usage reference artwork fits its whole centred card, including image, tags and Open action. Non-graph previews share a component-local blurred aura. Sample Add/search composers activate the existing data-loading AI outline; unlimited chips reuse glow-ring hover styling with reduced-motion support. The provider chip reads Your own AI service.
+
+**Usage copy and crop (D-306):** keep the QClay reference, with a centred 320px maximum width and 40px top crop to prioritise tags. Illustrated cards have one regular body paragraph each, including counts and relevant retry/failure rules; omit separate tiny count/note lines.
+
+**Onboarding (D-307):** selected portrait is 144px on phones and 160px on wider screens. Name follows the portrait; 56px avatar options form one scrollable row with visible selection/focus rings. Interests follow the choices. Hide the AI introduction panel. The profile editor retains its grid through the shared field component's default presentation.
+
+**Onboarding avatar wrapping (D-308):** supersedes D-307's horizontal strip. Show all eight 56px options in wrapping rows without horizontal scrolling or Show others on onboarding. The profile editor keeps its existing controls.
+
+**Control/error refinement (D-309):** --input reuses --border for quiet resting outlines across inputs, textareas, selects and outlined controls. Keep visible focus, selected states and red invalid outlines. Shared interest preferences show Choose up to 5 and a live count, disable only unselected choices at five and enforce the limit server-side. Invalid email-code fields retain 12px corners with a red border/halo, red label/status and a glass error toast; clear invalid state on edits.
+
+**Bottom-toolbar exception (D-310):** shared SearchComposer and AddComposer buttons use rounded-full with round corner geometry. This applies to all child buttons and interaction states; other small utility controls retain 8px corners.
+
+**Onboarding background (D-311):** reuse AuthGlow's existing empty-workspace mesh inside an isolated full-width page layer. Keep its lower-page fade and pointer-events:none; the shared shader freezes under reduced motion.
+
+**Onboarding completion (D-313):** while profile setup or navigation is pending, show the existing centred WorkspaceLoader over the ambient mesh instead of the form/button. Save failures restore the filled form and error feedback.
+
+**Empty-workspace usage cards (D-314):** AiUsageInfo's compact presentation uses 20px top-left icons, 16px padding, left-aligned titles and 14px body text with the use count inline. No preview imagery or oversized count. Three columns on wider screens, stacked on phones; unlimited actions use existing glow-ring chips and full rules remain collapsed.
+
+**Usage and export polish (D-315/D-316):** compact cards/chips reuse the surface-glass fill and blur tokens with reduced-transparency/unsupported-blur fallback. Compact icons are neutral, adding uses Plus, and the AI allowance heading is one sentence. The profile quota uses a distinct separator with no bottom border or redundant link text. Export options are left-aligned icon rows with format-specific recommendations and a separate exclusions note.
+
+**Usage popup and disclosures (D-317/D-318):** the popup and landing reuse the same illustrated card layout and shared landing-product-art.css; the popup expands to 1024px when space permits and scrolls internally. Empty-state usage remains compact and omits the additional-details disclosure.
+
+**Popup More info (D-319):** a native details/summary disclosure is collapsed initially, keyboard operable and limited to the usage dialog. Explain current answered-call metering, included automatic repairs, own-service fallback and daily resets. Keep extra disclosure off the empty workspace.
+
+**Usage popup scrolling (D-320):** the dialog is a capped flex column with a nonshrinking header. Its labelled content region owns scrolling, keyboard focus and scroll padding. A 20px gradient mask softens both content edges; the title/Close are never masked or scrolled.
+
+**System popup scrolling (D-321):** use PopupBody between a nonshrinking header and any persistent action row. The outer popup never scrolls; only its softly masked body does. Keep submit buttons inside their form but outside its scrolling child. Dialogs, sheets, dock panels, menus and floating reference previews share this treatment. The AI usage popup includes a live remaining-use meter with honest loading/unavailable states.
+
+**AI usage loading and Profile actions (D-326):** recent account-scoped status metadata can render immediately while it refreshes; first reads use a neutral skeleton with no guessed meter value. Profile footer actions are ordinary right-aligned utility buttons; onboarding retains its full-width brand action. Topic guidance includes the collection-preservation reassurance.
+
+**Resource cards (D-327):** ReferenceCard is shared across graph, grid, marketing and demos. Image/heart, title/ghost kebab, tags/editor, then full-width Open. Editable cards expose menu actions and tag shortcuts; read-only cards retain the structure without unsupported account operations. Resource cards use a plain neutral surface/border, without card-glow. The tag field uses a keyboard underline instead of nested rectangular outlines.
+
+**Resource-card refinements (D-328):** Heart beside title; ghost kebab beside Open. Editing replaces the Open row with Retag with AI above Cancel/Save tags. Empty tags expose manual and AI actions. Rounded neutral tag entry has no focus underline; keyboard focus changes its fill. Cards expand naturally, with hidden scrollbar chrome only when viewport containment requires overflow. Add to mine and Open have an 8px gap.
+
+**AI choice and warnings (D-329):** native keyboard-operable radios choose a single service. Errors do not change selection. Bottom warning toasts link to Settings; Pandora warns at 20% remaining and at zero. Manual saves explain both retagging paths.
+
+**Card spacing (D-330):** Open and kebab are 32px high; tags/actions have 16px separation on editable tagged cards. Community Add to mine/Open retains the compact 8px gap. The heart aligns with the first title line.
+
+**Popup/editor polish (D-331):** popup side and bottom insets are 24px. More info has no divider and reveals its content by scrolling only the popup body. Connected ideas uses the 24px Network utility icon. Card retagging is full-width outline; Cancel/Save share two equal columns.
+
+**Tag entry (D-332):** chips occupy their own wrapping row block; the rounded input always fills the row beneath. Suggestions use the existing anchored Command popup and commit immediately on click or keyboard selection.
+
+**Multi-tag selection (D-333):** keep suggestions open after each addition; dismiss on outside interaction or Escape. Chips and input share one select area.
+
+**Preview consistency and usage spacing (D-334/D-335):** landing product/usage card illustrations show the same heart/title and Open/kebab rows as saved cards. Popular walkthrough interactions are local. Usage popup art is 320px high with a 16px bottom fade and 16px copy-top padding; landing art keeps its existing dimensions.
+
+**Provider identity and dropdown details (D-336):** Gemini/Claude retain SVG brand colors; OpenAI green/Groq coral use AI_PROVIDER_COLORS in lib/workspace-palette.ts, OpenRouter uses workspace blue. The chosen service alone has the blue card border. Personal selection opens Advanced; Pandora does not contain the other provider notice. Dropdown scroll rows are 32px high inside 8px padding with edge radii reduced by that inset and the shared corner shape.

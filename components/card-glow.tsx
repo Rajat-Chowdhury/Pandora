@@ -11,7 +11,7 @@ export function CardGlow() {
     let frame = 0;
     const move = (event: PointerEvent) => {
       if (event.pointerType === "touch" || !(event.target instanceof Element)) return;
-      const group = event.target.closest(".landing-bento, .landing-cards");
+      const group = event.target.closest(".landing-bento, .landing-cards, [data-card-glow-group]");
       const card = event.target.closest<HTMLElement>(".card-glow");
       const orb = event.target.closest<HTMLElement>(".landing-orb");
       const targets = [...(group ? Array.from(group.children) as HTMLElement[] : card ? [card] : []), ...(orb ? [orb] : [])];

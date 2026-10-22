@@ -1,38 +1,33 @@
 "use client";
 
-import { ChevronRight, GripVertical, Plus, Sparkles, Trash2 } from "lucide-react";
-import { useEffect, useState, useTransition, type ReactNode } from "react";
-import { closestCenter, DndContext, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
-import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { connectWithKey, disconnectAi, getAiStatus, listAiModels, reorderAiConnections, setAiModel, testAi, type AiConnection, type AiStatus } from "@/app/app/ai-actions";
+import { ChevronRight, Plus, Sparkles, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { connectWithKey, disconnectAi, getAiStatus, listAiModels, selectAi, setAiModel, testAi, type AiConnection, type AiStatus } from "@/app/app/ai-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Breathe } from "@/components/ui/breathe";
 import { aiAllowance } from "@/lib/ai-usage";
-import { activeOwnAi, OwnAiActive } from "@/components/own-ai-active";
+import { activeOwnAi } from "@/components/own-ai-active";
+import { AiProviderIcon } from "@/components/ai-provider-icon";
+import { loadAiStatus, readAiStatus, rememberAiStatus } from "@/lib/ai-status-cache";
+import { AiUsageSkeleton } from "@/components/ai-usage-skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const LABEL = { openrouter: "OpenRouter", gemini: "Gemini", openai: "OpenAI", anthropic: "Anthropic", groq: "Groq" } as const;
 const PROVIDERS = ["gemini", "openai", "anthropic", "groq", "openrouter"] as const;
-// Remember display metadata for this tab, scoped to the account. Never store API keys.
-const remembered = new Map<string, AiStatus>();
 
-function ConnectionCard({ provider, disabled, status, onMove, children }: { provider: keyof typeof LABEL; disabled: boolean; status: ReactNode; onMove: (step: number) => void; children: ReactNode }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: provider, disabled });
-  return <li ref={setNodeRef} aria-label={`${LABEL[provider]} connection`} className="relative min-w-0 space-y-3 rounded-xl border bg-card p-3 transition-colors hover:border-foreground/25" style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 1 : undefined, opacity: isDragging ? 0.85 : 1 }}>
+function ConnectionCard({ provider, disabled, selected, status, onSelect, children }: { provider: keyof typeof LABEL; disabled: boolean; selected: boolean; status: ReactNode; onSelect: () => void; children: ReactNode }) {
+  return <li aria-label={LABEL[provider] + " connection"} className="relative min-w-0 space-y-3 rounded-xl border bg-card p-3" style={{ borderColor: selected ? "var(--workspace-blue)" : undefined }}>
     <div className="flex flex-wrap items-center gap-2">
-      <Button ref={setActivatorNodeRef} {...attributes} {...listeners} type="button" variant="ghost" size="icon-sm" aria-label={`Reorder ${LABEL[provider]}`} aria-describedby="ai-priority-hint" aria-pressed={undefined} title="Drag to change priority, or use Up and Down arrow keys" disabled={disabled} style={{ touchAction: "none" }} className="cursor-grab text-muted-foreground active:cursor-grabbing" onKeyDown={(event) => { if (event.key === "ArrowUp" || event.key === "ArrowDown") { event.preventDefault(); event.stopPropagation(); onMove(event.key === "ArrowUp" ? -1 : 1); } }}><GripVertical aria-hidden /></Button>
-      <span className="text-sm font-medium">{LABEL[provider]}</span>
+      <label className="flex cursor-pointer items-center gap-2 text-sm font-medium"><input type="radio" name="active-ai" checked={selected} disabled={disabled} onChange={onSelect} className="size-4 accent-foreground" /><AiProviderIcon provider={provider} />{LABEL[provider]}</label>
       {status}
-    </div>
-    {children}
+    </div>{children}
   </li>;
 }
 
-/** Settings → AI: your connections in fallback order; keys stay in server actions. */
+/** Settings → AI: explicitly select one service; keys stay in server actions. */
 export function AiSettings({ account }: { account: string }) {
-  const [status, setStatus] = useState<AiStatus | null>(() => remembered.get(account) ?? null);
+  const [status, setStatus] = useState<AiStatus | null>(() => readAiStatus(account) ?? null);
   const [checking, setChecking] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [models, setModels] = useState<Partial<Record<keyof typeof LABEL, string[]>>>({});
@@ -43,14 +38,14 @@ export function AiSettings({ account }: { account: string }) {
   const [message, setMessage] = useState<{ text: string; error?: boolean; provider?: AiConnection["provider"] } | null>(null);
   const [testing, setTesting] = useState<AiConnection["provider"] | null>(null);
   const [busy, start] = useTransition();
-  const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 5 } }), useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 6 } }));
+  const advanced = useRef<HTMLDetailsElement>(null);
 
-  const refresh = () => getAiStatus().then((next) => { remembered.set(account, next); setStatus(next); });
+  const refresh = () => getAiStatus().then((next) => { rememberAiStatus(account, next); setStatus(next); });
   useEffect(() => {
     let current = true;
-    getAiStatus().then((next) => {
+    loadAiStatus(account).then((next) => {
       if (!current) return;
-      remembered.set(account, next);
+      rememberAiStatus(account, next);
       setStatus(next);
     }).catch(() => {
       if (!current) return;
@@ -66,10 +61,22 @@ export function AiSettings({ account }: { account: string }) {
         const res = await fn();
         setMessage("error" in res ? { text: res.error, error: true } : null);
         await refresh();
+        window.dispatchEvent(new Event("pandora:ai-status"));
       } catch {
         setMessage({ text: "Couldn't reach Pandora. Try again.", error: true });
       }
     });
+
+  const choose = (provider: AiConnection["provider"] | "pandora") => {
+    if (!status?.connected) return;
+    const previous = status;
+    setStatus({ ...status, selected: provider });
+    act(async () => {
+      const result = await selectAi(provider).catch(() => ({ error: "Couldn't select this AI. Try again." }));
+      if ("error" in result) setStatus(previous);
+      return result;
+    });
+  };
 
   async function loadModels(connection: AiConnection) {
     if (models[connection.provider] || loadingModels) return;
@@ -91,64 +98,47 @@ export function AiSettings({ account }: { account: string }) {
   const active = activeOwnAi(status); // your own key answers first (D-323)
   const unused = PROVIDERS.filter((p) => !connections.some((c) => c.provider === p));
   const addable = unused.includes(provider) ? provider : unused[0];
-  function reorder(provider: string, to: number) {
-    if (!status?.connected || busy || checking) return;
-    const from = connections.findIndex((c) => c.provider === provider);
-    if (from < 0 || to < 0 || to >= connections.length || from === to) return;
-    const previous = status, next = arrayMove(connections, from, to);
-    setStatus({ ...status, connections: next });
-    setMessage(null);
-    start(async () => {
-      try {
-        const res = await reorderAiConnections(next.map((c) => c.provider));
-        if ("error" in res) { setStatus(previous); setMessage({ text: res.error, error: true }); }
-        else await refresh();
-      } catch {
-        setStatus(previous);
-        setMessage({ text: "Couldn't save the order. Try again.", error: true });
-      }
-    });
-  }
+  const selected = status?.connected ? status.selected ?? connections[0]?.provider ?? "pandora" : "pandora";
+  useEffect(() => { if (selected !== "pandora" && advanced.current) advanced.current.open = true; }, [selected]);
 
   return (
-    <section aria-labelledby="ai-settings" className="space-y-4 rounded-xl border p-4">
+    <section aria-labelledby="ai-settings" aria-busy={!status && checking} className="space-y-4">
       <h3 id="ai-settings" className="flex items-center gap-2 font-sans text-sm"><Sparkles aria-hidden className="size-4 text-muted-foreground" />AI tagging and search</h3>
       {/* Pandora AI (D-279): free shared AI, nothing to connect. */}
-      <div className="space-y-3 rounded-xl border bg-card p-4" style={{ borderColor: "var(--workspace-blue)" }}>
-        <div className="flex items-center justify-between gap-2"><p className="flex items-center gap-2 text-sm"><span aria-hidden className="brand-icon size-5" />Pandora AI</p><span className="inline-flex items-center gap-1.5 rounded-full border bg-muted px-2 py-0.5 text-[11px]">{checking && !allowance && <Breathe size={12} />}{allowance ? active ? "On standby" : allowance.remaining > 0 ? "Included, free" : "Used up today" : checking ? "Checking" : "Unavailable"}</span></div>
-        {active && <OwnAiActive provider={active.provider} />}
-        <p role="status" className="text-sm font-medium tabular-nums">{allowance ? `${allowance.remaining} of ${allowance.limit} uses left today` : checking ? "Checking your AI connection…" : "Usage unavailable right now."}</p>
-        <div role={allowance ? "meter" : undefined} aria-label={allowance ? "Pandora AI remaining usage" : undefined} aria-valuemin={allowance ? 0 : undefined} aria-valuemax={allowance?.limit} aria-valuenow={allowance?.remaining} className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full" style={{ width: (allowance?.fraction ?? 0) * 100 + "%", background: "var(--brand-gradient)" }} /></div>
+      <div className="space-y-3 rounded-xl border bg-card p-4" style={{ borderColor: selected === "pandora" ? "var(--workspace-blue)" : undefined }}>
+        <div className="flex items-center justify-between gap-2"><label className="flex cursor-pointer items-center gap-2 text-sm"><input type="radio" name="active-ai" checked={selected === "pandora"} disabled={busy || checking || loadFailed} onChange={() => choose("pandora")} className="size-4 accent-foreground" /><span aria-hidden className="brand-icon size-5" />Pandora AI</label><span className="inline-flex items-center gap-1.5 rounded-full border bg-muted px-2 py-0.5 text-[11px]">{checking && !allowance && <Breathe size={12} />}{allowance ? active ? "On standby" : allowance.remaining > 0 ? "Included, free" : "Used up today" : checking ? "Checking" : "Unavailable"}</span></div>
+        {!status && checking ? <AiUsageSkeleton description={false} /> : <><p role="status" className="text-sm font-medium tabular-nums">{allowance ? `${allowance.remaining} of ${allowance.limit} uses left today` : "Usage unavailable right now."}</p>
+        <div role={allowance ? "meter" : undefined} aria-label={allowance ? "Pandora AI remaining usage" : undefined} aria-valuemin={allowance ? 0 : undefined} aria-valuemax={allowance?.limit} aria-valuenow={allowance?.remaining} className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full" style={{ width: (allowance?.fraction ?? 0) * 100 + "%", background: "var(--brand-gradient)" }} /></div></>}
         <p className="text-xs leading-5 text-muted-foreground">AI tags and searches are included. Your allowance resets daily; manual tags and local search always stay available.</p>
       </div>
-      <details className="group">
+      <details ref={advanced} className="group">
       <summary className="flex cursor-pointer list-none items-center gap-2 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-offset-4 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"><ChevronRight aria-hidden className="size-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" />Advanced: use your own AI key</summary>
       <div className="mt-3 flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs leading-5 text-muted-foreground">
-          {shared ? "Optional. Your own keys are tried first, in this order, and don't count towards today's Pandora AI. Each provider bills its own use." : "Pandora tries these in order. If one runs out of quota, the next takes over. Each provider bills its own use."}
+          Choose one AI to use. If it runs out or stops responding, select another here or continue manually. Each provider bills its own use.
         </p>
         {addable && !adding && <Button variant="outline" size="sm" disabled={busy || checking || loadFailed} onClick={() => { setMessage(null); setAdding(true); }}><Plus aria-hidden />Add new</Button>}
       </div>
       {!checking && !loadFailed && !connections.length && !shared && <p className="text-xs text-muted-foreground">No AI connected. Add your own provider, or keep using Pandora manually.</p>}
-      <p id="ai-priority-hint" className="sr-only">Drag the handle to change priority, or focus it and use the Up and Down arrow keys.</p>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={({ active, over }) => { if (over) reorder(String(active.id), connections.findIndex((c) => c.provider === over.id)); }}>
-      <SortableContext items={connections.map((c) => c.provider)} strategy={verticalListSortingStrategy}>
-      <ol aria-label="AI connections" aria-busy={checking} className="space-y-2">
-        {connections.map((c, index) => (
-          <ConnectionCard key={c.provider} provider={c.provider} disabled={busy || checking} onMove={(step) => reorder(c.provider, index + step)} status={
-            <span title={c.status === "error" && !checking && !loadFailed ? c.lastError ?? undefined : undefined} className={`ml-auto inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] ${checking || loadFailed || c.status === "ok" ? "bg-muted text-foreground" : "border-destructive/30 bg-destructive/10 text-destructive"}`}>{checking ? <><Breathe size={12} />Connecting</> : loadFailed ? "Not checked" : c.status === "ok" ? "Active" : /credit|quota/i.test(c.lastError ?? "") ? "Out of credits" : /rate.?limit/i.test(c.lastError ?? "") ? "Rate limited" : "Not working"}</span>
+      {(connections.length > 0 || adding) && <ol aria-label="AI connections" aria-busy={checking} className="space-y-2">
+        {connections.map((c) => (
+          <ConnectionCard key={c.provider} provider={c.provider} disabled={busy || checking || loadFailed} selected={selected === c.provider} onSelect={() => choose(c.provider)} status={
+            <span title={c.status === "error" && !checking && !loadFailed ? c.lastError ?? undefined : undefined} className={`ml-auto inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] ${checking || loadFailed || c.status === "ok" ? "bg-muted text-foreground" : "border-destructive/30 bg-destructive/10 text-destructive"}`}>{checking ? <><Breathe size={12} />Connecting</> : loadFailed ? "Not checked" : c.status === "ok" ? selected === c.provider ? "Selected" : "Ready" : /credit|quota/i.test(c.lastError ?? "") ? "Out of credits" : /rate.?limit/i.test(c.lastError ?? "") ? "Rate limited" : "Not working"}</span>
           }>
             {c.keyHint && <p className="text-xs text-muted-foreground">Key ••••{c.keyHint}</p>}
             <div>
               <label htmlFor={`ai-model-${c.provider}`} className="sr-only">{LABEL[c.provider]} model</label>
               <Select value={c.model ?? undefined} onOpenChange={(open) => { if (open) void loadModels(c); }} onValueChange={(value) => act(() => setAiModel(c.provider, value))} disabled={busy || checking}>
-                <SelectTrigger id={`ai-model-${c.provider}`} className="data-[size=default]:h-9 w-full min-w-0 text-sm"><SelectValue placeholder="Choose a model" /></SelectTrigger>
+                <SelectTrigger id={`ai-model-${c.provider}`} className="data-[size=default]:h-9 w-full min-w-0 text-sm"><SelectValue placeholder="Choose a model">{c.model}</SelectValue></SelectTrigger>
                 <SelectContent position="popper">
-                  {[...new Set([...(c.model ? [c.model] : []), ...(models[c.provider] ?? [])])].map((model) => <SelectItem key={model} value={model}>{model}</SelectItem>)}
+                  {(models[c.provider] ?? []).map((model) => <SelectItem key={model} value={model}>{model}</SelectItem>)}
                   {loadingModels === c.provider && <p role="status" className="flex items-center gap-2 px-2 py-1.5 text-xs text-muted-foreground"><Breathe size={16} />Loading models…</p>}
+                  {models[c.provider]?.length === 0 && <p className="px-2 py-1.5 text-xs text-muted-foreground">No current stable models available for this key.</p>}
                 </SelectContent>
               </Select>
+              <p className="mt-2 text-xs text-muted-foreground">Current stable models only. Your provider’s usage limits still apply.</p>
+              {c.model && models[c.provider] && !models[c.provider]!.includes(c.model) && <p className="mt-2 text-xs text-muted-foreground">Your saved model is outside the current stable list. Choose a replacement above; it hasn’t been switched automatically.</p>}
             </div>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" disabled={busy || checking} aria-label={`Test ${LABEL[c.provider]}`} onClick={() => start(async () => {
@@ -196,9 +186,7 @@ export function AiSettings({ account }: { account: string }) {
             </div>
           </form>
         </li>}
-      </ol>
-      </SortableContext>
-      </DndContext>
+      </ol>}
       </div>
       </details>
       {!testing && !message?.provider && (busy || message) && <p role="status" aria-label="AI connection update" aria-live="polite" className={`flex items-center gap-2 text-xs ${message?.error && !busy ? "text-destructive" : "text-muted-foreground"}`}>{busy ? <><Breathe size={16} />Updating connection…</> : message?.text}</p>}

@@ -8,19 +8,23 @@ import { ExportOptions } from "@/components/export-options";
 import { FiltersPanel } from "@/components/filters-panel";
 import { type GraphFiltersProps } from "@/components/graph-filters";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Switch } from "@/components/ui/switch";
+import { AiUsageInfo } from "@/components/ai-usage-info";
+import { PopupBody } from "@/components/ui/popup-body";
+import { AiUsageBalance } from "@/components/ai-usage-balance";
+import { SHARED_DAILY_CALLS } from "@/lib/ai-usage";
 
-export type WorkspacePanel = "add" | "filters" | "profile" | "settings" | "export" | "feedback" | null;
+export type WorkspacePanel = "add" | "filters" | "profile" | "settings" | "export" | "feedback" | "ai-usage" | null;
 // "add" is the real capture dialog (components/add-dialog.tsx); these are the simple panels.
-const titles = { profile: "Profile", settings: "Settings", feedback: "Feedback", export: "Export graph" };
+const titles = { profile: "Profile", settings: "Settings", feedback: "Feedback", export: "Export graph", "ai-usage": "Pandora AI usage" };
 const descriptions = {
   profile: "The person behind this collection.",
   settings: "A quiet workspace, by design.",
   feedback: "Help shape Pandora. Tell us what you think.",
   export: "Take your inspirations with you.",
+  "ai-usage": `${SHARED_DAILY_CALLS} free AI uses daily. No API key needed.`,
 };
 
-export function WorkspacePanels({ panel, onClose, email, name, profileAvatar, interests, onReturnFocus, anchorRef, backgroundMotion, onBackgroundMotionChange, ...filters }: {
+export function WorkspacePanels({ panel, onClose, email, name, profileAvatar, interests, onReturnFocus, anchorRef, ...filters }: {
   panel: WorkspacePanel;
   onClose: () => void;
   email: string;
@@ -29,15 +33,13 @@ export function WorkspacePanels({ panel, onClose, email, name, profileAvatar, in
   interests?: string[];
   onReturnFocus: () => void;
   anchorRef: RefObject<HTMLDivElement | null>;
-  backgroundMotion: boolean;
-  onBackgroundMotionChange: (enabled: boolean) => void;
 } & GraphFiltersProps) {
   if (panel === "filters") return (
     <FiltersPanel open onOpenChange={(open) => { if (!open) onClose(); }} anchorRef={anchorRef} onReturnFocus={onReturnFocus} {...filters} />
   );
   return (
     <Dialog open={panel !== null && panel !== "add"} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className={`workspace-dialog max-h-[85dvh] overflow-y-auto overscroll-contain p-6 motion-reduce:animate-none motion-reduce:transition-none ${panel === "settings" ? "sm:max-w-xl" : "sm:max-w-md"}`} onOpenAutoFocus={(event) => {
+      <DialogContent className={`workspace-dialog max-h-[85dvh] flex flex-col gap-0 overflow-hidden p-0 motion-reduce:animate-none motion-reduce:transition-none ${panel === "ai-usage" ? "sm:max-w-5xl" : panel === "settings" || panel === "profile" ? "sm:max-w-xl" : "sm:max-w-md"}`} onOpenAutoFocus={(event) => {
         event.preventDefault();
         if (event.target instanceof HTMLElement) event.target.focus();
       }} onCloseAutoFocus={(event) => {
@@ -45,12 +47,12 @@ export function WorkspacePanels({ panel, onClose, email, name, profileAvatar, in
       }}>
         <DialogHeader><DialogTitle className="text-2xl">{panel && panel !== "add" ? titles[panel] : "Workspace"}</DialogTitle><DialogDescription>{panel && panel !== "add" ? descriptions[panel] : ""}</DialogDescription></DialogHeader>
         {panel === "feedback" && <FeedbackForm />}
-        {panel === "export" && <ExportOptions />}
+        {panel === "export" && <PopupBody><ExportOptions /></PopupBody>}
+        {panel === "ai-usage" && <PopupBody data-usage-scroll role="region" aria-label="AI usage information" className="space-y-5"><AiUsageBalance key={email} account={email} /><AiUsageInfo illustrated moreInfo /></PopupBody>}
         {panel === "profile" && <ProfileEditor name={name} avatar={profileAvatar} interests={interests} email={email} onSaved={onClose} />}
-        {panel === "settings" && <div className="space-y-4 pt-2">
-          <label className="flex min-h-12 items-center justify-between gap-4 rounded-lg border p-4 text-sm"><span className="space-y-1"><span className="block">Background motion</span><span id="background-motion-hint" className="block text-xs leading-5 text-muted-foreground">Animates the empty canvas and the glows around the toolbar and Add button. Turn off to keep these effects still.</span></span><Switch checked={backgroundMotion} onCheckedChange={onBackgroundMotionChange} aria-label="Background motion" aria-describedby="background-motion-hint" /></label>
-          <AiSettings account={email} />
-        </div>}
+        {panel === "settings" && <PopupBody className="space-y-4">
+          <AiSettings key={email} account={email} />
+        </PopupBody>}
       </DialogContent>
     </Dialog>
   );

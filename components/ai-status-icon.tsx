@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { PopupBody } from "@/components/ui/popup-body";
 
 export function AiStatusIcon({ available, checking = false, message, onSettings }: { available: boolean; checking?: boolean; message: string; onSettings?: () => void }) {
   const [open, setOpen] = useState(false);
@@ -22,8 +23,8 @@ export function AiStatusIcon({ available, checking = false, message, onSettings 
     <PopoverContent aria-label="AI connection" side="top" sideOffset={8} onMouseEnter={() => clearTimeout(timer.current)} onMouseLeave={leave}
       onOpenAutoFocus={(event) => { if (hover.current) event.preventDefault(); }} onCloseAutoFocus={(event) => event.preventDefault()}
       onEscapeKeyDown={(event) => { event.stopPropagation(); trigger.current?.focus(); }}>
-      <p className="text-xs leading-5">{message}</p>
-      <Button type="button" variant="outline" size="sm" onClick={() => { setOpen(false); onSettings(); }}>Enable AI in Settings</Button>
+      <PopupBody className="px-1"><p className="text-xs leading-5">{message}</p></PopupBody>
+      <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => { setOpen(false); onSettings(); }}>Enable AI in Settings</Button>
     </PopoverContent>
   </Popover>;
   return <Tooltip>

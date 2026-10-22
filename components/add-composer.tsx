@@ -7,6 +7,7 @@ import { TagChip } from "@/components/tag-chip";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { tagColor } from "@/lib/tags";
+import "./add-composer.css";
 
 /** Workspace presentation only: callers own parsing, persistence and local demo state. */
 export function AddComposer({ formRef, submitRef, links, onLinksChange, tags, onTagsChange, rootColors, existingTags, tagMode, onTagModeChange, running = false, submitDisabled, onSubmit, onClose, onStop, input, status, ripple, suggestions }: {
@@ -32,7 +33,7 @@ export function AddComposer({ formRef, submitRef, links, onLinksChange, tags, on
 }) {
   return <Collapsible open={tagMode} asChild>
     <form ref={formRef} aria-label="Add inspiration" data-tag-mode={tagMode}
-      className="workspace-composer relative flex flex-col gap-1 border p-2 focus-within:border-foreground/30 motion-reduce:transition-none"
+      className="workspace-composer relative flex flex-col gap-1 border p-2 focus-within:border-foreground/30 motion-reduce:transition-none [&_button]:rounded-full [&_button]:[corner-shape:round]"
       onSubmit={event => { event.preventDefault(); onSubmit(); }}>
       {ripple}
       {/* Row 1: the links and what they are. */}
@@ -51,10 +52,11 @@ export function AddComposer({ formRef, submitRef, links, onLinksChange, tags, on
       </div>
       {suggestions}
       {/* Row 2: the tags being added (chips, or the tag field while tag mode is open). */}
-      {!tagMode && tags.length > 0 && <div className="flex flex-wrap gap-1.5 px-2" aria-label="Tags for these links">
+      {tags.length > 0 && <div className="flex flex-wrap gap-1.5 px-2" aria-label="Tags for these links">
         {tags.map(name => <TagChip key={name} name={name} color={tagColor(name, rootColors)} disabled={running} onRemove={() => onTagsChange(tags.filter(tag => tag !== name))} />)}
       </div>}
-      <CollapsibleContent className="composer-tags-reveal"><ComposerTags disabled={running} value={tags} onChange={onTagsChange} existing={existingTags} rootColors={rootColors} onExit={() => onTagModeChange(false)} /></CollapsibleContent>
+      {/* Keep flex gaps mounted so only the reveal height changes on toggle. */}
+      <div className="min-h-0"><CollapsibleContent className="composer-tags-reveal"><ComposerTags disabled={running} value={tags} onChange={onTagsChange} existing={existingTags} onExit={() => onTagModeChange(false)} /></CollapsibleContent></div>
       {/* Row 3: actions. Close on the left; AI status, tags and Add on the right. */}
       <div className="flex items-center gap-2">
         {onClose && <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" aria-label="Close" title="Close (Esc)" disabled={running} onClick={onClose}><X aria-hidden /></Button>}

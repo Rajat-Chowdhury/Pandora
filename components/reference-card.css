@@ -1,0 +1,2 @@
+.reference-card-body { scrollbar-width: none; }
+.reference-card-body::-webkit-scrollbar { display: none; }

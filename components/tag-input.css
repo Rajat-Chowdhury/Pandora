@@ -1,0 +1,5 @@
+.tag-input input[data-slot="tag-entry"]:focus-visible {
+  outline: none !important;
+  box-shadow: none;
+
+}

@@ -8,6 +8,7 @@ import { mergeTag, renameTag } from "@/app/app/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { PopupBody } from "@/components/ui/popup-body";
 import type { GraphItem } from "@/lib/graph";
 import { suspectPairs, tagColor } from "@/lib/tags";
 
@@ -40,12 +41,12 @@ export function TagManager({ open, onOpenChange, tags, items, rootColors }: Prop
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+      <SheetContent className="w-full overflow-hidden gap-0 sm:max-w-md">
         <SheetHeader>
           <SheetTitle>Manage tags</SheetTitle>
           <SheetDescription>Rename or merge tags. A merged name is remembered, so it folds into the right tag next time.</SheetDescription>
         </SheetHeader>
-        <div className="space-y-6 px-4 pb-6">
+        <PopupBody className="space-y-6 px-4">
           {pairs.length > 0 && (
             <section aria-labelledby="dupes" className="space-y-2">
               <h3 id="dupes" className="text-xs text-muted-foreground">Look like the same tag</h3>
@@ -109,7 +110,7 @@ export function TagManager({ open, onOpenChange, tags, items, rootColors }: Prop
               ))}
             </ul>
           </section>
-        </div>
+        </PopupBody>
       </SheetContent>
     </Sheet>
   );

@@ -8,7 +8,7 @@ import { AiStatusIcon } from "@/components/ai-status-icon";
 import { AddComposer } from "@/components/add-composer";
 import { DockAura } from "@/components/dock-aura";
 import { FavoriteToggle } from "@/components/favorite-button";
-import { ReferenceCard, ReferenceTags, AddToMine } from "@/components/reference-card";
+import { ReferenceCard, AddToMine } from "@/components/reference-card";
 import { SearchComposer } from "@/components/search-composer";
 import { Button } from "@/components/ui/button";
 import { TagViewTabs } from "@/components/tag-view-tabs";
@@ -59,7 +59,7 @@ export function LandingSteps() {
     </div>
     <div className="landing-how-art">
       <Scene index={0}>{active => <SaveDemo active={active} />}</Scene>
-      <Scene index={1}>{active => <>{active && <Graph items={graphItems} rootColors={rootColors} query="" readOnly wheelZoom={false} gestures={false} cardGlow={false} padding={scenePadding} focusId={sample.id} focusOverview />}<p className="landing-flow-hint">Hover or tap nodes to inspect</p></>}</Scene>
+      <Scene index={1}>{active => <>{active && <Graph items={graphItems} rootColors={rootColors} query="" readOnly wheelZoom={false} gestures={false} padding={scenePadding} focusId={sample.id} focusOverview />}<p className="landing-flow-hint">Hover or tap nodes to inspect</p></>}</Scene>
       <Scene index={2}>{active => <FindDemo active={active} onAdd={() => pick(0)} />}</Scene>
       <Scene index={3}>{active => <>{active && <PopularBackdrop />}<PopularDemo /></>}</Scene>
       <Scene index={4}>{() => <FavouriteDemo />}</Scene>
@@ -138,14 +138,19 @@ function FindDemo({ active, onAdd }: { active: boolean; onAdd: () => void }) {
 
 function PopularDemo() {
   const [added, setAdded] = useState(false);
+  const [favorite, setFavorite] = useState(false);
+  const [cardTags, setCardTags] = useState(popularSample.tags);
+  const [deleted, setDeleted] = useState(false);
   return <div className="landing-flow-collection workspace">
     <TagViewTabs value="popular" onValueChange={() => {}} popularOnly />
-    <ReferenceCard item={popularSample} roots={roots} glow={false} tagContent={<><ReferenceTags tags={popularSample.tags} roots={roots} />{added ? <Button variant="outline" size="sm" className="h-auto min-h-8 whitespace-normal" disabled><Check aria-hidden />Added to your demo collection</Button> : <AddToMine onAdd={async () => { setAdded(true); }} />}</>} />
+    {deleted ? <Button variant="outline" onClick={() => setDeleted(false)}>Restore demo card</Button> : <ReferenceCard item={{ ...popularSample, tags: cardTags }} roots={roots} editable existingTags={tags} favoriteAction={<FavoriteToggle title={popularSample.title} on={favorite} onToggle={() => setFavorite(!favorite)} />} onSaveTags={async next => { setCardTags(next); return { ok: true }; }} onRetag={async () => { const next = [...new Set([...cardTags, "visual/branding"])]; setCardTags(next); return { tags: next }; }} onDelete={() => setDeleted(true)} tagContent={added ? <Button variant="outline" size="sm" className="h-auto min-h-8 whitespace-normal" disabled><Check aria-hidden />Added to your demo collection</Button> : <AddToMine onAdd={async () => { setAdded(true); }} />} />}
     <p role="status" className="landing-flow-status">{added ? "One reference added locally. No account needed to try it." : "A little inspiration from the community."}</p>
   </div>;
 }
 function FavouriteDemo() {
   const [favorite, setFavorite] = useState(false);
+  const [cardTags, setCardTags] = useState(favouriteSample.tags);
+  const [deleted, setDeleted] = useState(false);
   const collection = useRef<HTMLDivElement>(null);
   const demonstrated = useRef(false);
   useEffect(() => {
@@ -162,5 +167,5 @@ function FavouriteDemo() {
     observer.observe(collection.current!);
     return () => { clearTimeout(timer); observer.disconnect(); };
   }, []);
-  return <div ref={collection} className="landing-flow-collection workspace"><ReferenceCard item={favouriteSample} roots={roots} glow={false} headerActions={<div className="-mr-1 -mt-1 shrink-0"><FavoriteToggle title={favouriteSample.title} on={favorite} onToggle={() => { demonstrated.current = true; setFavorite(!favorite); }} /></div>} /><p role="status" className="landing-flow-status">{favorite ? "In your demo favourites. Click the heart to remove it." : "Keep a good reference close. Try the heart."}</p></div>;
+  return <div ref={collection} className="landing-flow-collection workspace">{deleted ? <Button variant="outline" onClick={() => setDeleted(false)}>Restore demo card</Button> : <ReferenceCard item={{ ...favouriteSample, tags: cardTags }} roots={roots} editable existingTags={tags} onSaveTags={async next => { setCardTags(next); return { ok: true }; }} onRetag={async () => { const next = [...new Set([...favouriteSample.tags, "motion/interaction"])]; setCardTags(next); return { tags: next }; }} onDelete={() => setDeleted(true)} favoriteAction={<FavoriteToggle title={favouriteSample.title} on={favorite} onToggle={() => { demonstrated.current = true; setFavorite(!favorite); }} />} />}<p role="status" className="landing-flow-status">{favorite ? "In your demo favourites. Click the heart to remove it." : "Keep a good reference close. Try the heart."}</p><p className="landing-flow-status">Demo edits stay on this page; nothing is saved to your account.</p></div>;
 }

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Instrument_Serif, Manrope } from "next/font/google";
 import Link from "next/link";
 import { siArc, siFirefoxbrowser, siGooglechrome, siSafari } from "simple-icons";
-import { Share2, Sparkles } from "lucide-react";
+import { Download, Network, Share2, Sparkles } from "lucide-react";
 import { LandingDemo } from "@/components/landing-demo";
 import { LandingAurora } from "@/components/landing-aurora";
 import { LandingMotion } from "@/components/landing-motion";
@@ -15,6 +15,8 @@ import { toPopular } from "@/lib/popular";
 import seed from "@/lib/landing-samples.json";
 import { LandingBubble } from "@/components/landing-bubble";
 import { LandingMesh } from "@/components/landing-mesh";
+import { AiUsageInfo } from "@/components/ai-usage-info";
+import { SHARED_DAILY_CALLS } from "@/lib/ai-usage";
 import "./landing.css";
 
 export const metadata = {
@@ -83,18 +85,23 @@ export default function Home() {
           </figure>
           <article className="card-glow landing-tile landing-tile-nest"><p className="landing-tile-big"><span>motion</span>/scroll</p><h3>Nested tags</h3><p>Broad to specific, as deep as you like.</p></article>
           <article className="card-glow landing-tile"><p className="landing-tile-big"><s>animation</s> motion</p><h3>No twin tags</h3><p>The AI reuses your tags before inventing new ones.</p></article>
-          <article className="card-glow landing-tile"><p className="landing-tile-query">“that green checkout from last spring”</p><h3>Ask in plain words</h3><p>Turned into tags, sites and dates.</p></article>
-          <article className="card-glow landing-tile landing-tile-ai"><LandingMesh /><Sparkles aria-hidden className="landing-tile-icon" /><h3>AI enabled</h3><p>Automatic tags, ready to use. No API keys to set up.</p>
+          <article className="card-glow landing-tile"><p className="landing-tile-query">“A dark mode landing page with gradients and animations”</p><h3>Ask in plain words</h3><p>Turned into tags, sites and dates.</p></article>
+          <article className="card-glow landing-tile landing-tile-ai"><LandingMesh /><Sparkles aria-hidden className="landing-tile-icon" /><h3>AI enabled</h3><p>Auto tagging and AI searching.</p>
           </article>
-          <article className="card-glow landing-tile"><p className="landing-tile-big">Auto</p><h3>Connected ideas</h3><p>AI links new references to the tags already in your collection.</p></article>
-          <article className="card-glow landing-tile"><Share2 aria-hidden className="landing-tile-icon" /><h3>Share to Pandora</h3><p>Install it and it joins your phone’s share sheet.</p></article>
-          <article className="card-glow landing-tile"><ul className="landing-tile-logos" aria-label="Browsers">{BROWSERS.map(icon => <li key={icon.slug}><svg viewBox="0 0 24 24" role="img" aria-label={icon.title}><path d={icon.path} /></svg></li>)}</ul><h3>Import bookmarks</h3><p>From any browser, or a CSV.</p></article>
-          <article className="card-glow landing-tile"><p className="landing-tile-big">.json .csv .md</p><h3>Export anytime</h3><p>Your whole graph, in the format you need.</p></article>
+          <article className="card-glow landing-tile landing-tile-utility"><Network aria-hidden className="landing-tile-icon" /><h3>Connected ideas</h3><p>AI connects tags.</p></article>
+          <article className="card-glow landing-tile landing-tile-utility"><Share2 aria-hidden className="landing-tile-icon" /><h3>Share to Pandora</h3><p>From your phone.</p></article>
+          <article className="card-glow landing-tile landing-tile-utility"><ul className="landing-tile-logos" aria-label="Browsers">{BROWSERS.map(icon => <li key={icon.slug}><svg viewBox="0 0 24 24" role="img" aria-label={icon.title}><path d={icon.path} /></svg></li>)}</ul><h3>Import</h3><p>Browser or CSV.</p></article>
+          <article className="card-glow landing-tile landing-tile-utility landing-tile-export"><Download aria-hidden className="landing-tile-icon" /><h3>Export anytime</h3><p>JSON, CSV, MD.</p></article>
         </div>
       </section>
 
+      <section id="ai-usage" className="landing-section landing-stack" aria-labelledby="ai-usage-title">
+        <div className="landing-heading landing-heading-center"><h2 id="ai-usage-title">AI included, <span className="landing-sweep">every day.</span></h2><p>{SHARED_DAILY_CALLS} free AI uses daily. No API key needed.</p></div>
+        <AiUsageInfo illustrated />
+      </section>
+
       <section id="stories" className="landing-sheet landing-stories-section" aria-labelledby="stories-title">
-        <div className="landing-heading"><h2 id="stories-title">Made for the <span className="landing-sweep">way you collect</span></h2><p>A few of the ways a graph of references earns its place.</p></div>
+        <div className="landing-heading landing-heading-center"><h2 id="stories-title">Made for the <span className="landing-sweep">way you collect</span></h2><p>A few of the ways a graph of references earns its place.</p></div>
         <LandingStories />
       </section>
 

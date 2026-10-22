@@ -34,8 +34,7 @@ test("dock aura moves and responds to reduced motion and the motion setting", as
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(field).toHaveAttribute("data-mesh-moving", "true");
   await page.getByRole("button", { name: "Open profile menu" }).click();
-  await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
-  await page.getByRole("switch", { name: "Background motion" }).uncheck();
+  await page.getByRole("menuitemcheckbox", { name: "Reduce motion", exact: true }).click();
   await expect(field).toHaveAttribute("data-mesh-moving", "false");
   await expect(field).toHaveCSS("transform", "none");
   release();

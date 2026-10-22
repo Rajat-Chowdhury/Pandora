@@ -16,6 +16,8 @@ export function LandingMotion({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
     const scope = root.current!;
+    const onDetailsToggle = (event: Event) => { if (event.target instanceof HTMLDetailsElement) ScrollTrigger.refresh(); };
+    scope.addEventListener("toggle", onDetailsToggle, true);
     const media = gsap.matchMedia(scope);
 
     media.add(WIDE, () => {
@@ -121,6 +123,7 @@ export function LandingMotion({ children }: { children: ReactNode }) {
       cancelAnimationFrame(anchorFrame);
       window.removeEventListener("load", onLoad);
       window.removeEventListener("hashchange", onHashChange);
+      scope.removeEventListener("toggle", onDetailsToggle, true);
       media.revert();
       document.removeEventListener("click", navigate);
     };

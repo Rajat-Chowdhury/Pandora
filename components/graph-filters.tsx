@@ -36,7 +36,7 @@ const FORCES = [
 ] as const;
 
 /** Obsidian-style Filters panel (Phase 3 slice 2, D-109): what's shown, Dead / Untagged views, forces and colour groups. */
-export function GraphFilters({ view, onViewChange, counts, onTagUntagged, tagging, onRemoveDead, onManageTags }: GraphFiltersProps) {
+export function GraphFilters({ view, onViewChange, counts, onTagUntagged, tagging, onRemoveDead }: GraphFiltersProps) {
   const [draft, setDraft] = useState("");
   const [sure, setSure] = useState(false);
   const addGroup = () => {
@@ -137,11 +137,6 @@ export function GraphFilters({ view, onViewChange, counts, onTagUntagged, taggin
           </Button>
         </div>
       </section>
-      {onManageTags && (
-        <Button variant="outline" size="sm" className="w-full" onClick={onManageTags}>
-          Manage tags…
-        </Button>
-      )}
     </div>
   );
 }

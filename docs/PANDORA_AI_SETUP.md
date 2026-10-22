@@ -136,3 +136,9 @@ installs Docker + OmniRoute on the new VM, stops OmniRoute here, copies `~/OmniR
 (`omniroute-tunnel` service, local port 20130). The public URL and Vercel settings stay the same. Any failure restores
 the local OmniRoute and Caddy and writes `migrate-failed`. Afterwards the dashboard is
 `ssh -L 20128:127.0.0.1:20130 ubuntu@130.210.18.99`.
+
+### Profile-menu service and usage (D-324)
+
+The menu identifies the first working personal connection and its selected model, recognizing supported company prefixes in OpenRouter model IDs. Pandora AI stays on standby while a personal key works. Its shared meter is shown when Pandora is selected.
+
+OpenRouter tier/key usage is fetched only while its menu is open and workspace work is idle, using the owner's stored encrypted key on the server. Only validated tier, spend, remaining key allowance and reported free-model daily request counts reach the client. The fixed GET https://openrouter.ai/api/v1/key endpoint has a five-second timeout, rejects redirects and is rate-limited. Unknown/missing fields remain unavailable; a missing per-key limit is not presented as unlimited account credit. See https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key. Other personal connections currently show tier/usage not reported; no ChatGPT/Claude subscription tier is inferred from a normal API key.

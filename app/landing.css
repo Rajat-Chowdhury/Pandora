@@ -125,14 +125,17 @@
 .landing-tile-big span { color: var(--workspace-coral); }
 .landing-tile-big s { display: block; font-size: 22px; color: var(--muted-foreground); text-decoration-thickness: 1.5px; }
 .landing-tile-query { margin-bottom: auto; font-size: 17px; line-height: 1.35; color: var(--foreground); }
-.landing-tile-icon { margin-bottom: auto; width: 34px; height: 34px; color: var(--workspace-peach); }
-.landing-tile-logos { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: auto; color: var(--foreground); }
+.landing-tile-icon { flex-shrink: 0; margin-bottom: auto; width: 24px; height: 24px; color: var(--workspace-peach); }
+.landing-tile-logos { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 24px; margin-bottom: auto; color: var(--foreground); }
+.landing-tile-utility > :first-child { align-self: start; margin: 0 0 auto; }
+.landing-tile-utility h3 { display: flex; align-items: flex-end; min-height: 44px; margin: 0; font-size: 17px; line-height: 1.3; letter-spacing: -0.02em; }
+.landing article.landing-tile-utility > p:not([class]) { white-space: nowrap; }
 .landing-tile-ai .landing-tile-logos { margin: 12px 0 0; }
 .landing-tile-ai { background: var(--card); }
 .landing-tile-mesh { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
 .landing-tile-mesh::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in oklch, var(--background) 60%, transparent), color-mix(in oklch, var(--background) 42%, transparent)); }
 .landing-tile-ai .landing-tile-big { font-size: 64px; }
-.landing-tile-logos svg, .landing-tile-logos .landing-mask { width: 22px; height: 22px; }
+.landing-tile-logos svg, .landing-tile-logos .landing-mask { width: 24px; height: 24px; }
 .landing-tile-nest { background: radial-gradient(ellipse at 0% 0%, color-mix(in oklch, var(--workspace-peach) 18%, transparent), transparent 60%), var(--card); }
 
 /* Stories */
@@ -233,7 +236,7 @@
 
 .landing-stories-section { border-radius: 0; min-height: calc(100svh - 64px); display: flex; flex-direction: column; justify-content: center; padding-block: var(--section-space); }
 .landing-stories article { min-height: clamp(380px, 42svh, 560px); }
-.landing-bento { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: 240px 200px 200px; }
+.landing-bento { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: 240px 200px minmax(224px, auto); }
 .landing-bento > * { position: relative; isolation: isolate; overflow: hidden; border-radius: 24px; }
 .landing-bento-hero { grid-column: 1 / 4; grid-row: 1 / 3; }
 .landing-bento > :nth-child(2) { grid-column: 4 / 7; }
@@ -347,19 +350,10 @@
 .landing-flow-collection { position: relative; z-index: 1; }
 
 .landing-flow-mesh { opacity: .55; }
-.landing-product-preview { position: absolute; pointer-events: none; }
-.landing-product-preview img { width: 100%; height: 100%; }
-.landing-product-composer { width: 480px; left: 28px; top: 58px; transform: scale(.95); transform-origin: left center; }
-.landing-product-tags { width: 288px; left: 50%; top: calc(50% - 28px); transform: translate(-50%, -50%) scale(1.12); }
-.landing-product-tags > div { position: relative; }
-.landing-product-tags .reference-card { max-width: 100%; }
-.landing-product-graph { width: 800px; height: 620px; left: -180px; top: -150px; }
-.landing-card-art-graph::before { display: none; }
-.landing-card-art-composer::before, .landing-card-art-tags::before { display: none; }
-.landing-card-art .landing-tile-mesh { opacity: .7; }
+.landing-card-art { height: clamp(360px, 32svh, 400px); }
 .landing-popular-mini { position: absolute; width: clamp(56px, 14%, 88px); transform: translate(-50%, -50%); padding: 4px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); }
 .landing-popular-mini p { margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: var(--muted-foreground); }
-@media (max-width: 1100px) { .landing-product-tags { transform: translate(-50%, -50%) scale(1); } }
+
 @media (prefers-reduced-motion: no-preference) { .landing-flow[data-sweep] { animation-delay: 0s; } }
 
 .landing-flow-step { min-width: 0; }

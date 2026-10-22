@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { dropHashtag, hashtagAt, parseAddText, splitKnown } from "@/lib/add-text";
 import { canonicalTag, slugifyTagPath, tagColor } from "@/lib/tags";
 import { ADD_CHUNK, MAX_ADD } from "@/lib/ai-tags";
-import { announceAiSwitch } from "@/lib/ai-notice";
+import { announceAiResult, showManualTagHint } from "@/lib/ai-notice";
 import { queueAdd } from "@/lib/pending-adds";
 
 type Props = {
@@ -183,7 +183,7 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
     for (let i = 0; i < urls.length && !cancelled.current; i += ADD_CHUNK) {
       setRun({ label, done: i, total: urls.length });
       const res = await addWithAi(urls.slice(i, i + ADD_CHUNK), { ...opts, orphanIfAiDown: true }).catch(() => ({ error: "Lost the connection." }));
-      announceAiSwitch(res);
+      announceAiResult(res);
       if ("aiError" in res || "error" in res) {
         stopped = `${"aiError" in res ? res.aiError.error : res.error} The other ${urls.length - i} weren't added.`;
         break;
@@ -198,7 +198,7 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
 
   const finishBulk = (ids: string[], stopped: string, aiDown = "") => {
     if (stopped) toast.error(stopped);
-    if (aiDown && ids.length) toast(`${aiDown} Your links are saved untagged; they'll be tagged when the AI is back.`);
+    if (aiDown && ids.length) showManualTagHint();
     if (!ids.length) return void (!stopped && toast("Nothing new to add: those links are already in your library."));
     const had = alreadyCount.current ? ` · ${alreadyCount.current} already in your library` : "";
     undoable(`${ids.length} link${ids.length === 1 ? "" : "s"} added${had}`, ids);
@@ -211,7 +211,7 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
     try {
       setRun({ label: "Reading and tagging…", done: 0, total: 0 });
       const first = await addWithAi([href], { orphanIfAiDown: true, extraTags, context });
-      announceAiSwitch(first);
+      announceAiResult(first);
       if ("error" in first) return setError(first.error);
       if ("aiError" in first) return (setNote(context), loadPreview(href)); // no AI after all: tag it yourself
       const site = first.added[0];
@@ -221,7 +221,7 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
         done();
         return parentId && onSaved?.(parentId);
       }
-      undoable(first.aiDown ? `Added “${site.title}” untagged. Your AI isn't answering; it'll tag this when it's back.` : `Added “${site.title}”${site.tags.length ? ` · ${site.tags.join(", ")}` : ""}`, [site.id]);
+      undoable(first.aiDown ? `Added “${site.title}” without AI tagging` : `Added “${site.title}”${site.tags.length ? ` · ${site.tags.join(", ")}` : ""}`, [site.id]);
       done();
       onSaved?.(site.id);
     } catch {
@@ -307,6 +307,7 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
       const res = await saveItem({ url: preview.url, title: preview.title, description: preview.description, note, image: preview.image, favicon: preview.favicon, siteName: preview.siteName, tags: [...extraTags, ...tags] });
       if (!("id" in res)) return setError(res.error);
       undoable(`Saved “${preview.title}”`, [res.id]);
+      showManualTagHint();
       done();
       onSaved?.(res.id);
     });
@@ -329,7 +330,6 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
           <LinkThumb src={preview.image} host={host} className="w-20 shrink-0" />
           <div className="min-w-0 flex-1 space-y-1.5">
             <p className="truncate text-sm">{preview.title}</p>
-            <label htmlFor="tags" className="sr-only">Tags</label>
             <TagInput value={tags} onChange={setTags} existing={existingTags} rootColors={rootColors} />
           </div>
           <Button size="sm" onClick={save} disabled={saving || !!preview.duplicate}>

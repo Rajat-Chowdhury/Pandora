@@ -5,12 +5,12 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { checkLinks, clearTags, deleteItems, saveItem } from "@/app/app/actions";
-import { addWithAi, getAiStatus, moveAiUp, smartSearch, tagOrphans, tagPending } from "@/app/app/ai-actions";
-import { AI_SWITCH_EVENT, announceAiSwitch, PROVIDER_LABEL, switchReason } from "@/lib/ai-notice";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { addWithAi, getAiStatus, smartSearch, tagOrphans, tagPending } from "@/app/app/ai-actions";
+import { announceAiResult } from "@/lib/ai-notice";
+
 import { SharePrompt } from "@/components/share-prompt";
-import type { AiSwitch, Provider } from "@/lib/ai";
-import { ChevronLeft, ChevronRight, CloudAlert, Search, Sparkle, X } from "lucide-react";
+
+import { ChevronLeft, ChevronRight, CloudAlert, Search, X } from "lucide-react";
 import { useQueryStates } from "nuqs";
 import { DockAura } from "@/components/dock-aura";
 import { TagViewTabs } from "@/components/tag-view-tabs";
@@ -23,6 +23,8 @@ import { deferDelete, DELETE_UNDO_MS } from "@/lib/deferred-delete";
 import { Shortcuts } from "@/components/shortcuts";
 import { TagManager } from "@/components/tag-manager";
 import { ProfileMenu } from "@/components/profile-menu";
+import { AiUsageInfo } from "@/components/ai-usage-info";
+import { SHARED_DAILY_CALLS } from "@/lib/ai-usage";
 import type { GraphApi } from "@/components/graph-canvas";
 import { searchItems, type GraphItem } from "@/lib/graph";
 import { graphView } from "@/lib/graph-view";
@@ -94,23 +96,6 @@ export function Workspace({ email, name, avatarUrl, profileAvatar, interests, si
 
   // Draft edits leave the last submitted results intact; sending uses AI when available.
   const [{ ready: aiReady, dismissed: aiNoticeDismissed }, setAiState] = useState<{ ready: boolean | null; dismissed: boolean }>({ ready: null, dismissed: false });
-  // A provider failed and the next one answered (D-185, D-186): ask above the search box whether to switch for good.
-  // One working alternative: "Switch now" makes it first. Several: pick one from a list, then switch.
-  const [aiSwitch, setAiSwitch] = useState<(AiSwitch & { options: { provider: Provider; model: string | null }[]; choice: Provider }) | null>(null);
-  useEffect(() => {
-    const show = (event: Event) => {
-      const detail = (event as CustomEvent<AiSwitch>).detail;
-      getAiStatus()
-        .then((s) => (s.connected ? s.connections.filter((c) => c.provider !== detail.from && c.status === "ok") : []))
-        .catch(() => [])
-        .then((working) => {
-          const options = working.length ? working.map(({ provider, model }) => ({ provider, model })) : [{ provider: detail.to, model: null }];
-          setAiSwitch({ ...detail, options, choice: detail.to });
-        });
-    };
-    window.addEventListener(AI_SWITCH_EVENT, show);
-    return () => window.removeEventListener(AI_SWITCH_EVENT, show);
-  }, []);
   useEffect(() => {
     let active = true;
     const update = (ready: boolean) => { if (active) setAiState((state) => ({ ready, dismissed: ready ? false : state.dismissed })); };
@@ -120,10 +105,11 @@ export function Workspace({ email, name, avatarUrl, profileAvatar, interests, si
     };
     const offline = () => update(false);
     refresh();
+    window.addEventListener("pandora:ai-status", refresh);
     window.addEventListener("online", refresh);
     window.addEventListener("offline", offline);
     window.addEventListener("focus", refresh);
-    return () => { active = false; window.removeEventListener("online", refresh); window.removeEventListener("offline", offline); window.removeEventListener("focus", refresh); };
+    return () => { active = false; window.removeEventListener("pandora:ai-status", refresh); window.removeEventListener("online", refresh); window.removeEventListener("offline", offline); window.removeEventListener("focus", refresh); };
   }, [panel]);
   const [smart, setSmart] = useState<{ query: string; ids: string[]; reading: string } | null>(null);
   const [asking, setAsking] = useState(false);
@@ -149,7 +135,7 @@ export function Workspace({ email, name, avatarUrl, profileAvatar, interests, si
     setAsking(true);
     try {
       const res = await smartSearch(q);
-      announceAiSwitch(res);
+      announceAiResult(res);
       if (version !== searchVersion.current) return;
       if ("error" in res) toast.error(res.error);
       else setSmart({ query: q, ids: res.ids, reading: res.reading });
@@ -193,7 +179,7 @@ export function Workspace({ email, name, avatarUrl, profileAvatar, interests, si
     try {
       for (let round = 0; round < 50; round++) {
         const res = await tagOrphans(tried);
-        announceAiSwitch(res);
+        announceAiResult(res);
         if ("error" in res) return void toast.error(res.error);
         if ("aiError" in res) return void toast.error(`${res.aiError.error}${ids.length ? ` ${ids.length} were tagged before it stopped.` : ""}`);
         ids.push(...res.tagged);
@@ -296,7 +282,7 @@ export function Workspace({ email, name, avatarUrl, profileAvatar, interests, si
           for (const [i, url] of queued.entries()) {
             try {
               const res = await addWithAi([url], { orphanIfAiDown: true });
-              announceAiSwitch(res);
+              announceAiResult(res);
               if ("added" in res) saved += res.added.length;
               else if ("aiError" in res && "id" in (await saveItem({ url, tags: [] }))) saved++; // no AI connected: an orphan you tag yourself
             } catch {
@@ -306,7 +292,7 @@ export function Workspace({ email, name, avatarUrl, profileAvatar, interests, si
           }
           for (let round = 0; round < 10; round++) {
             const res = await tagPending();
-            announceAiSwitch(res);
+            announceAiResult(res);
             tagged += res.tagged;
             if (!res.tagged || !res.remaining) break;
           }
@@ -404,14 +390,14 @@ export function Workspace({ email, name, avatarUrl, profileAvatar, interests, si
     onBusyChange: setCaptureBusy,
     onSettings: () => { returnFocus.current = profileTrigger.current; setPanel("settings"); },
   };
-  const panels = (<WorkspacePanels panel={panel} onClose={() => setPanel(null)} email={email} name={name} profileAvatar={profileAvatar} interests={interests} onReturnFocus={() => { if (returnFocus.current?.isConnected) returnFocus.current.focus(); else searchInput.current?.focus(); }} anchorRef={dock} backgroundMotion={backgroundMotion} onBackgroundMotionChange={setBackgroundMotion}
+  const panels = (<WorkspacePanels panel={panel} onClose={() => setPanel(null)} email={email} name={name} profileAvatar={profileAvatar} interests={interests} onReturnFocus={() => { if (returnFocus.current?.isConnected) returnFocus.current.focus(); else searchInput.current?.focus(); }} anchorRef={dock}
         view={view} onViewChange={setView} counts={counts} onTagUntagged={aiReady ? tagUntagged : undefined} tagging={tagging} onRemoveDead={removeDead} onManageTags={tagView === "your-tags" && library?.existingTags.length ? () => { setPanel(null); setManagingTags(true); } : undefined} />);
   return (
     <div data-populated={populated} data-loading={busy} data-background-motion={backgroundMotion} className="workspace relative isolate flex h-full min-h-96 flex-col overflow-hidden bg-background">
       {!populated && <div aria-hidden="true" className="workspace-aura workspace-empty-aura pointer-events-none absolute -z-10"><WorkspaceMesh animated={backgroundMotion} /></div>}
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-4 p-4 sm:p-6 [&>*]:pointer-events-auto">
         <TagViewTabs value={tagView} hintPopular={empty && !!library} onValueChange={(value) => { searchVersion.current++; setAsking(false); setSmart(null); setTagView(value); }} />
-        <ProfileMenu busy={busy} email={email} name={name} avatarUrl={avatarUrl} signOutAction={signOutAction} onPanel={(next) => { returnFocus.current = profileTrigger.current; setPanel(next); }} triggerRef={profileTrigger} />
+        <ProfileMenu key={email} backgroundMotion={backgroundMotion} onBackgroundMotionChange={setBackgroundMotion} busy={busy} email={email} name={name} avatarUrl={avatarUrl} signOutAction={signOutAction} onPanel={(next) => { returnFocus.current = profileTrigger.current; setPanel(next); }} triggerRef={profileTrigger} />
       </header>
       {(tagView === "popular" && !popular) || (tagView === "your-tags" && !library) ? (
         <section aria-label="Graph canvas" className="relative flex-1">
@@ -427,12 +413,16 @@ export function Workspace({ email, name, avatarUrl, profileAvatar, interests, si
           <GraphCanvas onReady={finishStartup} key="mine" items={items} links={library!.links} rootColors={library!.rootColors} existingTags={library!.existingTags} query={submittedQuery} onApi={setGraph} focusId={focusId ?? resultId} onFocused={() => setFocusId(null)} review={review} onReview={reviewTo} onDelete={deleteNode} matches={lit} display={view} />
         </section>
       ) : (
-      <section aria-label="Graph canvas" className="flex flex-1 items-center justify-center px-6 pb-40 pt-28 sm:pb-28">
-        <div className="w-full max-w-2xl text-center">
+      <section aria-label="Graph canvas" className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [scrollbar-gutter:stable] scroll-pt-28 px-4 pb-8 pt-28 sm:px-6">
+        <div className="mx-auto my-auto w-full max-w-2xl text-center">
           <h1 className="text-3xl sm:text-4xl">What inspired you?</h1>
           <div className="mt-10 text-left">
             <AddDialog {...addProps} persistent open onOpenChange={(open) => !open && setPanel(null)} />
           </div>
+          <section aria-labelledby="empty-ai-title" className="mt-8 space-y-4 pb-4 text-left">
+            <h2 id="empty-ai-title" className="flex items-center gap-2 text-sm"><span aria-hidden className="brand-icon size-5 shrink-0" /><span>AI is included · {SHARED_DAILY_CALLS} free uses daily.</span></h2>
+            <AiUsageInfo compact />
+          </section>
         </div>
       </section>
       )}
@@ -448,26 +438,6 @@ export function Workspace({ email, name, avatarUrl, profileAvatar, interests, si
           onOpenChange={(open) => (open ? openPanel("add") : (setPanel(null), requestAnimationFrame(() => returnFocus.current?.focus())))}
         />
         {!panel && library?.askToShare && <SharePrompt />}
-        {(!panel || panel === "add") && aiSwitch && <div role="status" aria-label="AI provider switched" className="workspace-notice mx-auto mb-2 flex w-fit max-w-full flex-wrap items-center gap-2 rounded-xl border p-1.5 text-xs">
-          <Sparkle aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-          <span>{switchReason(aiSwitch)} {aiSwitch.options.length > 1 ? "Switch to another model?" : `Switch to ${PROVIDER_LABEL[aiSwitch.choice]}?`}</span>
-          {aiSwitch.options.length > 1 && (
-            <Select value={aiSwitch.choice} onValueChange={(value) => setAiSwitch((current) => current && { ...current, choice: value as Provider })}>
-              <SelectTrigger size="sm" aria-label="Model to switch to" className="h-7 max-w-56 text-xs"><SelectValue /></SelectTrigger>
-              <SelectContent position="popper">
-                {aiSwitch.options.map((o) => <SelectItem key={o.provider} value={o.provider}>{PROVIDER_LABEL[o.provider]}{o.model ? ` · ${o.model}` : ""}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          )}
-          <Button variant="outline" size="xs" onClick={async () => {
-            const choice = aiSwitch.choice;
-            const res = await moveAiUp(choice, true).catch(() => ({ error: "Couldn't reach Pandora. Try again." }));
-            if ("error" in res) return void toast.error(res.error);
-            toast.success(`Switched to ${PROVIDER_LABEL[choice]}. It's tried first from now on.`);
-            setAiSwitch(null);
-          }}>Switch now</Button>
-          <Button variant="ghost" size="icon-xs" aria-label="Dismiss provider switch notice" onClick={() => { setAiSwitch(null); searchInput.current?.focus(); }}><X aria-hidden /></Button>
-        </div>}
         {!panel && aiReady === false && !aiNoticeDismissed && <div role="status" aria-label="AI offline" className="workspace-notice mx-auto mb-2 flex w-fit max-w-full items-center gap-2 rounded-xl border p-1.5 text-xs">
           <CloudAlert aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           <span>AI offline. Search still works.</span>

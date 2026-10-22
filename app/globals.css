@@ -52,7 +52,7 @@
   --muted: rgb(247 244 237 / 0.06);
   --muted-foreground: rgb(247 244 237 / 0.66);
   --border: rgb(247 244 237 / 0.1);
-  --input: rgb(247 244 237 / 0.4);
+  --input: var(--border);
   /* Only non-neutral UI colour; errors always pair it with an icon and text */
   --destructive: oklch(0.7 0.13 25);
   /* D-43: Lovable-inspired workspace colour, kept out of neutral surface tokens. */
@@ -479,8 +479,6 @@
   to { opacity: 1; }
 }
 
-[data-node-preview]:has([data-editing-tags]) [data-card-actions] { display: none; }
-
 .workspace-dock-shell .workspace-composer { min-height: 58px; }
 
 .workspace .workspace-dock.workspace-composer {
@@ -495,21 +493,6 @@
 }
 
 .workspace .workspace-composer[data-tag-mode] { border-radius: var(--workspace-composer-radius); }
-
-@media (prefers-reduced-motion: no-preference) {
-  .composer-tags-reveal[data-state="open"] { animation: tags-expand 220ms ease-out; }
-  .composer-tags-reveal[data-state="closed"] { animation: tags-collapse 220ms ease-out; }
-}
-
-@keyframes tags-expand {
-  from { height: 0; opacity: 0; overflow: hidden; }
-  to { height: var(--radix-collapsible-content-height); opacity: 1; overflow: hidden; }
-}
-
-@keyframes tags-collapse {
-  from { height: var(--radix-collapsible-content-height); opacity: 1; overflow: hidden; }
-  to { height: 0; opacity: 0; overflow: hidden; }
-}
 
 /* Workspace loader bar (D-234): eases towards 90% while content loads; static at 90% with reduced motion. */
 .workspace-loader-bar {
@@ -528,7 +511,7 @@
 .card-glow::before, .card-glow::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; opacity: 0; transition: opacity .25s; }
 .card-glow::before { z-index: -1; background: radial-gradient(700px 540px at calc(var(--pointer-x, 50%) - 120px) calc(var(--pointer-y, 50%) - 40px), color-mix(in oklch, var(--workspace-blue) 12%, transparent), transparent), radial-gradient(650px 580px at calc(var(--pointer-x, 50%) + 160px) calc(var(--pointer-y, 50%) + 50px), color-mix(in oklch, var(--workspace-pink) 7%, transparent), transparent), radial-gradient(760px 620px at var(--pointer-x, 50%) calc(var(--pointer-y, 50%) + 160px), color-mix(in oklch, var(--workspace-orange) 4%, transparent), transparent); }
 .card-glow::after { z-index: 2; padding: 1px; background: radial-gradient(680px circle at var(--pointer-x, 50%) var(--pointer-y, 50%), var(--workspace-blue-soft), var(--workspace-blue) 25%, var(--workspace-pink) 42%, var(--workspace-coral) 58%, var(--workspace-orange) 65%, transparent 75%); mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0); mask-composite: exclude; }
-@media (hover: hover) { .card-glow:hover::after, .landing-bento:hover > .card-glow::after, .landing-cards:hover > .card-glow::after { opacity: .42; } .card-glow:hover::before, .landing-cards:hover > .card-glow::before { opacity: .65; } }
+@media (hover: hover) { .card-glow:hover::after, .landing-bento:hover > .card-glow::after, .landing-cards:hover > .card-glow::after, [data-card-glow-group]:hover > .card-glow::after { opacity: .42; } .card-glow:hover::before, .landing-cards:hover > .card-glow::before, [data-card-glow-group]:hover > .card-glow::before { opacity: .65; } }
 .card-glow:focus-within::after { opacity: .42; }
 .card-glow:focus-within::before { opacity: .65; }
 .reference-card :is([data-slot="button"], [data-card-actions] > a) { border-radius: var(--radius-lg); }
