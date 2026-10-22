@@ -12,7 +12,7 @@ for (const width of [390, 768]) test(`swiping the hero graph and preview scrolls
   await expect(surface.locator("canvas")).toHaveCSS("touch-action", "pan-y pinch-zoom");
   const client = await context.newCDPSession(page);
   const swipe = async (x: number, y: number, card?: Locator) => {
-    const offset = async () => await page.evaluate(() => scrollY) + (card ? await card.evaluate(el => el.scrollTop) : 0);
+    const offset = async () => await page.evaluate(() => scrollY) + (card ? await card.locator('[data-popup-body]').evaluate(el => el.scrollTop) : 0);
     const before = await offset();
     await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
     for (let distance = 20; distance <= 180; distance += 20) await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - distance }] });

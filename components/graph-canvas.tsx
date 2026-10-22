@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { buildGraph, neighbours, searchItems, tagNodeId, type GraphItem, type GraphNode } from "@/lib/graph";
 import type { GraphView } from "@/lib/graph-view";
 import { rootColor, tagAncestors } from "@/lib/tags";
-import { asciiThumbSrc, fallbackAsciiSrc } from "@/lib/ascii";
+import { asciiThumbSrc, thumbnailPalette } from "@/lib/ascii";
+import { asciiCanvas } from "@/lib/ascii-canvas";
 import { cardPosition, type Rect } from "@/lib/card-position";
 import { clusterPull } from "@/lib/graph-forces";
 import { WorkspaceLoader } from "@/components/workspace-loader";
@@ -191,7 +192,7 @@ export default function GraphCanvas({
   // Paint reads these refs; changing them only needs a repaint, not a React render of the canvas.
   const focus = useRef<Set<string> | null>(null);
   const matchRef = useRef(matches);
-  const images = useRef(new Map<string, { path: string | null; image: HTMLImageElement; ascii: HTMLImageElement; fallback: HTMLImageElement; preview?: { src: string; card: HTMLCanvasElement }; baked?: { from: HTMLImageElement; card: HTMLCanvasElement } }>());
+  const images = useRef(new Map<string, { path: string | null; image: HTMLImageElement; fallback: HTMLCanvasElement; preview?: { src: string; card: HTMLCanvasElement }; baked?: { from: HTMLImageElement; card: HTMLCanvasElement } }>());
   const font = useRef("sans-serif");
   const [reduced] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches); // client-only component
   const fitted = useRef(false);
@@ -385,22 +386,26 @@ export default function GraphCanvas({
   const thumb = (item: GraphItem) => {
     let entry = images.current.get(item.id);
     if (!entry || entry.path !== item.thumb) {
-      const image = new Image(), ascii = new Image(), fallback = new Image();
+      const image = new Image();
       image.crossOrigin = "anonymous";
-      for (const img of [image, ascii, fallback]) img.onload = () => redraw();
-      fallback.src = fallbackAsciiSrc(item.thumb ?? item.id);
+      image.onload = () => redraw();
+      const fallback = asciiCanvas(item.id, item.thumb, CARD_PX[0], CARD_PX[1]);
       if (item.thumb) {
-        ascii.src = asciiThumbSrc(item.thumb);
         image.src = thumbSrc(item.thumb);
       }
-      entry = { path: item.thumb, image, ascii, fallback };
+      entry = { path: item.thumb, image, fallback };
       images.current.set(item.id, entry);
+      if (item.thumb && !thumbnailPalette(item.thumb)) {
+        const captured = entry;
+        void fetch(asciiThumbSrc(item.thumb)).then(res => res.ok ? res.json() : null).then(value => {
+          if (images.current.get(item.id) !== captured || !value || !/^#[0-9a-f]{6}$/i.test(value.background) || !/^#[0-9a-f]{6}$/i.test(value.foreground)) return;
+          captured.fallback = asciiCanvas(item.id, item.thumb, CARD_PX[0], CARD_PX[1], value); redraw();
+        }).catch(() => {});
+      }
     }
     if (entry.preview && entry.preview.src === item.preview) return entry.preview.card;
-    const img = [entry.image, entry.ascii, entry.fallback].find((i) => i.complete && i.naturalWidth);
-    if (!img) return null;
-    // Bake once (D-198): drawing the SVG ASCII fallback re-renders hundreds of glyphs every frame, and clipping every
-    // card is costly too. A pre-cropped, rounded bitmap is a cheap copy per frame, whatever the zoom.
+    const img = entry.image;
+    if (!img.complete || !img.naturalWidth) return entry.fallback;
     if (entry.baked?.from !== img) entry.baked = { from: img, card: bake(img) };
     return entry.baked.card;
   };

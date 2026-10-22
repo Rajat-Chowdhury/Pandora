@@ -10,8 +10,8 @@ import { avatarChoices, isAvatar } from "@/lib/avatar";
 import { formFeedback } from "@/lib/form-feedback";
 import { PopupBody } from "@/components/ui/popup-body";
 
-export function ProfileEditor({ name: initialName = "", avatar: initialAvatar, interests: initialInterests = [], email, onSaved }: {
-  name?: string; avatar?: string; interests?: string[]; email: string; onSaved: () => void;
+export function ProfileEditor({ name: initialName = "", avatar: initialAvatar, interests: initialInterests = [], onSaved }: {
+  name?: string; avatar?: string; interests?: string[]; onSaved: () => void;
 }) {
   const router = useRouter();
   const [name, setName] = useState(initialName);
@@ -30,8 +30,7 @@ export function ProfileEditor({ name: initialName = "", avatar: initialAvatar, i
       } catch { setError("Couldn't save your profile. Try again."); toast.error("Couldn't save your profile. Try again."); }
     });
   }}>
-    <PopupBody className="space-y-6">
-    <p className="break-all text-sm text-muted-foreground">{email}</p>
+    <PopupBody className="space-y-10">
     <ProfileFields name={name} avatar={avatar} choices={choices} interests={interests} onName={setName} onAvatar={setAvatar} onInterests={setInterests} disabled={pending} />
     </PopupBody>
     <div data-popup-footer className="flex shrink-0 flex-wrap items-center justify-end gap-3 px-6 pt-3 pb-6"><p role="status" className={error ? "basis-full text-sm text-destructive" : "sr-only"}>{error}</p><Button type="button" variant="outline" disabled={pending} onClick={onSaved}>Cancel</Button><Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save changes"}</Button></div>

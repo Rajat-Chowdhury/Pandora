@@ -1,6 +1,22 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
+for (const width of [390, 1280]) test(`unfinished onboarding can return home and reopen signup at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 1000 });
+  await page.goto("/tokens/welcome");
+  const home = page.getByRole("link", { name: "Pandora home", exact: true });
+  await home.focus();
+  await expect(home).toBeFocused();
+  await expect(home).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/");
+  await page.locator(".landing-header").getByRole("link", { name: "Get started", exact: true }).click();
+  await expect(page).toHaveURL(/\/signup$/);
+  await expect(page.getByRole("button", { name: "Continue with Google", exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL("/");
+});
+
 // /tokens/welcome renders the first-run flow without an account (D-196); saving fails there by design.
 for (const width of [390, 1280]) test(`onboarding is keyboard-reachable and calm under reduced motion at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 1000 });

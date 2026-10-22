@@ -14,23 +14,21 @@ test("signed-out visitors are sent from /app to sign-in", async ({ page }) => {
   await page.goto("/app");
   await expect(page).toHaveURL(/\/login\?next=%2Fapp$/);
   await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
-  await expect(page.getByLabel("Email")).toBeVisible();
-  await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Email")).toHaveCount(0);
+  await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
 });
 
-test("sign-up, sign-in and reset link to each other", async ({ page }) => {
+test("sign-up and sign-in keep OAuth options without email recovery links", async ({ page }) => {
   await page.goto("/login");
-  await page.getByRole("link", { name: "Forgot password?" }).click();
-  await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
-  await expect(page.getByLabel("Password", { exact: true }).filter({ visible: true })).toHaveCount(0);
-  await page.getByRole("link", { name: "Sign in" }).click();
+  await expect(page.getByRole("link", { name: "Forgot password?" })).toHaveCount(0);
   await page.getByRole("link", { name: "Create an account" }).click();
-  await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute("autocomplete", "new-password");
+  for (const provider of ["Google", "GitHub", "Dribbble"]) await expect(page.getByRole("button", { name: "Continue with " + provider })).toBeVisible();
+  await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
 });
 
 for (const path of ["/login", "/signup"]) {
   test(`password on ${path} can be shown and hidden from the keyboard`, async ({ page }) => {
-    await page.goto(path);
+    await page.goto("/tokens/auth?mode=" + (path === "/signup" ? "signup" : "signin"));
     const password = page.getByLabel("Password", { exact: true });
     const autocomplete = await password.getAttribute("autocomplete");
     await password.fill("hunter22");
@@ -53,13 +51,14 @@ for (const path of ["/login", "/signup"]) {
 
 test("setting a new password needs the reset session", async ({ page }) => {
   await page.goto("/reset/new");
-  await expect(page).toHaveURL(/\/reset$/);
+  await expect(page).toHaveURL(/\/login$/);
 });
 
 test("auth keyboard focus follows the password form then Google", async ({ page }) => {
   // Google owns its iframe focus styling; exercise our accessible redirect fallback deterministically.
   await page.route("https://accounts.google.com/gsi/client*", route => route.abort());
-  await page.goto("/login");
+  await page.setViewportSize({ width: 390, height: 1000 });
+  await page.goto("/tokens/auth");
   await page.getByLabel("Email").focus();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Forgot password?" })).toBeFocused();

@@ -34,7 +34,8 @@ for (const width of [360, 1280]) test(`landing at ${width}px: real demo, steps, 
   await expect(page.locator("#how-find")).toBeVisible();
   await expect(page.locator("#how-find").getByRole("searchbox")).toHaveValue("motion");
 
-  await expect(page.getByRole("contentinfo").getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/signup");
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "Get started", exact: true })).toHaveAttribute("href", "/signup");
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "Log in", exact: true })).toHaveAttribute("href", "/login");
   await expect(page.getByRole("contentinfo").getByRole("button", { name: "Send feedback" })).toHaveCount(0);
 
   expect(errors).toEqual([]);
@@ -232,7 +233,7 @@ test.describe("touch landing layouts", () => {
 test("demo loads only local visible-node thumbnails after zoom", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const requests: string[] = [];
-  page.on("request", request => { if (request.url().includes("/landing-thumbnails/") && ![13, 11, 14].some(index => new URL(request.url()).pathname === samples[index].image)) requests.push(request.url()); });
+  page.on("request", request => { if (request.url().includes("/landing-thumbnails/") && ![13, 11, 14, 37].some(index => new URL(request.url()).pathname === samples[index].image)) requests.push(request.url()); });
   await page.route("https://cdn.collectui.com/**", () => { throw new Error("Landing demo must use frozen local thumbnails"); });
   await page.goto("/");
   await page.locator(".landing-demo").scrollIntoViewIfNeeded();
@@ -326,7 +327,7 @@ test("hovering a node loads its thumbnail without zooming", async ({ page }) => 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1280, height: 1000 });
   const requests: string[] = [];
-  page.on("request", request => { if (request.url().includes("/landing-thumbnails/") && ![13, 11, 14].some(index => new URL(request.url()).pathname === samples[index].image)) requests.push(request.url()); });
+  page.on("request", request => { if (request.url().includes("/landing-thumbnails/") && ![13, 11, 14, 37].some(index => new URL(request.url()).pathname === samples[index].image)) requests.push(request.url()); });
   await page.goto("/");
   const surface = page.locator(".landing-demo-canvas");
   await surface.scrollIntoViewIfNeeded();

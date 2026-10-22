@@ -9,9 +9,15 @@
 .auth-form .auth-field:has([aria-invalid="true"]) label { color: var(--destructive); }
 :is(.auth-form, .auth-code-form) [data-slot="input"][aria-invalid="true"] { border-color: var(--destructive) !important; outline: none !important; box-shadow: 0 0 0 3px color-mix(in oklch, var(--destructive) 20%, transparent) !important; }
 .auth-form button[type="submit"] { min-height: 44px; border-radius: 999px; }
-.auth-form button[aria-controls="password"] { width: 40px; height: 40px; border-radius: 999px; }
+.auth-form button[aria-controls="password"] { width: 38px; height: 38px; min-width: 38px; min-height: 38px; border-radius: 999px; right: 4px; top: 50%; bottom: auto; margin: 0; transform: translateY(-50%); }
 .auth-form #login-status:empty { display: none; }
 .auth-social { display: grid; gap: 20px; margin-top: 24px; }
+.auth-method-desktop { display: none; }
+@media (min-width: 768px) {
+  .auth-method-desktop { display: block; }
+  .auth-method-phone { display: none; }
+  .auth-social { display: flex; flex-direction: column-reverse; margin-top: 0; margin-bottom: 24px; }
+}
 .auth-social > form { position: relative; }
 .auth-social > form button { position: relative; }
 .auth-footer { margin-top: 24px; text-align: center; font-size: 14px; line-height: 1.5; color: var(--muted-foreground); }
@@ -20,3 +26,8 @@
 .auth-form form:has(#login-status:empty) > button[type="submit"] { margin-bottom: 0; }
 
 .auth-alert { background: var(--surface-glass); box-shadow: inset 0 1px 0 color-mix(in oklch, var(--foreground) 10%, transparent), 0 12px 32px color-mix(in oklch, var(--background) 25%, transparent); }
+@media (width < 40rem) {
+  .auth-form [data-slot="input"] { height: 52px; }
+  .auth-form #password { padding-right: 56px; }
+  .auth-form button[aria-controls="password"] { width: 44px; height: 44px; }
+}

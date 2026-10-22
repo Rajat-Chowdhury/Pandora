@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -31,7 +32,7 @@ export function Onboarding({ email, name: savedName, choices: initialChoices, in
     <AuthGlow />
     <div className="mx-auto min-h-dvh w-full max-w-xl px-4 py-6 sm:px-6 sm:py-10">
     <header className="mb-10 space-y-6">
-      <span className="flex items-center gap-2 text-sm"><span aria-hidden className="brand-icon size-6" />Pandora</span>
+      <Link href="/" aria-label="Pandora home" className="inline-flex items-center gap-2 rounded-sm text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"><span aria-hidden className="brand-icon size-6" />Pandora</Link>
       <div className="space-y-3"><h1 className="text-4xl sm:text-5xl">Make Pandora yours.</h1><p className="text-sm leading-6 text-muted-foreground">A name, a picture, and the ideas you collect. You can change these later in Profile.</p><p className="break-all text-xs text-muted-foreground">{email}</p></div>
     </header>
     <form className="space-y-7" onInvalidCapture={formFeedback} onSubmit={event => {

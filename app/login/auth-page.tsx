@@ -23,7 +23,7 @@ export function AuthPage({ title, intro, mode, footer, searchParams }: {
           <h1>{title}</h1>
           {intro && <p className="text-sm text-muted-foreground">{intro}</p>}
         </header>
-        <Suspense fallback={<LoginForm mode={mode} />}>
+        <Suspense fallback={<p role="status" className="auth-form text-sm text-muted-foreground">Loading sign-in options…</p>}>
           <AuthContent mode={mode} searchParams={searchParams} />
         </Suspense>
         {footer && <p className="auth-footer">{footer}</p>}
@@ -38,7 +38,7 @@ async function AuthContent({ mode, searchParams }: { mode: AuthMode; searchParam
     <>
       {error && (
         <p role="alert" className="auth-alert mb-6 rounded-xl border border-destructive/30 p-4 text-sm leading-6 text-destructive" style={{ backdropFilter: "var(--surface-glass-filter)", WebkitBackdropFilter: "var(--surface-glass-filter)" }}>
-          ✕ That sign-in didn&apos;t go through. The link may have expired. Try again.
+          ✕ That sign-in didn&apos;t go through. Please choose your account and try again.
         </p>
       )}
       <LoginForm key={mode} mode={mode} next={typeof next === "string" ? next : undefined} />

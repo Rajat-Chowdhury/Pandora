@@ -1,0 +1,2 @@
+.ascii-thumbnail{position:absolute;inset:0;overflow:hidden;container-type:size;pointer-events:none}
+.ascii-thumbnail pre{position:absolute;left:var(--ascii-x);top:var(--ascii-y);margin:0;font-family:Consolas,"Courier New",monospace;font-size:var(--ascii-size);font-weight:400;line-height:1.2;letter-spacing:0;white-space:pre;user-select:none;mask-image:linear-gradient(to right,transparent,black 3%,black 97%,transparent),linear-gradient(to bottom,transparent,black 3%,black 97%,transparent);mask-composite:intersect}

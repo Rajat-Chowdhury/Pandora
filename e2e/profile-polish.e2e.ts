@@ -47,6 +47,13 @@ for (const width of [390, 1280]) test(`editable profile and polished utility pan
   await page.getByRole("menuitem", { name: "Edit profile", exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Profile", exact: true });
   await closeInTitleRow(editor);
+  await expect(editor.getByText(/@/)).toHaveCount(0);
+  const sectionGaps = await editor.locator('[data-popup-body]').evaluate(body => {
+    const sections = Array.from(body.children).map(child => child.getBoundingClientRect());
+    return sections.slice(1).map((section, i) => section.top - sections[i].bottom);
+  });
+  expect(sectionGaps).toHaveLength(3);
+  for (const gap of sectionGaps) expect(gap).toBeGreaterThanOrEqual(39);
   for (const name of ["Cancel", "Save changes"]) {
     await expect(editor.getByRole("button", { name, exact: true })).toHaveCSS("border-radius", "8px");
     await expect(editor.getByRole("button", { name, exact: true })).toHaveCSS("background-image", "none");
@@ -83,6 +90,9 @@ for (const width of [390, 1280]) test(`editable profile and polished utility pan
   await closeInTitleRow(settings);
   await expect(settings.getByRole("meter", { name: "Pandora AI remaining usage" })).toHaveAttribute("aria-valuenow", "57");
   await expect(settings.getByText("57 of 60 uses left today", { exact: true })).toBeVisible();
+  await expect(settings.locator("details")).toHaveAttribute("open", "");
+  await expect(settings.getByRole("button", { name: "Test OpenRouter" })).toBeVisible();
+  await settings.locator("summary").click();
   await expect(settings.locator("details")).not.toHaveAttribute("open");
   await expect(settings.getByText(/Motion follows your device/)).toHaveCount(0);
   const gaps = await settings.locator("summary").evaluate(summary => {
@@ -119,7 +129,7 @@ for (const width of [390, 1280]) test(`editable profile and polished utility pan
 test("required auth fields show glass toasts and keep native validation blocking submission", async ({ page }) => {
   const posts: string[] = [];
   page.on("request", request => { if (request.method() === "POST" && new URL(request.url()).pathname === "/login") posts.push(request.url()); });
-  await page.goto("/login");
+  await page.goto("/tokens/auth");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   const toast = page.locator('[data-sonner-toast][data-type="error"]');
   await expect(toast).toHaveText("Enter your email.");

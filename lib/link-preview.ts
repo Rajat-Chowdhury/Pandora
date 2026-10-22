@@ -7,6 +7,7 @@ import type { AiImage } from "./ai";
 import { pageScrub } from "./page-text";
 import { safeFetch } from "./safe-fetch";
 import { wrappedImage } from "./url";
+import { imagePalette } from "./ascii";
 
 export type Preview = { title: string; description: string; image: string | null; favicon: string | null; siteName: string; keywords: string[]; /** Headings + opening text, for AI tagging. */ text: string };
 
@@ -89,7 +90,9 @@ export async function storeThumbnail(supabase: SupabaseClient<Database>, userId:
     const body = await fetchImage(imageUrl);
     if (!body) return null;
     const webp = await sharp(body, { limitInputPixels: 40_000_000 }).resize({ width: 640, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
-    const path = `${userId}/${itemId}.webp`;
+    const { data, info } = await sharp(webp).resize({ width: 64, height: 64, fit: "inside" }).flatten({ background: "white" }).removeAlpha().toColourspace("srgb").raw().toBuffer({ resolveWithObject: true });
+    const palette = imagePalette(data, info.width, info.height);
+    const path = `${userId}/${itemId}-${palette.background.slice(1)}-${palette.foreground.slice(1)}.webp`;
     // Plain insert: each item id is a new path, and upsert would also need a SELECT policy on storage.objects.
     const { error } = await supabase.storage.from("thumbs").upload(path, webp, { contentType: "image/webp", cacheControl: "31536000" }) // one path per link, never rewritten;
     if (error) throw error;

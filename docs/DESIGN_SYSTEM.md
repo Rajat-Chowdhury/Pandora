@@ -327,3 +327,11 @@ Before any UI PR merges:
 **Preview consistency and usage spacing (D-334/D-335):** landing product/usage card illustrations show the same heart/title and Open/kebab rows as saved cards. Popular walkthrough interactions are local. Usage popup art is 320px high with a 16px bottom fade and 16px copy-top padding; landing art keeps its existing dimensions.
 
 **Provider identity and dropdown details (D-336):** Gemini/Claude retain SVG brand colors; OpenAI green/Groq coral use AI_PROVIDER_COLORS in lib/workspace-palette.ts, OpenRouter uses workspace blue. The chosen service alone has the blue card border. Personal selection opens Advanced; Pandora does not contain the other provider notice. Dropdown scroll rows are 32px high inside 8px padding with edge radii reduced by that inset and the shared corner shape.
+
+**Approved ASCII loading (D-340):** resource previews use the thirteen supplied character grids and approved per-artwork crops, selected deterministically by item ID. Render text immediately using the local monospace stack, with 1.2 line height and softly masked source edges inside the card’s rounded image frame. New captures carry their sampled background/foreground colours in the immutable stored filename; blue background/white image text becomes blue background/white ASCII, and white/purple behaves likewise. The original image replaces the placeholder only after decoding. Graph nodes bake these same characters locally once; no bitmap placeholder or web-font download.
+
+## Auth and Profile refinements (D-341–D-343)
+
+Google appears above credentials at 768px and wider, below them on phones. Password visibility buttons have equal pill insets and a minimum 44px phone target. Brand gradients respond at the actual touch/pen position; Add and Google rings light on press and clear after release, with static reduced-motion feedback. Profile omits email and uses 40px between its four field sections; its header and utility actions remain pinned.
+
+**OAuth-only public screens (D-345):** the public sign-in/signup stack now shows Google and GitHub with the same 48px pill, provider icon, keyboard focus and press glow. Email fields, separators and recovery links are absent. The earlier responsive email ordering remains only in the development preview for the paused flow. Dribbble stays hidden until its paused provider setup is complete.

@@ -13,16 +13,32 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_…
 **SQL Editor → New query**: paste `supabase/migrations/20261015000000_init.sql` and click **Run**.
 Or use the CLI: `npx supabase login`, then `npx supabase link --project-ref <ref>`, then `npx supabase db push`.
 
-## 3. Open sign-up (D-195) ⏳ to do
+## 3. Open OAuth sign-up (D-195/D-344/D-345) — live verified 2026-10-22
 *Was invite-only (D-25, sign-ups off since 2026-10-15).*
 - **Authentication → Sign In / Providers → Supabase Auth**: turn **on** "Allow new users to sign up".
-- **Authentication → Sign In / Providers → Email**: keep **Email** enabled and **Confirm email** on. Set **Minimum password length** to **8** (the app checks 8 too). Leave **Email OTP length** at 6 (the app accepts 6–10 digits).
+- Live Auth `/settings` now reports `disable_signup: false`. Dashboard changes initially disagreed with runtime; the user approved a hosted project restart, then signup was enabled and saved again. Local config does not update the hosted project.
+- **Authentication → Sign In / Providers → Email**: disabled at the user's request (D-345); live `/settings` reports `external.email: false`. Existing email-flow source is retained, but public login/signup omit it and reset pages redirect to sign-in. Do not re-enable without the user's instruction.
 - **Authentication → Attack Protection**: turn on **Prevent use of leaked passwords** if your plan has it (the security advisor flags it as off).
 
-## 4. URLs ✅ done 2026-10-15 (Site URL `http://localhost:3100`, redirect `http://localhost:3100/**`)
+## 4. Production URLs — verified 2026-10-22 (D-346)
 **Authentication → URL Configuration**
-- Site URL: `http://localhost:3100` (change it to the production URL at launch)
-- Redirect URLs: `http://localhost:3100/auth/callback` (add the production URL later)
+- Site URL: `https://pandoragg.vercel.app`
+- Allowed return URLs: `https://pandoragg.vercel.app/**` and `http://localhost:3100/**`.
+- GitHub provider callback: `https://ublwidjyqtlagzifegus.supabase.co/auth/v1/callback`. This is distinct from Pandora's `/auth/callback` return URL.
+
+## GitHub OAuth — verified 2026-10-22
+
+Pandora OAuth app: https://github.com/settings/applications/3955535. Homepage is `https://pandoragg.vercel.app/`, description is Save design inspiration and find it again, and the exact Supabase callback above is registered without wildcard matching. Device Flow is off. The user entered the client ID/secret in Supabase; no secret is in this repo. Live Auth reports GitHub enabled. A real, user-approved GitHub authorization completed through Supabase and returned to the existing local workspace. Fresh-account onboarding and the deployed production frontend were not exercised.
+
+## Dribbble OAuth — real sign-in verified 2026-10-23
+
+Registered application: https://dribbble.com/account/applications/270932. Verified live homepage and exact Supabase callback above. User supplied `SUPABASE_SECRET_KEY`, `DRIBBBLE_CLIENT_ID` and `DRIBBBLE_CLIENT_SECRET` in ignored `.env.local`; these are never client-side environment variables.
+
+Created and read back `custom:dribbble` using the installed Supabase admin SDK: `provider_type: oauth2`, `scopes: [public]`, `pkce_enabled: true`, `email_optional: true`, `enabled: true`. Authorization/token URLs are `https://dribbble.com/oauth/authorize` and `https://dribbble.com/oauth/token`. Userinfo URL is `https://pandoragg.vercel.app/auth/dribbble/userinfo`. No issuer or JWKS is fabricated. This project dashboard's creation form currently only supports OIDC, so use `auth.admin.customProviders` for generic OAuth2 administration.
+
+The userinfo adapter forwards the bearer token only to the fixed `https://api.dribbble.com/v2/user` endpoint, bounds the response/time, and converts Dribbble's verified numeric `id` to Supabase's required string `sub`. It returns public identity fields only, without email or verification claims. No account is linked merely by a matching display name; a Dribbble identity without email may create its own Pandora account and onboarding flow.
+
+Rollout verified: deployed the adapter, confirmed unauthenticated requests return 401 with `Cache-Control: no-store`, enabled the provider and completed real OAuth after the user clicked Authorize themselves. Pandora reached onboarding with the supplied name; Supabase's detailed user lookup confirmed a `custom:dribbble` identity without an email address. Public auth now includes all three providers with no temporary feature flag. The development-only `/tokens/auth?oauth=1` previews the same buttons. Setup secrets are not required by normal Dribbble sign-in after Supabase configuration; do not upload them to the frontend or Vercel for this integration.
 
 ## 5. ~~Magic link template~~ no longer used
 The magic-link sign-in was removed (D-195). Email links now confirm a sign-up or open a password reset; see §7.
@@ -32,13 +48,13 @@ The magic-link sign-in was removed (D-195). Email links now confirm a sign-up or
 2. Authorized redirect URI: `https://<ref>.supabase.co/auth/v1/callback`
 3. In Supabase → **Authentication → Sign In / Providers → Google**: enable it, and paste the client ID and secret.
 
-Your invited email and your Google account email must match. Supabase links the two automatically.
+With signup enabled, provider-verified first-time Google identities create an account through the existing sign-in flow. Supabase handles identity linking; Pandora sends accounts without a completed profile to `/app/welcome`. Do not create users from unverified callback parameters or bypass failed token validation.
 
 **Open sign-up (D-195):** while the app is in **Testing**, only listed test users can use Google. Publish it in Google Cloud → Google Auth Platform → **Audience → Publish app**. With only the basic scopes (email, profile, openid) no Google verification is needed, but the consent screen should have the app name, logo, home page and privacy policy links filled in.
 
 **Rotate the secret:** the current client secret was pasted into a chat. In Google Cloud → Clients → *Pandora web (Supabase)* → **Add secret**, paste the new one into Supabase → Google → Client Secret, save, then disable and delete the old one.
 
-## 7. Code-only password recovery (D-290) — hosted setup pending
+## 7. Retained code-only password recovery (D-290) — paused by D-345
 
 The reset screen verifies a recovery OTP, then asks for a new password and confirmation. The email must contain the token, not a reset link. Local config does not update the hosted project.
 

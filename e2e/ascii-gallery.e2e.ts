@@ -1,0 +1,55 @@
+import { expect, test } from "@playwright/test";
+import thumbnails from "../lib/ascii-thumbnails.json";
+
+for (const width of [360, 1280]) test(`ASCII gallery preserves all thirteen artworks and editable crops at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 1000 });
+  const requests: string[] = [];
+  const errors: string[] = [];
+  page.on("request", request => requests.push(request.url()));
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto("/previews/ascii-thumbnails.html");
+  await expect(page.locator(".card")).toHaveCount(13);
+  for (const item of thumbnails) {
+    const card = page.locator(`[data-ascii-id="${item.id}"]`);
+    expect(await card.locator("pre").textContent()).toBe(item.text);
+    await expect(card.locator('input[name="zoom"]')).toHaveValue(String(item.crop.zoom));
+    await card.getByRole("button", { name: "Whole artwork", exact: true }).click();
+    const stage = (await card.locator(".art").boundingBox())!, text = (await card.locator("pre").boundingBox())!;
+    expect(text.x).toBeGreaterThanOrEqual(stage.x);
+    expect(text.y).toBeGreaterThanOrEqual(stage.y);
+    expect(text.x + text.width).toBeLessThanOrEqual(stage.x + stage.width);
+    expect(text.y + text.height).toBeLessThanOrEqual(stage.y + stage.height);
+    await expect(card.locator("pre")).not.toHaveCSS("mask-image", "none");
+  }
+  const first = page.locator(".card").first();
+  await first.getByRole("button", { name: "Fill frame", exact: true }).click();
+  const stage = (await first.locator(".art").boundingBox())!, text = (await first.locator("pre").boundingBox())!;
+  expect(text.x).toBeLessThan(stage.x);
+  expect(text.y).toBeLessThan(stage.y);
+  expect(text.x + text.width).toBeGreaterThan(stage.x + stage.width);
+  expect(text.y + text.height).toBeGreaterThan(stage.y + stage.height);
+  const zoom = first.getByRole("slider", { name: "Thumbnail 01 zoom", exact: true });
+  await zoom.focus();
+  await zoom.press("ArrowRight");
+  await expect(zoom).toHaveValue("106");
+  await expect(page.locator(".notice")).toContainText("saved");
+  await page.reload();
+  await expect(zoom).toHaveValue("106");
+  await page.getByRole("button", { name: "White / purple" }).click();
+  await expect(first.locator(".art")).toHaveCSS("color", "rgb(112, 72, 160)");
+  await page.getByLabel("Card size").selectOption("compact");
+  expect((await first.boundingBox())!.width).toBeLessThanOrEqual(288);
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download crops" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("pandora-ascii-crops.json");
+  const stream = await download.createReadStream();
+  const chunks = [];
+  for await (const chunk of stream!) chunks.push(chunk);
+  const crops = JSON.parse(Buffer.concat(chunks).toString());
+  expect(Object.keys(crops)).toHaveLength(13);
+  expect(crops[thumbnails[0].id].zoom).toBe(106);
+  expect(requests.filter(url => /thumbnail-ascii|\.(?:png|webp|jpg|woff2?)(?:\?|$)/.test(url))).toEqual([]);
+  expect(errors).toEqual([]);
+  await page.screenshot({ path: test.info().outputPath(`gallery-${width}.png`), fullPage: true });
+});

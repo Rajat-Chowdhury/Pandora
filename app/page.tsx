@@ -8,7 +8,6 @@ import { Download, Network, Share2, Sparkles } from "lucide-react";
 import { LandingDemo } from "@/components/landing-demo";
 import { LandingAurora } from "@/components/landing-aurora";
 import { LandingMotion } from "@/components/landing-motion";
-import { LandingShare } from "@/components/landing-share";
 import { LandingSteps } from "@/components/landing-steps";
 import { LandingStories } from "@/components/landing-stories";
 import { toPopular } from "@/lib/popular";
@@ -113,8 +112,8 @@ export default function Home() {
         <h2 className="landing-footer-title landing-sweep">Start your graph today.</h2>
         <p>Free to start. AI tagging is built in, and you can always add your own tags.</p>
         <div className="landing-footer-actions">
-          <Button asChild variant="brand" size="brand-lg"><Link href="/signup">Create an account</Link></Button>
-          <LandingShare />
+          <Button asChild variant="brand" size="brand-lg"><Link href="/signup">Get started</Link></Button>
+          <Button asChild variant="brand-outline" size="brand-lg"><Link href="/login">Log in</Link></Button>
         </div>
         <nav aria-label="Footer"><Link href="/privacy">Privacy policy</Link><Link href="/terms">Terms</Link><a href="/sitemap.xml">Sitemap</a></nav>
         <p className="landing-footer-small">© 2026 Pandora</p>

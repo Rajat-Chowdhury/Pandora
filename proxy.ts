@@ -35,7 +35,6 @@ export async function proxy(request: NextRequest) {
     return redirectTo(`/login?next=${encodeURIComponent(pathname + search)}`);
   }
   if (!data && pathname === "/reset/new") return redirectTo("/reset");
-  if (data && (pathname === "/login" || pathname === "/signup")) return redirectTo("/app");
 
   return response;
 }

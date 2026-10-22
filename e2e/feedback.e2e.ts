@@ -13,7 +13,7 @@ test("feedback opens from the profile menu, keeps failed drafts and returns focu
   const send = dialog.getByRole("button", { name: "Send feedback", exact: true });
   await expect(send).toBeDisabled();
   const spacing = await dialog.evaluate((el) => {
-    const style = getComputedStyle(el);
+    const style = getComputedStyle(el.querySelector('[data-popup-body]')!);
     const button = el.querySelector('button[type="submit"]')!;
     return {
       padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],

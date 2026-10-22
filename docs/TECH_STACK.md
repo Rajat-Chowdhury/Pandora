@@ -9,7 +9,7 @@ Rule: **public, maintained libraries over custom code; nothing added "for later"
 | Components | **shadcn/ui (Radix primitives)** | Same foundation as Lovable; we own the code; accessible by default | MUI, Chakra |
 | Icons | **lucide-react** | Explicit user choice, D-37; https://lucide.dev/icons/. Single icon family, default 2px stroke, accessible labels for icon-only actions | Additional icon libraries |
 | Backend | **Supabase** — Postgres, Auth, Storage | Cloud + login with one service; RLS for per-user data; free tier fits | Firebase, custom API |
-| Auth | Supabase Auth — **Google OAuth + email/password** (code-verified sign-up, reset) via `@supabase/ssr` | Your choice; cookie sessions work with App Router | NextAuth |
+| Auth | Supabase Auth — **Google + GitHub + Dribbble OAuth** (custom OAuth2; D-348); email/password paused (D-345), via `@supabase/ssr` | Your choice; cookie sessions and PKCE work with App Router | NextAuth |
 | Graph | **react-force-graph-2d** (d3-force on canvas) | Closest to Obsidian's look/feel; custom node painting; handles thousands of nodes | sigma.js (WebGL, heavier API), React Flow (not force-directed), cytoscape |
 | Fuzzy search | **Fuse.js** (client-side) | All nodes are already in memory for the graph | Postgres FTS — `shortcut:` revisit past ~10k items |
 | Metadata fetch | **open-graph-scraper** on HTML fetched by `lib/safe-fetch.ts` (undici + SSRF guard), in server actions (D-40/D-41) | Maintained, handles og/twitter/meta tags | Hand-rolled regex |

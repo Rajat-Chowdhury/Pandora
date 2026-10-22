@@ -1,17 +1,17 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  exists: vi.fn(), reset: vi.fn(), verify: vi.fn(), update: vi.fn(), pwned: vi.fn(),
+  exists: vi.fn(), reset: vi.fn(), verify: vi.fn(), update: vi.fn(), pwned: vi.fn(), oauth: vi.fn(),
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ origin: "https://pandora.test" }), cookies: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: (url: string) => { throw new Error(`redirect:${url}`); } }));
 vi.mock("@/lib/google-oauth", () => ({}));
 vi.mock("@/lib/pwned", () => ({ isPwned: mocks.pwned }));
-vi.mock("@/lib/safe-next", () => ({ safeNext: (path: string) => path || "/app" }));
+vi.mock("@/lib/safe-next", () => import("../../lib/safe-next"));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: () => true }));
 vi.mock("@/lib/reset-account", () => ({ resetAccountExists: mocks.exists }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { resetPasswordForEmail: mocks.reset, verifyOtp: mocks.verify, updateUser: mocks.update } }) }));
-import { sendReset, setNewPassword, verifyCode } from "./actions";
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { resetPasswordForEmail: mocks.reset, verifyOtp: mocks.verify, updateUser: mocks.update, signInWithOAuth: mocks.oauth } }) }));
+import { sendReset, setNewPassword, signInWithProvider, verifyCode } from "./actions";
 
 const form = (fields: Record<string, string>) => { const data = new FormData(); for (const [key, value] of Object.entries(fields)) data.set(key, value); return data; };
 beforeEach(() => {
@@ -21,6 +21,21 @@ beforeEach(() => {
   mocks.verify.mockResolvedValue({ error: null });
   mocks.update.mockResolvedValue({ error: null });
   mocks.pwned.mockResolvedValue(false);
+  mocks.oauth.mockResolvedValue({ data: { url: "https://auth.example/authorize" }, error: null });
+});
+
+test("OAuth only accepts the approved providers and sanitizes the callback destination", async () => {
+  await expect(signInWithProvider(form({ provider: "untrusted" }))).rejects.toThrow("redirect:/login?error=oauth");
+  expect(mocks.oauth).not.toHaveBeenCalled();
+  for (const provider of ["github", "custom:dribbble"]) {
+    await expect(signInWithProvider(form({ provider, next: "//evil.example" }))).rejects.toThrow("redirect:https://auth.example/authorize");
+    expect(mocks.oauth).toHaveBeenLastCalledWith({ provider, options: { redirectTo: "https://pandora.test/auth/callback?next=%2Fapp", scopes: provider === "github" ? "read:user user:email" : "public" } });
+  }
+});
+
+test("OAuth failure preserves a safe destination and does not pretend to sign in", async () => {
+  mocks.oauth.mockResolvedValue({ data: { url: null }, error: { message: "Provider unavailable" } });
+  await expect(signInWithProvider(form({ provider: "github", next: "/app?show=favorites" }))).rejects.toThrow("redirect:/login?error=oauth&next=%2Fapp%3Fshow%3Dfavorites");
 });
 test("missing accounts and unavailable lookup never send a reset email", async () => {
   mocks.exists.mockResolvedValue(false);

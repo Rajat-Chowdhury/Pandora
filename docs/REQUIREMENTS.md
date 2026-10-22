@@ -37,9 +37,10 @@ A dark, content-first **visual graph of your design inspirations** — save a li
 ## 6. Functional requirements
 
 ### 6.1 Auth
-- FR-1 Sign up and sign in with **Google OAuth** or **email + password** (Supabase Auth). Email sign-up is confirmed with an emailed code; a forgotten password is reset with an emailed code or link (D-195).
+- FR-1 Sign up and sign in with **Google, GitHub and Dribbble OAuth** (Supabase Auth; D-345/D-348). Dribbble uses an email-optional custom OAuth2 provider with read-only public profile access. Email/password signup, sign-in and recovery are paused in the public UI and the hosted Email provider is disabled. Existing accounts/data and the email implementation remain for later restoration.
 - FR-2 Every row is owned by one user; Row Level Security enforces it.
 - FR-2a Sign-up is **open** (D-195, supersedes invite-only D-25). New accounts go through a one-time onboarding (name, profile picture, AI, interests) before the graph (D-196).
+- FR-2b Landing, sign-in and signup remain accessible with an existing OAuth session, including unfinished onboarding. Onboarding provides a Pandora home link; entering the private workspace still requires completed onboarding (D-347).
 
 ### 6.2 Capture
 - FR-3 **Paste URL:** a global "Add" (⌘K / `N`) accepts a URL, fetches metadata (title, description, og:image, favicon, site name) server-side, shows a preview, suggests tags, saves.

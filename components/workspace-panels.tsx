@@ -49,7 +49,7 @@ export function WorkspacePanels({ panel, onClose, email, name, profileAvatar, in
         {panel === "feedback" && <FeedbackForm />}
         {panel === "export" && <PopupBody><ExportOptions /></PopupBody>}
         {panel === "ai-usage" && <PopupBody data-usage-scroll role="region" aria-label="AI usage information" className="space-y-5"><AiUsageBalance key={email} account={email} /><AiUsageInfo illustrated moreInfo /></PopupBody>}
-        {panel === "profile" && <ProfileEditor name={name} avatar={profileAvatar} interests={interests} email={email} onSaved={onClose} />}
+        {panel === "profile" && <ProfileEditor name={name} avatar={profileAvatar} interests={interests} onSaved={onClose} />}
         {panel === "settings" && <PopupBody className="space-y-4">
           <AiSettings key={email} account={email} />
         </PopupBody>}

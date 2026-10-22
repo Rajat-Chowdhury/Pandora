@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { asciiThumbSrc, fallbackAsciiSrc } from "@/lib/ascii";
+import { asciiThumbSrc, thumbnailPalette, type ThumbnailPalette } from "@/lib/ascii";
+import { AsciiThumbnail } from "@/components/ascii-thumbnail";
 
 const STORAGE = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/thumbs/`;
 export const thumbSrc = (path: string) => STORAGE + path;
@@ -11,30 +12,39 @@ export const thumbSrc = (path: string) => STORAGE + path;
 export function LinkThumb({ path, src, host, seed, className, onReady }: { path?: string | null; src?: string | null; host: string; seed?: string; className?: string; onReady?: (image: HTMLImageElement | HTMLVideoElement) => void }) {
   const url = path ? thumbSrc(path) : src;
   return <div className={cn("relative aspect-[1.6] overflow-hidden rounded-lg border bg-card", className)}>
-    {url && /\.(mp4|webm)(?:[?#]|$)/i.test(url) ? <VideoPreview key={url} url={url} seed={seed ?? host} onReady={onReady} /> : <Img key={url ?? host} url={url} path={path} seed={path ?? seed ?? src ?? host} onReady={onReady} />}
+    {url && /\.(mp4|webm)(?:[?#]|$)/i.test(url) ? <VideoPreview key={url} url={url} seed={seed ?? host} onReady={onReady} /> : <Img key={url ?? host} url={url} path={path} seed={seed ?? host} onReady={onReady} />}
   </div>;
 }
 
 function Img({ url, path, seed, onReady }: { url?: string | null; path?: string | null; seed: string; onReady?: (image: HTMLImageElement) => void }) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [sampleFailed, setSampleFailed] = useState(false);
+  const [legacyPalette, setLegacyPalette] = useState<ThumbnailPalette>();
+  const palette = thumbnailPalette(path) ?? legacyPalette;
   const image = useRef<HTMLImageElement>(null);
+  const decoded = useEffectEvent((element: HTMLImageElement) => { setLoaded(true); onReady?.(element); });
   useEffect(() => {
     const element = image.current;
     if (!url || !element) return;
     let current = true;
     // Cached images and inert illustrations can finish loading before React receives load.
     void element.decode().then(() => {
-      if (current) { setLoaded(true); onReady?.(element); }
+      if (current) decoded(element);
     }).catch(() => { if (current) setFailed(true); });
     return () => { current = false; };
-  }, [url, onReady]);
+  }, [url]);
+  useEffect(() => {
+    if (!path || thumbnailPalette(path)) return;
+    const controller = new AbortController();
+    // Older captures have no palette in their path; enrich the immediate neutral text without blocking it.
+    void fetch(asciiThumbSrc(path), { signal: controller.signal }).then(res => res.ok ? res.json() : null).then(value => {
+      if (value && /^#[0-9a-f]{6}$/i.test(value.background) && /^#[0-9a-f]{6}$/i.test(value.foreground)) setLegacyPalette(value);
+    }).catch(() => {});
+    return () => controller.abort();
+  }, [path]);
   return <>
-    {/* eslint-disable @next/next/no-img-element -- arbitrary stored/remote images and generated ASCII */}
-    {!loaded && <img alt="" aria-hidden data-ascii-thumbnail src={path && !sampleFailed ? asciiThumbSrc(path) : fallbackAsciiSrc(seed)}
-      onError={() => setSampleFailed(true)}
-      className="absolute inset-0 size-full object-cover" style={{ backgroundImage: `url("${fallbackAsciiSrc(seed)}")`, backgroundSize: "cover" }} />}
+    {!loaded && <AsciiThumbnail seed={seed} palette={palette} />}
+    {/* eslint-disable @next/next/no-img-element -- arbitrary stored/remote images */}
     {url && !failed && <img ref={image} src={url} alt="" referrerPolicy="no-referrer" crossOrigin={path ? "anonymous" : undefined}
       decoding="async" fetchPriority="high" onError={() => setFailed(true)}
       className={cn("size-full object-cover transition-opacity duration-150 motion-reduce:transition-none", loaded ? "opacity-100" : "opacity-0")} />}

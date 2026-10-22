@@ -385,7 +385,7 @@
 /* Keep the page scrollable even though D3 writes touch-action:none inline. */
 .landing [data-scroll-through] canvas { touch-action: pan-y pinch-zoom !important; }
 
-.landing-flow-tag [data-node-preview] { overscroll-behavior: auto; }
+.landing-flow-tag [data-node-preview], .landing-flow-tag [data-node-preview] [data-popup-body] { overscroll-behavior: auto; }
 @media (any-pointer: coarse), (max-width: 899px) {
-  .landing-demo [data-node-preview] { overscroll-behavior: auto; }
+  .landing-demo [data-node-preview], .landing-demo [data-node-preview] [data-popup-body] { overscroll-behavior: auto; }
 }

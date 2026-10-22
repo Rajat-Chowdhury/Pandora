@@ -46,6 +46,19 @@ export async function signInWithGoogle(formData: FormData) {
   redirect(data.url);
 }
 
+export async function signInWithProvider(formData: FormData) {
+  const provider = field(formData, "provider");
+  if (provider !== "github" && provider !== "custom:dribbble") redirect("/login?error=oauth");
+  const next = safeNext(field(formData, "next"));
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider,
+    options: { redirectTo: await callbackUrl(next), scopes: provider === "github" ? "read:user user:email" : "public" },
+  });
+  if (error || !data.url) redirect(`/login?error=oauth&next=${encodeURIComponent(next)}`);
+  redirect(data.url);
+}
+
 export async function signInWithPassword(_: AuthState, formData: FormData): Promise<AuthState> {
   const email = emailOf(formData);
   const password = field(formData, "password");

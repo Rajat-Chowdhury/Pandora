@@ -217,7 +217,7 @@ test("workspace dock and profile panels work with a keyboard", async ({ page }) 
   await page.keyboard.press("Enter");
   await page.getByRole("menuitem", { name: "Edit profile", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Profile", exact: true })).toBeVisible();
-  await expect(page.getByText("preview@example.com", { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Profile", exact: true }).getByText("preview@example.com", { exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(profile).toBeFocused();
   await profile.click();

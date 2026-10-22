@@ -4,12 +4,13 @@ import { Eye, EyeOff } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { formFeedback } from "@/lib/form-feedback";
 import { fillDigits } from "@/lib/otp";
 import { Input } from "@/components/ui/input";
-import { sendReset, setNewPassword, signInWithGoogle, signInWithPassword, signUp, verifyCode, type AuthState } from "./actions";
+import { sendReset, setNewPassword, signInWithGoogle, signInWithProvider, signInWithPassword, signUp, verifyCode, type AuthState } from "./actions";
 
 const MODES = {
   signin: { action: signInWithPassword, submit: "Sign in", busy: "Signing in…", password: "current-password" },
@@ -20,15 +21,49 @@ const MODES = {
 
 export type AuthMode = keyof typeof MODES;
 
-export function LoginForm({ mode = "signin", next }: { mode?: AuthMode; next?: string }) {
+export function LoginForm({ mode = "signin", next, emailPassword = false }: { mode?: AuthMode; next?: string; emailPassword?: boolean }) {
+  return (mode === "signin" || mode === "signup") && !emailPassword ? <OAuthForm next={next} /> : <PasswordForm mode={mode} next={next} />;
+}
+
+function OAuthButton({ provider, label }: { provider: string; label: string }) {
+  const { pending } = useFormStatus();
+  return <Button type="submit" disabled={pending} className="workspace-add-opener glow-ring h-12 w-full rounded-full">
+    {provider === "google" ? <Image src="/google.svg" alt="" aria-hidden width={20} height={20} className="absolute left-4" /> : <span aria-hidden className={`absolute left-4 size-5 bg-foreground mask-contain mask-center mask-no-repeat ${provider === "github" ? "mask-[url(/github.svg)]" : "mask-[url(/dribbble.svg)]"}`} />}
+    {pending ? "Connecting…" : `Continue with ${label}`}
+  </Button>;
+}
+
+function OAuthForm({ next }: { next?: string }) {
+  return <div className="auth-form auth-oauth space-y-3">
+    {[["google", "Google"], ["github", "GitHub"], ["custom:dribbble", "Dribbble"]].map(([provider, label]) => <form key={provider} action={provider === "google" ? signInWithGoogle : signInWithProvider}>
+      <input type="hidden" name="next" value={next ?? ""} />
+      <input type="hidden" name="provider" value={provider} />
+      <OAuthButton provider={provider} label={label} />
+    </form>)}
+  </div>;
+}
+
+function PasswordForm({ mode, next }: { mode: AuthMode; next?: string }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(MODES[mode].action, {});
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   if (state.step === "verify") return <CodeForm start={state} next={next} />;
   const { submit, busy, password } = MODES[mode];
+  const social = (mode === "signin" || mode === "signup") && <div className="auth-social">
+    <div aria-hidden className="flex items-center gap-3 text-xs text-muted-foreground">
+      <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
+    </div>
+    <form action={signInWithGoogle}>
+      <input type="hidden" name="next" value={next ?? ""} />
+      <Button type="submit" className="workspace-add-opener glow-ring h-10 w-full rounded-full">
+        <Image src="/google.svg" alt="" aria-hidden width={20} height={20} className="absolute left-4" />Continue with Google
+      </Button>
+    </form>
+  </div>;
 
   return (
     <div className="auth-form">
+      {social && <div className="auth-method-desktop">{social}</div>}
       <form action={action} onInvalidCapture={event => {
         const message = formFeedback(event);
         if (message && event.target instanceof HTMLInputElement) {
@@ -70,17 +105,7 @@ export function LoginForm({ mode = "signin", next }: { mode?: AuthMode; next?: s
         <Button type="submit" variant="brand" size="brand-lg" className="w-full" disabled={pending}>{pending ? busy : submit}</Button>
         <p id="login-status" role="status" aria-live="polite" className="min-h-5 text-sm text-muted-foreground">{state.message}</p>
       </form>
-      {(mode === "signin" || mode === "signup") && <div className="auth-social">
-        <div aria-hidden className="flex items-center gap-3 text-xs text-muted-foreground">
-          <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
-        </div>
-        <form action={signInWithGoogle}>
-          <input type="hidden" name="next" value={next ?? ""} />
-          <Button type="submit" className="workspace-add-opener glow-ring h-10 w-full rounded-full">
-            <Image src="/google.svg" alt="" aria-hidden width={20} height={20} className="absolute left-4" />Continue with Google
-          </Button>
-        </form>
-      </div>}
+      {social && <div className="auth-method-phone">{social}</div>}
     </div>
   );
 }

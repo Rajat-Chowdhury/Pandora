@@ -59,5 +59,5 @@ for (const failure of ["WebGL", "shader request"]) test(`approved footer fallbac
   await expect(bubble.locator("canvas")).toHaveAttribute("data-error", /.+/, { timeout: 30000 });
   await expect(bubble).toHaveAttribute("data-bubble-ready", "false");
   await expect(bubble).toHaveCSS("background-image", /radial-gradient/);
-  await expect(page.getByRole("contentinfo").getByRole("link", { name: "Create an account" })).toBeVisible();
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "Get started" })).toBeVisible();
 });
