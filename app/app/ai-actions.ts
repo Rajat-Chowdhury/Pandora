@@ -2,7 +2,7 @@
 
 import { AI_MESSAGES, AiError, listModels, PROVIDERS, runAi, runJson, SHARED_DAILY_CALLS, sharedAiEnabled, type AiReason, type AiSwitch, type Provider } from "@/lib/ai";
 import { parseSearch, SEARCH_SYSTEM, searchPrompt } from "@/lib/ai-search";
-import { ADD_CHUNK, checkApproved, MAX_ADD, pickBatch, TAG_SYSTEM, tagBatchPrompt } from "@/lib/ai-tags";
+import { ADD_CHUNK, MAX_ADD, pickBatch, TAG_SYSTEM, tagBatchPrompt } from "@/lib/ai-tags";
 import { aiScreenshot, getPreview } from "@/lib/link-preview";
 import { rateLimit } from "@/lib/rate-limit";
 import { validAiOrder } from "@/lib/ai-order";
@@ -175,7 +175,7 @@ export type AddResult =
  * unless `orphanIfAiDown`: then they're saved untagged and tagged later by `tagPending` (D-103).
  * shortcut: tags from title/description only, no page-text scrub; add it if tags miss the mark.
  */
-export async function addWithAi(rawUrls: string[], opts: { parentId?: string; extraTags?: string[]; orphanIfAiDown?: boolean; /** What you typed around the links (D-121). */ context?: string; /** New tags planned for this import (planImportTags, D-153). */ approved?: string[] } = {}): Promise<AddResult> {
+export async function addWithAi(rawUrls: string[], opts: { parentId?: string; extraTags?: string[]; orphanIfAiDown?: boolean; /** What you typed around the links (D-121). */ context?: string } = {}): Promise<AddResult> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
   if (!rateLimit(`ai-add:${userId}`, 30, 60_000)) return { error: "Too many links at once. Wait a minute." };
@@ -196,14 +196,15 @@ export async function addWithAi(rawUrls: string[], opts: { parentId?: string; ex
   const repeated = repeatedImages(previews.map((p) => p.image));
   const images = previews.map((p) => (p.image && !repeated.has(p.image) ? p.image : null));
   const shots = await Promise.all(images.map(aiScreenshot));
+  // shortcut: the AI and the guardrails see your first 400 tags (A–Z); past that, duplicates can slip in. Send the tags
+  // most related to these links instead once a library grows that big.
   const { data: rows } = await supabase.from("tags").select("path").order("path").limit(400);
   const existing = (rows ?? []).map((r) => r.path);
-  const approved = checkApproved(opts.approved, existing); // came through the browser: re-checked
   const pages = fresh.map((u, i) => ({ url: u.href, title: previews[i].title, description: previews[i].description.slice(0, 400), siteName: previews[i].siteName, text: previews[i].text.slice(0, 600) }));
   const context = (opts.context ?? "").slice(0, 500);
   const withImage = shots.flatMap((s, i) => (s ? [i] : []));
-  const prompt = tagBatchPrompt(pages, existing, { examples: await recentExamples(supabase), context, approved, withImage });
-  const res = await runJson(supabase, TAG_SYSTEM, prompt, (raw) => pickBatch(raw, fresh.length, existing, approved), { images: shots.filter((s) => s !== null), maxTokens: 8000 });
+  const prompt = tagBatchPrompt(pages, existing, { examples: await recentExamples(supabase), context, withImage });
+  const res = await runJson(supabase, TAG_SYSTEM, prompt, (raw) => pickBatch(raw, fresh.length, existing), { images: shots.filter((s) => s !== null), maxTokens: 8000 });
   const picked = res.ok ? res.value : null;
   const failure = !res.ok ? { reason: res.reason, error: res.message } : null;
   if (failure && (!opts.orphanIfAiDown || failure.reason === "not_connected")) return { aiError: failure };
@@ -215,7 +216,8 @@ export async function addWithAi(rawUrls: string[], opts: { parentId?: string; ex
     const tags = [...(opts.extraTags ?? []), ...(picked?.[i] ?? [])];
     // Your words become the note on the links you pasted, not on every component of a website.
     const note = opts.parentId ? undefined : context || undefined;
-    const saved = await saveItem({ url: u.href, title: p.title, description: p.description, note, image: images[i], favicon: p.favicon, siteName: p.siteName, tags, needsTag: !!failure });
+    // No AI tags (AI down, or it found none for this link): the catch-up tries once more later (D-311).
+    const saved = await saveItem({ url: u.href, title: p.title, description: p.description, note, image: images[i], favicon: p.favicon, siteName: p.siteName, tags, needsTag: !picked?.[i]?.length });
     if (!("id" in saved)) {
       skipped.push({ url: u.href, reason: saved.error, duplicateId: saved.duplicateId });
       continue;
@@ -235,7 +237,7 @@ type Taggable = { id: string; url: string; title: string | null; description: st
 /** Tags existing links with one AI call (guardrails in pickBatch) and logs the suggestion. Returns the ids it tagged. */
 async function tagExisting(supabase: Awaited<ReturnType<typeof createClient>>, items: Taggable[]): Promise<{ tagged: string[]; switched?: AiSwitch } | { aiError: { reason: AiReason; error: string } }> {
   if (!items.length) return { tagged: [] };
-  const { data: rows } = await supabase.from("tags").select("path").order("path").limit(400);
+  const { data: rows } = await supabase.from("tags").select("path").order("path").limit(400); // shortcut: same 400-tag limit as addWithAi
   const existing = (rows ?? []).map((r) => r.path);
   const pages = items.map((i) => ({ url: i.url, title: i.title ?? i.url, description: (i.description ?? "").slice(0, 400), siteName: i.site_name ?? undefined, ...(i.note ? { designerSaid: i.note.slice(0, 300) } : {}) })); // your words when you saved it (D-157)
   // Already-saved links have our own stored thumbnail: show it to the AI too (D-153).
@@ -277,7 +279,7 @@ export async function retagWithAi(itemId: string): Promise<{ tags: string[]; swi
 const pendingFailedAt = new Map<string, number>();
 
 /**
- * Tags links saved while the AI was down (D-103), 10 at a time. Called when the workspace opens and when the device comes
+ * Tags links saved while the AI was down or found no tags (D-103, D-311), ADD_CHUNK at a time. Called when the workspace opens and when the device comes
  * back online; skips quietly while the AI has failed in the last 5 minutes, so a dead key isn't retried on every load.
  */
 export async function tagPending(): Promise<{ tagged: number; remaining: boolean; switched?: AiSwitch }> {

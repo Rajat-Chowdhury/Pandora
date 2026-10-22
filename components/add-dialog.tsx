@@ -170,29 +170,35 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
     router.refresh();
   };
 
-  type AddOpts = { parentId?: string; extraTags?: string[]; context?: string; approved?: string[] };
-  /** Adds `urls` ADD_CHUNK at a time with AI tags; stops when cancelled or when the AI stops answering. */
+  type AddOpts = { parentId?: string; extraTags?: string[]; context?: string };
+  /**
+   * Adds `urls` ADD_CHUNK at a time with AI tags; stops when cancelled or on an error. If the AI is busy the links are
+   * still saved, untagged, and tagged later by the catch-up (D-311), same as a single link.
+   */
   const addAll = async (urls: string[], label: string, opts: AddOpts) => {
     const ids: string[] = [];
     let stopped = "";
+    let aiDown = "";
     cancelled.current = false;
     for (let i = 0; i < urls.length && !cancelled.current; i += ADD_CHUNK) {
       setRun({ label, done: i, total: urls.length });
-      const res = await addWithAi(urls.slice(i, i + ADD_CHUNK), opts).catch(() => ({ error: "Lost the connection." }));
+      const res = await addWithAi(urls.slice(i, i + ADD_CHUNK), { ...opts, orphanIfAiDown: true }).catch(() => ({ error: "Lost the connection." }));
       announceAiSwitch(res);
       if ("aiError" in res || "error" in res) {
         stopped = `${"aiError" in res ? res.aiError.error : res.error} The other ${urls.length - i} weren't added.`;
         break;
       }
+      if (res.aiDown) aiDown = res.aiDown;
       ids.push(...res.added.map((a) => a.id));
       setFailures((f) => [...f, ...res.skipped.filter((s) => !s.duplicateId).map((s) => ({ url: s.url, reason: s.reason }))]);
     }
     setRun(null);
-    return { ids, stopped };
+    return { ids, stopped, aiDown };
   };
 
-  const finishBulk = (ids: string[], stopped: string) => {
+  const finishBulk = (ids: string[], stopped: string, aiDown = "") => {
     if (stopped) toast.error(stopped);
+    if (aiDown && ids.length) toast(`${aiDown} Your links are saved untagged; they'll be tagged when the AI is back.`);
     if (!ids.length) return void (!stopped && toast("Nothing new to add: those links are already in your library."));
     const had = alreadyCount.current ? ` · ${alreadyCount.current} already in your library` : "";
     undoable(`${ids.length} link${ids.length === 1 ? "" : "s"} added${had}`, ids);
@@ -267,7 +273,7 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
     }
     // D-103: several links need an AI that's answering.
     if (ai !== "ok") return setError(ai === "checking" ? "Checking your AI… try again in a second." : "Several links at once need a working AI to tag them. Connect or fix it in Settings, or add one at a time.");
-    void addAll(fresh, `Adding ${fresh.length} links`, { extraTags, context }).then(({ ids, stopped }) => finishBulk(ids, stopped));
+    void addAll(fresh, `Adding ${fresh.length} links`, { extraTags, context }).then(({ ids, stopped, aiDown }) => finishBulk(ids, stopped, aiDown));
   };
 
   // Keyboard: N or Ctrl/⌘+K opens, unless the user is typing somewhere.

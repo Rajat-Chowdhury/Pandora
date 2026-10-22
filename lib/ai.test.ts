@@ -83,3 +83,26 @@ test("when one provider is out of quota the next answers, and a fresh failure wa
   expect(hosts).toEqual(["generativelanguage.googleapis.com", "api.openai.com"]); // Groq failed a minute ago: not tried while OpenAI works
   expect(marks).toEqual(["gemini:error", "openai:ok"]);
 });
+
+test("Pandora AI counts a use only when it answers, and never twice for a JSON repair", async () => {
+  vi.stubEnv("OMNIROUTE_URL", "https://ai.test/v1");
+  vi.stubEnv("OMNIROUTE_KEY", "k");
+  const empty = { order: () => empty, eq: () => empty, then: (done: (r: { data: [] }) => void) => done({ data: [] }) }; // no own keys
+  let used = 59;
+  const counted: string[] = [];
+  const supabase = { from: () => ({ select: () => empty }), rpc: async (name: string) => (name === "shared_ai_used" ? { data: used } : (counted.push(name), used++, { data: true })) };
+  let reply: Response | null = new Response("{}", { status: 503 });
+  vi.stubGlobal("fetch", vi.fn(async () => reply ?? new Response(JSON.stringify({ choices: [{ message: { content: '{"ok":1}' } }] }), { status: 200 })));
+
+  // Busy gateway: no use spent.
+  expect(await runAi(supabase as never, "sys", "hi")).toMatchObject({ ok: false, reason: "unavailable" });
+  expect(counted).toEqual([]);
+  // Answer: one use. A repair turn on top costs nothing.
+  reply = null;
+  expect(await runAi(supabase as never, "sys", "hi")).toMatchObject({ ok: true, model: "pandora-ai" });
+  expect(await runAi(supabase as never, "sys", "hi", { repair: true })).toMatchObject({ ok: true });
+  expect(counted).toEqual(["take_shared_ai"]);
+  // Allowance used up: refused before calling the gateway.
+  expect(await runAi(supabase as never, "sys", "hi")).toMatchObject({ ok: false, reason: "quota" });
+  vi.unstubAllEnvs();
+});

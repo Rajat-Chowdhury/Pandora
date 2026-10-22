@@ -128,7 +128,8 @@ export type AiImage = { mediaType: "image/jpeg"; data: string };
  * maxTokens: room for the answer, and for thinking on models that always think (Claude Opus 5.5 counts thinking
  * against max_tokens, so a small cap returns an empty answer). json: ask for JSON where the API supports it safely.
  */
-export type AiOptions = { maxTokens?: number; images?: AiImage[]; json?: boolean };
+/** `repair`: runJson's "send it again as bare JSON" turn; Pandora AI doesn't count it as another use. */
+export type AiOptions = { maxTokens?: number; images?: AiImage[]; json?: boolean; repair?: boolean };
 const RETRY_AFTER_MS = 10 * 60_000;
 const LONG = 45_000; // tagging a batch with screenshots, or reading a whole library, takes longer than a ping
 
@@ -241,9 +242,11 @@ export async function runAi(supabase: SupabaseClient<Database>, system: string, 
  * falls through them as quotas run out; if the gateway itself is down, a direct OpenRouter free model answers.
  */
 async function askShared(supabase: SupabaseClient<Database>, system: string, prompt: string, opts: AiOptions): Promise<AiResult> {
-  const { data: allowed, error } = await supabase.rpc("take_shared_ai", { p_limit: SHARED_DAILY_CALLS });
+  // Check the allowance first, count the use only once Pandora AI answers: a busy gateway doesn't cost you a use.
+  // shortcut: two requests at the very same moment can both pass the check and land one over the limit; rate limits keep that tiny.
+  const { data: used, error } = await supabase.rpc("shared_ai_used");
   if (error) return { ok: false, reason: "unavailable", message: AI_MESSAGES.unavailable };
-  if (!allowed) return { ok: false, reason: "quota", message: SHARED_SPENT };
+  if (!opts.repair && (used ?? 0) >= SHARED_DAILY_CALLS) return { ok: false, reason: "quota", message: SHARED_SPENT }; // a repair belongs to an answered, counted call
   const routes: ["omniroute" | "openrouter", string | undefined, string | undefined][] = [
     ["omniroute", process.env.OMNIROUTE_URL && process.env.OMNIROUTE_KEY, process.env.OMNIROUTE_MODEL || "auto"], // key only counts with a URL
     ["openrouter", process.env.OPENROUTER_BACKUP_KEY, process.env.OPENROUTER_BACKUP_MODEL],
@@ -260,6 +263,7 @@ async function askShared(supabase: SupabaseClient<Database>, system: string, pro
         if (!(err instanceof AiError && err.reason === "model" && opts.images?.length)) throw err;
         text = await ask({ ...opts, images: [] }); // a free model that can't read screenshots tags from text
       }
+      if (!opts.repair) await supabase.rpc("take_shared_ai", { p_limit: SHARED_DAILY_CALLS });
       return { ok: true, text, model: "pandora-ai" };
     } catch (err) {
       failure = err instanceof AiError ? err.reason : "unavailable";
@@ -278,7 +282,7 @@ export async function runJson<T>(supabase: SupabaseClient<Database>, system: str
   if (!first.ok) return first;
   const value = parse(first.text);
   if (value !== null) return { ok: true, value, model: first.model, switched: first.switched };
-  const again = await runAi(supabase, system, `${prompt}\n\nYour previous reply could not be read. Reply again with only the JSON object described above: no prose, no code fences.`, { ...opts, json: true });
+  const again = await runAi(supabase, system, `${prompt}\n\nYour previous reply could not be read. Reply again with only the JSON object described above: no prose, no code fences.`, { ...opts, json: true, repair: true });
   if (!again.ok) return again;
   const second = parse(again.text);
   return second !== null ? { ok: true, value: second, model: again.model, switched: first.switched ?? again.switched } : { ok: false, reason: "unavailable", message: "Your AI's answer couldn't be used. Try again, or pick another model in Settings." };

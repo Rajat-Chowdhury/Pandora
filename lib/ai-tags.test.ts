@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { checkApproved, MAX_TAGS, pickBatch, pickPlan, pickTags } from "./ai-tags";
+import { MAX_TAGS, pickBatch, pickTags } from "./ai-tags";
 
 const mine = ["motion", "components/button", "components/card", "dark-mode"];
 const ask = (answer: unknown) => pickTags(`\`\`\`json\n${JSON.stringify(answer)}\n\`\`\``, mine);
@@ -60,24 +60,4 @@ test("a batch tags each page, shares new tags across pages and adds at most 3 ne
     [], // the AI skipped page 3: saved untagged
   ]);
   expect(pickBatch("nope", 2, mine)).toBeNull();
-});
-
-test("a bulk import plans its few new tags once, and batches may use only those", () => {
-  const plan = { new: [
-    { tag: "components/marquee", closest_existing: "components/card", why_different: "scrolling strip" },
-    { tag: "Components/Marquees", why_different: "dup" }, // folds onto the first
-    { tag: "backgrounds", why_different: "new root" }, // new top-level tags are allowed when nothing matches
-    { tag: "components/globe", why_different: "3d globe" },
-  ] };
-  const approved = pickPlan(JSON.stringify(plan), mine, 40)!;
-  expect(approved).toEqual(["components/marquee", "background", "components/globe"]);
-  const batch = { pages: [
-    { i: 0, existing: ["motion"], new: [{ tag: "components/marquees", why_different: "x" }] }, // approved, via its plural
-    { i: 1, new: [{ tag: "components/orbit", closest_existing: "components/card", why_different: "not planned" }] },
-  ] };
-  expect(pickBatch(JSON.stringify(batch), 2, mine, approved)).toEqual([["motion", "components/marquee"], ["components/card"]]);
-});
-
-test("approved tags coming back from the browser are re-checked", () => {
-  expect(checkApproved(["components/marquee", "backgrounds", "motion", "a/b/c/d", 5], mine)).toEqual(["components/marquee", "background"]);
 });

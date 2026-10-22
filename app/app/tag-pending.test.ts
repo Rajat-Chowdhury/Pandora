@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ runJson: vi.fn(), setItemTags: vi.fn(), updates: [] as unknown[], items: [] as unknown[], itemTags: [] as unknown[] }));
+const m = vi.hoisted(() => ({ runJson: vi.fn(), setItemTags: vi.fn(), saveItem: vi.fn(), updates: [] as unknown[], items: [] as unknown[], itemTags: [] as unknown[] }));
 // Every query chain resolves to the table's canned rows; updates are recorded.
 const rows = (table: string) => (table === "items" ? m.items : table === "item_tags" ? m.itemTags : []) as unknown[];
 const chain = (table: string, single = false): unknown => new Proxy({}, {
@@ -11,15 +11,15 @@ const chain = (table: string, single = false): unknown => new Proxy({}, {
 });
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getClaims: async () => ({ data: { claims: { sub: "user-1" } } }) }, from: chain }) }));
 vi.mock("@/lib/ai", () => ({ runJson: m.runJson, runAi: vi.fn(), listModels: vi.fn(), sharedAiEnabled: () => true, PROVIDERS: [], AI_MESSAGES: {}, SHARED_DAILY_CALLS: 60, AiError: class {} }));
-vi.mock("@/lib/link-preview", () => ({ aiScreenshot: async () => null, getPreview: vi.fn() }));
+vi.mock("@/lib/link-preview", () => ({ aiScreenshot: async () => null, getPreview: async () => ({ title: "T", description: "", siteName: "S", text: "", image: null, favicon: null }) }));
 vi.mock("@/lib/secret-box", () => ({ open: vi.fn(), seal: vi.fn() }));
-vi.mock("./actions", () => ({ saveItem: vi.fn(), setItemTags: m.setItemTags }));
+vi.mock("./actions", () => ({ saveItem: m.saveItem, setItemTags: m.setItemTags }));
 vi.mock("@/lib/ai-search", () => ({ parseSearch: vi.fn(), SEARCH_SYSTEM: "", searchPrompt: vi.fn() }));
-vi.mock("@/lib/ai-tags", () => ({ ADD_CHUNK: 10, MAX_ADD: 10, checkApproved: vi.fn(), pickBatch: vi.fn(), TAG_SYSTEM: "", tagBatchPrompt: () => "" }));
+vi.mock("@/lib/ai-tags", () => ({ ADD_CHUNK: 10, MAX_ADD: 10, pickBatch: vi.fn(), TAG_SYSTEM: "", tagBatchPrompt: () => "" }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: () => true }));
 vi.mock("@/lib/ai-order", () => ({ validAiOrder: vi.fn() }));
-vi.mock("@/lib/url", () => ({ normalizeUrl: vi.fn(), parseUrl: vi.fn(), repeatedImages: vi.fn() }));
-import { retagWithAi, tagPending } from "./ai-actions";
+vi.mock("@/lib/url", () => ({ normalizeUrl: (u: URL) => u.href, parseUrl: (s: string) => new URL(s), repeatedImages: () => new Set() }));
+import { addWithAi, retagWithAi, tagPending } from "./ai-actions";
 
 const link = (id: string, tagged = false) => ({ id, url: `https://${id}.test`, title: id, description: "", site_name: null, thumb_path: null, note: null, item_tags: tagged ? [{ tag_id: "t" }] : [] });
 beforeEach(() => { m.updates.length = 0; m.setItemTags.mockResolvedValue({ ok: true }); });
@@ -57,4 +57,17 @@ test("Retag with AI replaces one card's tags and returns the new ones; a failed 
   m.runJson.mockResolvedValueOnce({ ok: false, reason: "quota", message: "You've used today's free Pandora AI." });
   expect(await retagWithAi("d")).toEqual({ error: "You've used today's free Pandora AI." });
   expect(m.setItemTags).not.toHaveBeenCalled();
+});
+
+test("links the AI couldn't tag are flagged for the catch-up; tagged ones aren't", async () => {
+  m.items = []; // no duplicates
+  m.saveItem.mockImplementation(async () => ({ id: "new" }));
+  m.runJson.mockResolvedValueOnce({ ok: true, value: [["layout/grid"], []], model: "pandora-ai" });
+  await addWithAi(["https://one.test", "https://two.test"]);
+  expect(m.saveItem.mock.calls.map(([i]) => i.needsTag)).toEqual([false, true]); // the AI found nothing for two.test
+
+  m.saveItem.mockClear();
+  m.runJson.mockResolvedValueOnce({ ok: false, reason: "unavailable", message: "busy" });
+  expect(await addWithAi(["https://three.test", "https://four.test"], { orphanIfAiDown: true })).toMatchObject({ aiDown: "busy" });
+  expect(m.saveItem.mock.calls.map(([i]) => i.needsTag)).toEqual([true, true]); // AI down: saved untagged, tagged later
 });
