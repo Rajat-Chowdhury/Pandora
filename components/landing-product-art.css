@@ -12,8 +12,8 @@
 [data-usage-scroll] .ai-usage-copy { padding-top: 16px; }
 .landing-product-preview .ai-usage-aura { position: absolute; z-index: -1; inset: -12px; height: 210px; filter: blur(28px); opacity: .4; pointer-events: none; }
 .landing-product-preview { isolation: isolate; }
-.ai-usage-art .landing-product-composer { width: 460px; left: 30px; top: 42px; transform: scale(1.08); transform-origin: left top; }
-.ai-usage-art .landing-product-search { width: 460px; left: 30px; top: 76px; transform: scale(1.08); transform-origin: left top; }
+.ai-usage-art .landing-product-composer, .ai-usage-art .landing-product-search { width: 460px; left: 30px; top: 50%; transform: translateY(-50%) scale(1.08); transform-origin: left center; }
+.ai-usage-art :is(.landing-product-composer, .landing-product-search) > [inert] { position: relative; }
 .ai-usage-art .landing-product-tags { width: min(320px, calc(100% - 48px)); top: -40px; transform: translateX(-50%); transform-origin: center top; }
 .ai-usage-art .reference-card { width: 100%; }
 .landing-product-preview :is(.workspace-composer, .reference-card) { background: var(--card); }
@@ -27,8 +27,20 @@
 .landing-card-art-graph::before { display: none; }
 .landing-card-art-composer::before, .landing-card-art-tags::before { display: none; }
 .landing-card-art .landing-tile-mesh { opacity: .7; }
+.landing-card-art-composer .landing-product-composer { top: 50%; transform: translateY(-50%) scale(.95); }
+.landing-card-art-composer .landing-product-composer > [inert] { position: relative; }
+.landing-bento-hero [data-feature-graph-items] { transform: scale(1.12); transform-origin: 50% 45%; }
+.landing-card-art-tags .landing-product-tags { top: auto; bottom: 32px; transform: translateX(-50%) scale(1.12); transform-origin: center bottom; }
+@media (min-width: 900px) {
+  .landing-card-art-tags .landing-product-tags { top: -40px; bottom: auto; transform-origin: center top; }
+}
 
 @media (max-width: 1100px) { .landing-product-tags { transform: translate(-50%, -50%) scale(1); } }
+@media (max-width: 600px) {
+  .landing-card-art-tags .landing-product-tags { top: auto; bottom: 24px; transform: translateX(-50%); }
+  .ai-usage-art .landing-product-tags { top: auto; bottom: 24px; transform: translateX(-50%); }
+  .ai-usage-art:has(.landing-product-tags) { mask-image: linear-gradient(black calc(100% - 8px), transparent); }
+}
 .ai-usage-copy h3 { font-size: 17px; line-height: 1.3; letter-spacing: -0.02em; }
 .ai-usage-art .landing-tile-mesh { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
 .ai-usage-art .landing-tile-mesh::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in oklch, var(--background) 60%, transparent), color-mix(in oklch, var(--background) 42%, transparent)); }

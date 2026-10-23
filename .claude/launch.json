@@ -3,14 +3,20 @@
   "configurations": [
     {
       "name": "pandora",
-      "runtimeExecutable": "npx",
-      "runtimeArgs": ["next", "dev", "-p", "3100"],
+      "url": "http://localhost:3100",
       "port": 3100
     },
     {
       "name": "pandora-running",
       "url": "http://localhost:3100",
       "port": 3100
+    },
+    {
+      "name": "pandora-start",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["next", "dev", "-p", "3100"],
+      "port": 3100,
+      "autoPort": false
     }
   ]
 }

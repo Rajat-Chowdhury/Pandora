@@ -1,9 +1,11 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 import { open } from "./secret-box";
 import { SHARED_DAILY_CALLS } from "./ai-usage";
+import { withAiWork } from "./ai-work";
+import { currentOperation, checkOperation, operationSignal } from "./workspace-operation";
 
 // Pandora AI (D-279): everyone gets free shared AI through one OmniRoute gateway that pools free-tier providers and
 // falls through them as quotas run out; a direct OpenRouter key backs it up. Users may still bring their own keys
@@ -53,11 +55,13 @@ export const redact = (text: string) => text.replace(/[A-Za-z0-9_\-]{24,}/g, "[r
 async function call(url: string, init: RequestInit, timeout = TIMEOUT) {
   let res: Response;
   try {
-    res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeout) });
+    checkOperation();
+    res = await fetch(url, { ...init, signal: operationSignal(timeout) });
     // A provider's 5xx ("high demand", overloaded) is usually over in a second or two: one retry, like the Anthropic SDK's.
     if (res.status >= 500) {
       await new Promise((r) => setTimeout(r, 1500));
-      res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeout) });
+      checkOperation();
+      res = await fetch(url, { ...init, signal: operationSignal(timeout) });
     }
   } catch (err) {
     console.warn(`AI call failed: ${new URL(url).host}`, err instanceof Error ? err.name : err); // network error or timeout
@@ -197,7 +201,7 @@ export async function complete(provider: Provider | "omniroute", key: string, mo
         },
       ],
       ...(FALLBACK_MODELS.has(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
-    });
+    }, { signal: currentOperation()?.signal });
     if (res.stop_reason === "refusal") throw new AiError("unavailable");
     return res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
   } catch (err) {
@@ -212,6 +216,10 @@ export async function complete(provider: Provider | "omniroute", key: string, mo
  * A model that can't read images (a 400) is asked again without them, so screenshots never cost a working setup.
  */
 export async function runAi(supabase: SupabaseClient<Database>, system: string, prompt: string, opts: AiOptions = {}, only?: Provider): Promise<AiResult> {
+  return withAiWork(supabase,()=>runSelectedAi(supabase,system,prompt,opts,only));
+}
+
+async function runSelectedAi(supabase: SupabaseClient<Database>, system: string, prompt: string, opts: AiOptions, only?: Provider): Promise<AiResult> {
   let query = supabase.from("ai_connections").select("user_id,provider,model,key_ciphertext,status,position,checked_at").order("position");
   if (only) query = query.eq("provider", only);
   // Position zero is the explicit selection; no zero means Pandora AI. Never skip a failed selection.
@@ -249,19 +257,29 @@ export async function runAi(supabase: SupabaseClient<Database>, system: string, 
 }
 
 /**
- * Pandora AI (D-279): one call from the shared free pool. The daily budget is taken first, atomically in the database
- * (take_shared_ai only ever counts up, so it can't be reset from the browser). OmniRoute picks a free provider and
- * falls through them as quotas run out. There's no server-side backup (D-323): an OpenRouter key is something users add
- * themselves under Settings → Advanced, and explicitly select the service to use.
+ * Reserve a daily slot before contacting Pandora AI; only the server can charge or release it (D-369).
+ * The included JSON repair follows an already charged response and needs no second slot.
  */
 async function askShared(supabase: SupabaseClient<Database>, system: string, prompt: string, opts: AiOptions): Promise<AiResult> {
-  // Check the allowance first, count the use only once Pandora AI answers: a busy gateway doesn't cost you a use.
-  // shortcut: two requests at the very same moment can both pass the check and land one over the limit; rate limits keep that tiny.
-  const { data: used, error } = await supabase.rpc("shared_ai_used");
-  if (error) return { ok: false, reason: "unavailable", message: AI_MESSAGES.unavailable };
-  if (!opts.repair && (used ?? 0) >= SHARED_DAILY_CALLS) return { ok: false, reason: "quota", message: SHARED_SPENT }; // a repair belongs to an answered, counted call
+  let admin: SupabaseClient<Database> | undefined;
+  let reservation: string | undefined;
   const ask = (o: AiOptions) => complete("omniroute", process.env.OMNIROUTE_KEY!, process.env.OMNIROUTE_MODEL || "auto", system, prompt, o);
   try {
+    if (!opts.repair) {
+      const { data: claims, error: authError } = await supabase.auth.getClaims();
+      const key = process.env.SUPABASE_SECRET_KEY;
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      if (authError || !claims?.claims.sub || !key || !url) throw new AiError("unavailable");
+      admin = createClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+      const operation=currentOperation();
+      const { data, error } = operation
+        ? await admin.rpc("reserve_operation_ai",{p_user:claims.claims.sub,p_operation:operation.id})
+        : await admin.rpc("reserve_shared_ai", { p_user_id: claims.claims.sub });
+      if (error) throw new AiError("unavailable");
+      if (data === null) return { ok: false, reason: "quota", message: SHARED_SPENT };
+      if (typeof data !== "string" || !data) throw new AiError("unavailable");
+      reservation = data;
+    }
     let text: string;
     try {
       text = await ask(opts);
@@ -269,9 +287,19 @@ async function askShared(supabase: SupabaseClient<Database>, system: string, pro
       if (!(err instanceof AiError && err.reason === "model" && opts.images?.length)) throw err;
       text = await ask({ ...opts, images: [] }); // a free model that can't read screenshots tags from text
     }
-    if (!opts.repair) await supabase.rpc("take_shared_ai", { p_limit: SHARED_DAILY_CALLS });
+    if (!text.trim()) throw new AiError("unavailable");
+    if (reservation && admin) {
+      const { data, error } = await admin.rpc("finish_shared_ai", { p_reservation: reservation, p_success: true });
+      if (error || data !== true) throw new AiError("unavailable");
+    }
     return { ok: true, text, model: "pandora-ai" };
   } catch (err) {
+    if (reservation && admin) {
+      try {
+        const { error } = await admin.rpc("finish_shared_ai", { p_reservation: reservation, p_success: false });
+        if (error) console.warn("Pandora AI slot release unavailable; the hold will expire.");
+      } catch { console.warn("Pandora AI slot release unavailable; the hold will expire."); }
+    }
     // Never "your key was rejected": these are Pandora's keys, not yours.
     const reason = err instanceof AiError && err.reason === "quota" ? "quota" : "unavailable";
     return { ok: false, reason, message: "Pandora AI is busy right now. Tag by hand, or try again in a minute." };

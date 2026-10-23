@@ -1,6 +1,9 @@
 import { afterEach, expect, test, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("./ai-work",()=>({withAiWork:async (_db:unknown,work:()=>Promise<unknown>)=>work()}));
+const { adminRpc } = vi.hoisted(() => ({ adminRpc: vi.fn() }));
+vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ rpc: adminRpc }) }));
 vi.mock("./secret-box", () => ({ open: (sealed: string) => sealed })); // keys in these tests are plain
 const { AI_MESSAGES, classify, complete, listModels, redact, runAi } = await import("./ai");
 
@@ -111,25 +114,35 @@ test("an exhausted selected provider never calls another connection or Pandora",
   expect(hosts).toEqual(["generativelanguage.googleapis.com", "generativelanguage.googleapis.com"]);
 });
 
-test("Pandora AI counts a use only when it answers, and never twice for a JSON repair", async () => {
-  vi.stubEnv("OMNIROUTE_URL", "https://ai.test/v1");
-  vi.stubEnv("OMNIROUTE_KEY", "k");
-  const empty = { order: () => empty, eq: () => empty, then: (done: (r: { data: [] }) => void) => done({ data: [] }) }; // no own keys
-  let used = 59;
-  const counted: string[] = [];
-  const supabase = { from: () => ({ select: () => empty }), rpc: async (name: string) => (name === "shared_ai_used" ? { data: used } : (counted.push(name), used++, { data: true })) };
-  let reply: Response | null = new Response("{}", { status: 503 });
-  vi.stubGlobal("fetch", vi.fn(async () => reply ?? new Response(JSON.stringify({ choices: [{ message: { content: '{"ok":1}' } }] }), { status: 200 })));
-
-  // Busy gateway: no use spent.
-  expect(await runAi(supabase as never, "sys", "hi")).toMatchObject({ ok: false, reason: "unavailable" });
-  expect(counted).toEqual([]);
-  // Answer: one use. A repair turn on top costs nothing.
-  reply = null;
-  expect(await runAi(supabase as never, "sys", "hi")).toMatchObject({ ok: true, model: "pandora-ai" });
-  expect(await runAi(supabase as never, "sys", "hi", { repair: true })).toMatchObject({ ok: true });
-  expect(counted).toEqual(["take_shared_ai"]);
-  // Allowance used up: refused before calling the gateway.
-  expect(await runAi(supabase as never, "sys", "hi")).toMatchObject({ ok: false, reason: "quota" });
-  vi.unstubAllEnvs();
+test("Pandora AI reserves before fetching, releases failure and charges once with included repair", async () => {
+  vi.stubEnv("OMNIROUTE_URL", "https://ai.test/v1"); vi.stubEnv("OMNIROUTE_KEY", "k");
+  vi.stubEnv("SUPABASE_SECRET_KEY", "server-key"); vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://db.test");
+  const empty = { order: () => empty, then: (done: (r: { data: [] }) => void) => done({ data: [] }) };
+  const supabase = { from: () => ({ select: () => empty }), auth: { getClaims: async () => ({ data: { claims: { sub: "verified-user" } } }) } };
+  let used=59; let held=false; let fail=true;
+  const events: string[]=[];
+  adminRpc.mockImplementation(async (name: string,args: { p_success?: boolean; p_user_id?: string }) => {
+    events.push(name + (name === "finish_shared_ai" ? ":"+args.p_success : ""));
+    if(name === "reserve_shared_ai") { expect(args.p_user_id).toBe("verified-user"); if(used+(held?1:0)>=60)return {data:null}; held=true;return {data:"reservation"}; }
+    if(args.p_success) used++; held=false; return {data:true};
+  });
+  const fetch=vi.fn(async () => {events.push("fetch");return fail ? new Response("{}",{status:503}) : new Response(JSON.stringify({choices:[{message:{content:'{"ok":1}'}}]}),{status:200});});
+  vi.stubGlobal("fetch",fetch);
+  expect(await runAi(supabase as never,"sys","hi")).toMatchObject({ok:false,reason:"unavailable"});
+  expect(used).toBe(59); expect(held).toBe(false);
+  expect(events).toEqual(["reserve_shared_ai","fetch","fetch","finish_shared_ai:false"]);
+  fail=false; events.length=0;
+  expect(await runAi(supabase as never,"sys","hi")).toMatchObject({ok:true});
+  expect(events).toEqual(["reserve_shared_ai","fetch","finish_shared_ai:true"]);
+  expect(await runAi(supabase as never,"sys","hi",{repair:true})).toMatchObject({ok:true});
+  expect(used).toBe(60);
+  const calls=fetch.mock.calls.length;
+  expect(await runAi(supabase as never,"sys","hi")).toMatchObject({ok:false,reason:"quota"});
+  expect(fetch).toHaveBeenCalledTimes(calls);
+  adminRpc.mockResolvedValue({error:{message:"unavailable"}});
+  expect(await runAi(supabase as never,"sys","hi")).toMatchObject({ok:false,reason:"unavailable"});
+  expect(fetch).toHaveBeenCalledTimes(calls);
+  vi.stubEnv("SUPABASE_SECRET_KEY", "");
+  expect(await runAi(supabase as never,"sys","hi")).toMatchObject({ok:false,reason:"unavailable"});
+  expect(fetch).toHaveBeenCalledTimes(calls);
 });

@@ -1,10 +1,11 @@
+vi.mock("@/lib/workspace-operation",()=>({withWorkspaceOperation:async (_db:unknown,_kind:unknown,_id:unknown,work:()=>Promise<unknown>)=>work(),checkOperation:()=>{},currentOperation:()=>undefined}));
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const m = vi.hoisted(() => ({ claims: vi.fn(), from: vi.fn(), select: vi.fn(), eq: vi.fn(), single: vi.fn(), allowed: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getClaims: m.claims }, from: m.from }) }));
 vi.mock("@/lib/secret-box", () => ({ open: (value: string) => value, seal: vi.fn() }));
-vi.mock("@/lib/rate-limit", () => ({ rateLimit: m.allowed }));
+vi.mock("@/lib/rate-limit", () => ({ sharedRateLimit: m.allowed, saveCapacity: async () => null, LIMIT_MESSAGE: "Try again shortly" }));
 vi.mock("@/lib/ai", () => ({ AI_MESSAGES: {}, AiError: class {}, listModels: vi.fn(), PROVIDERS: ["gemini", "openai"], runAi: vi.fn(), runJson: vi.fn(), SHARED_DAILY_CALLS: 60, sharedAiEnabled: vi.fn() }));
 vi.mock("@/lib/ai-search", () => ({ parseSearch: vi.fn(), SEARCH_SYSTEM: "", searchPrompt: vi.fn() }));
 vi.mock("@/lib/ai-tags", () => ({ ADD_CHUNK: 10, MAX_ADD: 10, pickBatch: vi.fn(), TAG_SYSTEM: "", tagBatchPrompt: vi.fn() }));

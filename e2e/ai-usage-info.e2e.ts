@@ -30,10 +30,11 @@ for (const width of [390, 1280]) test(`AI usage cards on the landing page, empty
   expect(tags!.y + tags!.height).toBeLessThan(art!.y + art!.height);
   const reference = await tagPreview.locator(".reference-card").boundingBox();
   expect(Math.abs(reference!.x + reference!.width / 2 - art!.x - art!.width / 2)).toBeLessThan(1);
-  expect(art!.y - reference!.y).toBeCloseTo(40, 0);
+  if (width <= 600) expect(art!.y + art!.height - reference!.y - reference!.height).toBeCloseTo(24, 0);
+  else expect(art!.y - reference!.y).toBeCloseTo(40, 0);
   expect(reference!.y + reference!.height).toBeLessThan(art!.y + art!.height);
   const earlierArt = page.locator(".landing-card-art").first();
-  expect(await earlierArt.evaluate(element => getComputedStyle(element).height)).toBe(await landing.locator(".ai-usage-art").first().evaluate(element => getComputedStyle(element).height));
+  await expect(earlierArt).toHaveCSS("height", width < 900 ? "320px" : "400px"); // D-362 desktop framing; phones retain compact art.
   await expect.poll(() => landing.locator(".workspace-composer").first().evaluate(element => getComputedStyle(element, "::after").opacity)).toBe("0.55");
   await expect(page.locator("#stories .landing-heading")).toHaveCSS("text-align", "center");
   const cards = landing.locator("[data-card-glow-group] > article");
@@ -76,7 +77,7 @@ for (const width of [390, 1280]) test(`AI usage cards on the landing page, empty
   }
   await expect(compactGuide.locator("article").first().locator(":scope > svg")).toHaveClass(/lucide-plus/);
   expect(new Set(await compactGuide.locator("article > svg").evaluateAll(icons => icons.map(icon => getComputedStyle(icon).color))).size).toBe(1);
-  await expect(compactGuide.getByText("What stays unlimited", { exact: true })).toBeVisible();
+  await expect(compactGuide.getByText("Doesn’t use your AI allowance", { exact: true })).toBeVisible();
   await expect(compactGuide.locator("li.glow-ring")).toHaveCount(3);
   for (const chip of await compactGuide.locator("li.glow-ring").all()) await expect(chip).toHaveCSS("backdrop-filter", "blur(20px) saturate(1.1)");
   await expect(empty.locator("details, summary")).toHaveCount(0);
@@ -111,8 +112,8 @@ for (const width of [390, 1280]) test(`AI usage cards on the landing page, empty
   await expect(dialog).toContainText("Each Add counts as one use");
   await expect(dialog).toContainText("Manual tags & browsing");
   for (const art of await dialog.locator(".ai-usage-art").all()) expect((await art.boundingBox())!.height).toBe(320);
-  await expect(dialog.locator('.ai-usage-art [data-card-heading] [data-favorite-toggle]')).toHaveCount(1);
-  await expect(dialog.locator('.ai-usage-art [data-card-actions] button[aria-label^="Options for"]')).toHaveCount(1);
+  await expect(dialog.locator('.ai-usage-art [data-card-image] [data-favorite-toggle]')).toHaveCount(1);
+  await expect(dialog.locator('.ai-usage-art [data-card-heading] button[aria-label^="Options for"]')).toHaveCount(1);
   const moreInfo = dialog.locator("details");
   const scrollArea = dialog.getByRole("region", { name: "AI usage information", exact: true });
   const headerBefore = (await dialog.locator('[data-slot="dialog-header"]').boundingBox())!;
@@ -157,12 +158,12 @@ for (const width of [390, 1280]) test(`restored feature bento at ${width}px`, as
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const bento = page.locator(".landing-bento");
-  await bento.scrollIntoViewIfNeeded();
+  await bento.locator(".landing-bento-hero").scrollIntoViewIfNeeded();
   await expect(bento.locator("[data-scroll-through]")).toHaveCSS("opacity", "1", { timeout: 10000 });
   await expect(bento.locator(":scope > *")).toHaveCount(9);
   await expect(bento.getByText("The AI reuses your tags before inventing new ones.", { exact: true })).toBeVisible();
   const columns = await bento.evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(" ").length);
-  expect(columns).toBe(width < 1100 ? 2 : 6);
+  expect(columns).toBe(width <= 600 ? 1 : width < 1100 ? 2 : 6);
   for (const title of ["Nested tags", "No twin tags", "Ask in plain words", "AI enabled", "Import", "Share to Pandora", "Export anytime"]) await expect(bento.getByRole("heading", { name: title, exact: true })).toBeVisible();
   const icons = bento.locator(".landing-tile-icon, .landing-tile-logos svg");
   for (const icon of await icons.all()) {

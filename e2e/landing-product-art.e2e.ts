@@ -9,8 +9,8 @@ for (const width of [390, 1316]) test(`product art zooms the tags over shared me
   if (width > 1000) expect(await cards.evaluate(el => el.closest("section")!.getBoundingClientRect().height)).toBeGreaterThanOrEqual(1178);
   await expect(cards.locator(".landing-product-preview > [inert]")).toHaveCount(3);
   for (const preview of await page.locator(".landing-product-tags .reference-card").all()) {
-    await expect(preview.locator("[data-card-heading] [data-favorite-toggle]")).toHaveCount(1);
-    await expect(preview.locator('[data-card-actions] button[aria-label^="Options for"]')).toHaveCount(1);
+    await expect(preview.locator("[data-card-image] [data-favorite-toggle]")).toHaveCount(1);
+    await expect(preview.locator('[data-card-heading] button[aria-label^="Options for"]')).toHaveCount(1);
   }
   expect(await cards.locator(".landing-product-tags .reference-card").evaluate(el => {
     const card = el.getBoundingClientRect(), frame = el.closest(".landing-card-art")!.getBoundingClientRect();

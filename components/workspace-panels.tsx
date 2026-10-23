@@ -12,6 +12,7 @@ import { AiUsageInfo } from "@/components/ai-usage-info";
 import { PopupBody } from "@/components/ui/popup-body";
 import { AiUsageBalance } from "@/components/ai-usage-balance";
 import { SHARED_DAILY_CALLS } from "@/lib/ai-usage";
+import type { AccountIdentity } from "@/lib/auth-entry";
 
 export type WorkspacePanel = "add" | "filters" | "profile" | "settings" | "export" | "feedback" | "ai-usage" | null;
 // "add" is the real capture dialog (components/add-dialog.tsx); these are the simple panels.
@@ -24,13 +25,14 @@ const descriptions = {
   "ai-usage": `${SHARED_DAILY_CALLS} free AI uses daily. No API key needed.`,
 };
 
-export function WorkspacePanels({ panel, onClose, email, name, profileAvatar, interests, onReturnFocus, anchorRef, ...filters }: {
+export function WorkspacePanels({ panel, onClose, email, name, profileAvatar, interests, identity, onReturnFocus, anchorRef, ...filters }: {
   panel: WorkspacePanel;
   onClose: () => void;
   email: string;
   name?: string;
   profileAvatar?: string;
   interests?: string[];
+  identity?: AccountIdentity;
   onReturnFocus: () => void;
   anchorRef: RefObject<HTMLDivElement | null>;
 } & GraphFiltersProps) {
@@ -49,7 +51,7 @@ export function WorkspacePanels({ panel, onClose, email, name, profileAvatar, in
         {panel === "feedback" && <FeedbackForm />}
         {panel === "export" && <PopupBody><ExportOptions /></PopupBody>}
         {panel === "ai-usage" && <PopupBody data-usage-scroll role="region" aria-label="AI usage information" className="space-y-5"><AiUsageBalance key={email} account={email} /><AiUsageInfo illustrated moreInfo /></PopupBody>}
-        {panel === "profile" && <ProfileEditor name={name} avatar={profileAvatar} interests={interests} onSaved={onClose} />}
+        {panel === "profile" && <ProfileEditor name={name} avatar={profileAvatar} interests={interests} identity={identity} onSaved={onClose} />}
         {panel === "settings" && <PopupBody className="space-y-4">
           <AiSettings key={email} account={email} />
         </PopupBody>}

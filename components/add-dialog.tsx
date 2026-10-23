@@ -1,4 +1,7 @@
 "use client";
+import { useWorkspaceOperation } from "@/components/workspace-operation";
+import { useTabState } from "@/components/tab-sync";
+import { refreshWorkspace } from "@/lib/tab-sync";
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -16,6 +19,7 @@ import { canonicalTag, slugifyTagPath, tagColor } from "@/lib/tags";
 import { ADD_CHUNK, MAX_ADD } from "@/lib/ai-tags";
 import { announceAiResult, showManualTagHint } from "@/lib/ai-notice";
 import { queueAdd } from "@/lib/pending-adds";
+import { captureAction } from "@/lib/analytics";
 
 type Props = {
   open: boolean;
@@ -53,15 +57,15 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
   const rootColors = new Map(roots);
   const shared = initialUrl;
   const [ai, setAi] = useState<Ai>("checking");
-  const [text, setText] = useState(shared ?? draftUrl ?? "");
+  const [text, setText] = useTabState("add-draft",shared ?? draftUrl ?? "");
   const textInput = useRef<HTMLTextAreaElement>(null);
   const composer = useRef<HTMLFormElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const [ripple, setRipple] = useState<{ x: number; y: number; id: number } | null>(null);
-  const [tagMode, setTagMode] = useState(false);
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [tagMode, setTagMode] = useTabState("add-tag-mode",false);
+  const [selectedTags, setSelectedTags] = useTabState<string[]>("add-tags",[]);
   // Pasted links become removable chips, like Notion's link mentions (D-227); the box keeps only your words.
-  const [links, setLinks] = useState<string[]>([]);
+  const [links, setLinks] = useTabState<string[]>("add-links",[]);
   /** Puts `inserted` in place of text[start, end), with its links taken out as chips. False when it has no links. */
   const chipLinks = (box: HTMLTextAreaElement, start: number, end: number, inserted: string) => {
     const { urls } = parseAddText(inserted);
@@ -103,15 +107,15 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
   };
 
   // No AI and one link: a preview chip with a tag field above the pill.
-  const [preview, setPreview] = useState<LinkPreview | null>(null);
-  const [note, setNote] = useState("");
-  const [tags, setTags] = useState<string[]>([]);
+  const [preview, setPreview] = useTabState<LinkPreview | null>("add-preview",null);
+  const [note, setNote] = useTabState("add-note","");
+  const [tags, setTags] = useTabState<string[]>("add-preview-tags",[]);
   const [error, setError] = useState("");
   const [loading, startLoading] = useTransition();
   const [saving, startSaving] = useTransition();
 
-  const [run, setRun] = useState<{ label: string; done: number; total: number } | null>(null);
-  const cancelled = useRef(false);
+  const [run, setRun] = useTabState<{label:string;done:number;total:number}|null>("add-run",null);
+  const operation=useWorkspaceOperation("add");
   const [failures, setFailures] = useState<Failure[]>([]);
   const [already, setAlready] = useState<{ id: string; title: string }[]>([]); // links you typed that you already have
   const alreadyCount = useRef(0);
@@ -137,16 +141,23 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
   };
   const close = () => {
     if (persistent) return;
-    if (run) return; // a running add finishes (or stops) first
+    if (run || operation.operation) return; // a running add finishes (or stops) first
     reset();
     setOpen(false);
   };
 
   const loadPreview = (url: string) =>
     startLoading(async () => {
-      const res = await previewLink(url);
-      setPreview("error" in res ? null : res);
-      setError("error" in res ? res.error : "");
+      const id=operation.begin();
+      if(!id)return;
+      setRun({label:"Reading link…",done:0,total:0});
+      try {
+        const res = await previewLink(url,id);
+        if(operation.wasStopped(id) || ("cancelled" in res && res.cancelled))return;
+        setPreview("error" in res ? null : res);
+        setError("error" in res ? res.error : "");
+      } catch {setError("Couldn't read this link. Try again.");}
+      finally {operation.finish(id);setRun(null);}
     });
 
   /** One Undo for everything an add saved, however many links that was. */
@@ -159,7 +170,7 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
           const res = await deleteItems(ids);
           if ("error" in res) return void toast.error(res.error);
           toast(ids.length === 1 ? "Removed it" : `Removed ${res.deleted} links`);
-          router.refresh();
+          refreshWorkspace(router);
         },
       },
     });
@@ -167,7 +178,7 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
   const done = () => {
     reset();
     setOpen(false);
-    router.refresh();
+    refreshWorkspace(router);
   };
 
   type AddOpts = { parentId?: string; extraTags?: string[]; context?: string };
@@ -179,10 +190,12 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
     const ids: string[] = [];
     let stopped = "";
     let aiDown = "";
-    cancelled.current = false;
-    for (let i = 0; i < urls.length && !cancelled.current; i += ADD_CHUNK) {
+    const operationId=operation.begin();
+    if(!operationId)return {ids,stopped:"Another Add is running. Wait for it to finish.",aiDown};
+    for (let i = 0; i < urls.length; i += ADD_CHUNK) {
       setRun({ label, done: i, total: urls.length });
-      const res = await addWithAi(urls.slice(i, i + ADD_CHUNK), { ...opts, orphanIfAiDown: true }).catch(() => ({ error: "Lost the connection." }));
+      const res = await addWithAi(urls.slice(i, i + ADD_CHUNK), { ...opts, operationId, orphanIfAiDown: true }).catch(() => ({ error: "Lost the connection." }));
+      if("cancelled" in res && res.cancelled){if("added" in res)ids.push(...res.added.map(a=>a.id));stopped="Stopped. Already saved links were kept.";break;}
       announceAiResult(res);
       if ("aiError" in res || "error" in res) {
         stopped = `${"aiError" in res ? res.aiError.error : res.error} The other ${urls.length - i} weren't added.`;
@@ -193,6 +206,7 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
       setFailures((f) => [...f, ...res.skipped.filter((s) => !s.duplicateId).map((s) => ({ url: s.url, reason: s.reason }))]);
     }
     setRun(null);
+    operation.finish(operationId);
     return { ids, stopped, aiDown };
   };
 
@@ -201,6 +215,7 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
     if (aiDown && ids.length) showManualTagHint();
     if (!ids.length) return void (!stopped && toast("Nothing new to add: those links are already in your library."));
     const had = alreadyCount.current ? ` · ${alreadyCount.current} already in your library` : "";
+    captureAction("import_completed", ids.length);
     undoable(`${ids.length} link${ids.length === 1 ? "" : "s"} added${had}`, ids);
     done();
     onBulkAdded?.(ids);
@@ -208,12 +223,16 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
 
   /** One link, added and tagged (D-102). A component library stays one node, tagged by what it collects (D-227). */
   const autoAdd = async (href: string, context: string, extraTags: string[]) => {
+    const operationId=operation.begin();
+    if(!operationId)return;
+    let manual=false;
     try {
       setRun({ label: "Reading and tagging…", done: 0, total: 0 });
-      const first = await addWithAi([href], { orphanIfAiDown: true, extraTags, context });
+      const first = await addWithAi([href], { orphanIfAiDown: true, extraTags, context, operationId });
+      if("cancelled" in first && first.cancelled && !("added" in first && first.added.length))return;
       announceAiResult(first);
       if ("error" in first) return setError(first.error);
-      if ("aiError" in first) return (setNote(context), loadPreview(href)); // no AI after all: tag it yourself
+      if ("aiError" in first) {manual=true;setNote(context);return;} // no AI after all: tag it yourself
       const site = first.added[0];
       const parentId = site?.id ?? first.skipped[0]?.duplicateId;
       if (!site) {
@@ -222,21 +241,24 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
         return parentId && onSaved?.(parentId);
       }
       undoable(first.aiDown ? `Added “${site.title}” without AI tagging` : `Added “${site.title}”${site.tags.length ? ` · ${site.tags.join(", ")}` : ""}`, [site.id]);
+      captureAction("link_saved", 1);
       done();
       onSaved?.(site.id);
     } catch {
-      // The request never reached us: probably offline after all.
-      if (queueAdd(href)) {
+      if(operation.wasStopped(operationId))return;
+      if (!navigator.onLine && queueAdd(href)) {
         toast("You're offline. This link will be added when you're back.");
         done();
       } else setError("Couldn't reach Pandora. Check your connection and try again.");
     } finally {
+      operation.finish(operationId);
       setRun(null);
+      if(manual)loadPreview(href);
     }
   };
 
   const submit = (raw = text) => {
-    if (run || loading || saving) return;
+    if (run || operation.operation || loading || saving) return;
     if ((raw.trim() || links.length) && addButton.current && composer.current && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const button = addButton.current.getBoundingClientRect(), form = composer.current.getBoundingClientRect();
       setRipple({ x: button.left + button.width / 2 - form.left, y: button.top + button.height / 2 - form.top, id: performance.now() });
@@ -304,15 +326,20 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
   const save = () =>
     startSaving(async () => {
       if (!preview) return;
-      const res = await saveItem({ url: preview.url, title: preview.title, description: preview.description, note, image: preview.image, favicon: preview.favicon, siteName: preview.siteName, tags: [...extraTags, ...tags] });
+      const operationId=operation.begin();
+      if(!operationId)return;
+      try {
+      const res = await saveItem({ url: preview.url, title: preview.title, description: preview.description, note, image: preview.image, favicon: preview.favicon, siteName: preview.siteName, tags: [...extraTags, ...tags], operationId });
       if (!("id" in res)) return setError(res.error);
+      captureAction("link_saved", 1);
       undoable(`Saved “${preview.title}”`, [res.id]);
       showManualTagHint();
       done();
       onSaved?.(res.id);
+      } finally {operation.finish(operationId);}
     });
 
-  const running = run !== null;
+  const running = run !== null || !!operation.operation;
   const busy = loading || saving || running || (ai === "checking" && !!(shared ?? draftUrl)); // a starting link waits on the AI check
   useEffect(() => {
     onBusyChange?.(busy);
@@ -332,7 +359,7 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
             <p className="truncate text-sm">{preview.title}</p>
             <TagInput value={tags} onChange={setTags} existing={existingTags} rootColors={rootColors} />
           </div>
-          <Button size="sm" onClick={save} disabled={saving || !!preview.duplicate}>
+          <Button size="sm" onClick={save} disabled={saving || running || !!preview.duplicate}>
             {saving ? "Saving…" : "Save"}
           </Button>
         </div>
@@ -394,7 +421,7 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
         rootColors={rootColors} existingTags={existingTags} tagMode={tagMode}
         onTagModeChange={next => { setTagMode(next); if (!next) requestAnimationFrame(() => textInput.current?.focus()); }}
         running={running} submitDisabled={(!text.trim() && !links.length) || loading || saving}
-        onSubmit={submit} onClose={persistent ? undefined : close} onStop={() => (cancelled.current = true)}
+        onSubmit={submit} onClose={persistent ? undefined : close} onStop={()=>void operation.stop()} stopping={operation.operation?.status==="cancel_requested"}
         status={<AiStatusIcon available={ai === "ok"} checking={ai === "checking"} message={hint} onSettings={onSettings} />}
         ripple={ripple && <span key={ripple.id} aria-hidden className="workspace-add-ripple" style={{ left: ripple.x, top: ripple.y }} onAnimationEnd={() => setRipple(null)} />}
         input={<><label htmlFor="add-text" className="sr-only">Links, and what they are</label><AddTextField

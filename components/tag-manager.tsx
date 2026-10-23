@@ -1,4 +1,5 @@
 "use client";
+import { refreshWorkspace } from "@/lib/tab-sync";
 
 import { ArrowRight, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -36,7 +37,7 @@ export function TagManager({ open, onOpenChange, tags, items, rootColors }: Prop
       if ("error" in res) return void toast.error(res.error);
       toast(done);
       setEditing(null);
-      router.refresh();
+      refreshWorkspace(router);
     });
 
   return (

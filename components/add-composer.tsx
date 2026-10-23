@@ -10,7 +10,7 @@ import { tagColor } from "@/lib/tags";
 import "./add-composer.css";
 
 /** Workspace presentation only: callers own parsing, persistence and local demo state. */
-export function AddComposer({ formRef, submitRef, links, onLinksChange, tags, onTagsChange, rootColors, existingTags, tagMode, onTagModeChange, running = false, submitDisabled, onSubmit, onClose, onStop, input, status, ripple, suggestions }: {
+export function AddComposer({ formRef, submitRef, links, onLinksChange, tags, onTagsChange, rootColors, existingTags, tagMode, onTagModeChange, running = false, submitDisabled, onSubmit, onClose, onStop, stopping=false, input, status, ripple, suggestions }: {
   formRef?: Ref<HTMLFormElement>;
   submitRef?: Ref<HTMLButtonElement>;
   links: string[];
@@ -26,6 +26,7 @@ export function AddComposer({ formRef, submitRef, links, onLinksChange, tags, on
   onSubmit: () => void;
   onClose?: () => void;
   onStop?: () => void;
+  stopping?:boolean;
   input: ReactNode;
   status: ReactNode;
   ripple?: ReactNode;
@@ -56,14 +57,14 @@ export function AddComposer({ formRef, submitRef, links, onLinksChange, tags, on
         {tags.map(name => <TagChip key={name} name={name} color={tagColor(name, rootColors)} disabled={running} onRemove={() => onTagsChange(tags.filter(tag => tag !== name))} />)}
       </div>}
       {/* Keep flex gaps mounted so only the reveal height changes on toggle. */}
-      <div className="min-h-0"><CollapsibleContent className="composer-tags-reveal"><ComposerTags disabled={running} value={tags} onChange={onTagsChange} existing={existingTags} onExit={() => onTagModeChange(false)} /></CollapsibleContent></div>
+      <div className="min-h-0"><CollapsibleContent className="composer-tags-reveal"><ComposerTags disabled={running} value={tags} onChange={onTagsChange} existing={existingTags} rootColors={rootColors} onExit={() => onTagModeChange(false)} /></CollapsibleContent></div>
       {/* Row 3: actions. Close on the left; AI status, tags and Add on the right. */}
       <div className="flex items-center gap-2">
         {onClose && <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" aria-label="Close" title="Close (Esc)" disabled={running} onClick={onClose}><X aria-hidden /></Button>}
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {status}
           <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" aria-label="Add a tag" aria-pressed={tagMode} title="Toggle tag mode" disabled={running} onClick={() => onTagModeChange(!tagMode)}><Tags aria-hidden />{tags.length > 0 && <span className="sr-only">{tags.length} selected</span>}</Button>
-          {running ? <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" aria-label="Stop after this batch" title="Stop after this batch" onClick={onStop}><Square aria-hidden className="size-3.5 fill-current" /></Button>
+          {running ? <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" aria-label={stopping?"Stopping Add":"Stop Add"} title={stopping?"Stopping…":"Stop Add"} disabled={stopping} onClick={onStop}><Square aria-hidden className="size-3.5 fill-current" /></Button>
             : <Button ref={submitRef} type="submit" size="icon" className="workspace-add size-10 shrink-0 overflow-hidden rounded-full" aria-label="Add" disabled={submitDisabled} onPointerMove={event => {
               const box = event.currentTarget.getBoundingClientRect();
               event.currentTarget.style.setProperty("--pointer-x", `${event.clientX - box.left}px`);

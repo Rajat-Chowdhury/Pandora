@@ -1,3 +1,6 @@
+/* The shared composer's focus-within border indicates focus for its tag input. */
+.workspace-composer input[cmdk-input]:focus-visible { outline: none !important; }
+
 @media (prefers-reduced-motion: no-preference) {
   .workspace-composer .composer-tags-reveal[data-state="open"] {
     animation: composer-tags-open 280ms cubic-bezier(0.2, 0, 0.2, 1);

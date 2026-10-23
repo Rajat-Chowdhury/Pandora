@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
 
   const failed: { title: string; error: string }[] = [];
   for (const item of seed) {
-    const res = await saveItem(item);
+    const res = await saveItem({ ...item, source: "import" });
     if (!("id" in res)) failed.push({ title: item.title, error: res.error });
   }
   return NextResponse.json({ saved: seed.length - failed.length, total: seed.length, failed });

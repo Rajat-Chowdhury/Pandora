@@ -4,7 +4,7 @@ const { insert, getClaims, createClient, rateLimit } = vi.hoisted(() => ({
   insert: vi.fn(), getClaims: vi.fn(), createClient: vi.fn(), rateLimit: vi.fn(),
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient }));
-vi.mock("@/lib/rate-limit", () => ({ sharedRateLimit: rateLimit }));
+vi.mock("@/lib/rate-limit", () => ({ sharedRateLimit: rateLimit, LIMIT_MESSAGE: "Request limit reached or safety checks unavailable. Please try again shortly." }));
 import { submitFeedback } from "./feedback";
 
 beforeEach(() => {
@@ -35,7 +35,7 @@ test("requires a verified session and rate limits submissions", async () => {
   getClaims.mockResolvedValueOnce({ data: null });
   expect((await send("Suggestion")).message).toContain("Sign in");
   rateLimit.mockReturnValueOnce(false);
-  expect((await send("Suggestion")).message).toContain("wait a minute");
+  expect((await send("Suggestion")).message).toContain("try again shortly");
   expect(insert).not.toHaveBeenCalled();
 });
 test("stores trimmed feedback for the session user, ignoring forged ownership", async () => {

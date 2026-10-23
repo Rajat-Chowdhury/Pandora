@@ -3,6 +3,8 @@
 .landing-btn-ghost:focus-visible::before,.landing-orb[data-pressed-glow]::before,.landing-btn-ghost[data-pressed-glow]::before,.workspace .workspace-add[data-pressed-glow]::before{opacity:1}
 .glow-ring[data-pressed-glow]::before{opacity:.3;animation-play-state:running}
 .glow-ring[data-pressed-glow]::after{opacity:.65;animation-play-state:running}
+.card-glow[data-pressed-glow]::before{opacity:.65}
+.card-glow[data-pressed-glow]::after{opacity:.42}
 @media(hover:hover){.landing-btn-ghost:hover::before{opacity:1}}
 @media(hover:none){.glow-ring:not(:focus-visible):not(:has(:focus-visible)):not([data-pressed-glow])::before,.glow-ring:not(:focus-visible):not(:has(:focus-visible)):not([data-pressed-glow])::after{opacity:0;animation-play-state:paused}}
 @media(prefers-reduced-motion:reduce){.landing-btn-ghost::before,.landing-orb[data-pressed-glow]::before,.glow-ring[data-pressed-glow]::before,.glow-ring[data-pressed-glow]::after,.workspace .workspace-add[data-pressed-glow]::before{animation:none;transition:none}}

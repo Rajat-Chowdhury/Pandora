@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { ArrowUp, Maximize, Maximize2, Minimize2, Plus, SlidersHorizontal } from "lucide-react";
+import { ArrowUp, Square, Maximize, Maximize2, Minimize2, Plus, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export function SearchComposer({ value, onChange, onSubmit, pending, onAdd, onFilters, filtersOpen, onFit, canFit, inputRef, dockRef, onHeight, children }: {
+export function SearchComposer({ value, onChange, onSubmit, pending, onStop, stopping=false, onAdd, onFilters, filtersOpen, onFit, canFit, inputRef, dockRef, onHeight, children }: {
   value: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
   pending: boolean;
+  onStop?:()=>void;
+  stopping?:boolean;
   onAdd: () => void;
   onFilters?: () => void;
   filtersOpen: boolean;
@@ -77,7 +79,7 @@ export function SearchComposer({ value, onChange, onSubmit, pending, onAdd, onFi
         {children}
         <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="Filters" title="Filters" disabled={!onFilters} aria-haspopup="dialog" aria-expanded={filtersOpen} onClick={onFilters}><SlidersHorizontal aria-hidden /></Button>
         <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="Reset view" title="Fit all nodes, or the current search and filter matches" disabled={!canFit} onClick={onFit}><Maximize aria-hidden /></Button>
-        {hasText && <Button ref={send} type="submit" size="icon" className="workspace-add size-10 overflow-hidden rounded-full" aria-label="Send search query" title="Send query (Enter)" disabled={pending} aria-busy={pending} onPointerMove={(event) => {
+        {pending ? <Button type="button" variant="ghost" size="icon" className="size-10" aria-label={stopping?"Stopping search":"Stop search"} disabled={stopping} onClick={onStop}><Square aria-hidden className="size-3.5 fill-current" /></Button> : hasText && <Button ref={send} type="submit" size="icon" className="workspace-add size-10 overflow-hidden rounded-full" aria-label="Send search query" title="Send query (Enter)" disabled={pending} aria-busy={pending} onPointerMove={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
           event.currentTarget.style.setProperty("--pointer-x", `${event.clientX - box.left}px`);
           event.currentTarget.style.setProperty("--pointer-y", `${event.clientY - box.top}px`);

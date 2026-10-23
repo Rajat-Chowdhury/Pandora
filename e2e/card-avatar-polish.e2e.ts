@@ -1,0 +1,94 @@
+import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+test("phone avatar strip swipes and supports keyboard selection with a fixed action", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await page.goto("http://localhost:3100/tokens/welcome");
+  const strip = page.locator(".profile-avatar-grid");
+  await strip.scrollIntoViewIfNeeded();
+  expect((await strip.boundingBox())!.height).toBeLessThan(85);
+  await expect(strip.locator("img")).toHaveCount(16);
+  const frame = (await strip.boundingBox())!;
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: frame.x + 300, y: frame.y + 28 }] });
+  for (let x = 280; x >= 60; x -= 20) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: frame.x + x, y: frame.y + 28 }] });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect.poll(() => strip.evaluate(el => el.scrollLeft)).toBeGreaterThan(50);
+  await page.getByRole("radio", { name: "Picture 1", exact: true }).focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("radio", { name: "Picture 16", exact: true })).toBeChecked();
+  await expect(page.getByRole("button", { name: "Open Pandora", exact: true })).toBeInViewport();
+  await page.screenshot({ path: "test-results/avatar-strip-phone.png" });
+  await page.goto("http://localhost:3100/signup");
+  await expect(page.getByRole("button", { name: "Continue with Dribbble", exact: true }).locator("span[aria-hidden]")).toHaveCSS("background-color", "rgb(234, 76, 137)");
+  await context.close();
+});
+
+test("touching card content lights its glow at the contact point and clears on release/cancel", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await page.goto("http://localhost:3100/");
+  const card = page.locator(".landing-bento > article").first();
+  await card.scrollIntoViewIfNeeded();
+  await card.getByRole("heading").tap();
+  await expect(card).toHaveAttribute("data-pressed-glow", "");
+  await expect.poll(() => card.evaluate(el => Number(getComputedStyle(el, "::after").opacity))).toBe(0.42);
+  expect(await card.evaluate(el => parseFloat((el as HTMLElement).style.getPropertyValue("--pointer-x")))).toBeGreaterThan(0);
+  await page.screenshot({ path: "test-results/card-touch-glow.png" });
+  await expect(card).not.toHaveAttribute("data-pressed-glow");
+  await expect.poll(() => card.evaluate(el => Number(getComputedStyle(el, "::after").opacity))).toBe(0);
+  await card.dispatchEvent("pointerdown", { pointerType: "pen", pointerId: 42, clientX: 100, clientY: 100 });
+  await expect(card).toHaveAttribute("data-pressed-glow", "");
+  await card.dispatchEvent("pointercancel", { pointerType: "pen", pointerId: 42 });
+  await expect(card).not.toHaveAttribute("data-pressed-glow");
+  await context.close();
+});
+
+test("Popular hearts save and favourite the resulting private item, including duplicates and failures", async ({ page }) => {
+  const calls: unknown[][] = [];
+  let fail = true;
+  let favoriteFail = true;
+  let saves = 0;
+  await page.route("**/tokens", async route => {
+    const id = route.request().headers()["next-action"];
+    if (!id) return route.continue();
+    const manifest = JSON.parse(readFileSync(".next/dev/server/server-reference-manifest.json", "utf8"));
+    const name = manifest.node[id]?.exportedName;
+    let result;
+    if (name === "saveItem") result = fail ? { error: "Sample save failed" } : ++saves === 1 ? { id: "saved-item" } : { error: "Duplicate", duplicateId: "saved-item" };
+    else if (name === "setFavorite") { calls.push(JSON.parse(route.request().postData() || "[]")); result = favoriteFail ? { error: "Sample favourite failed" } : {}; }
+    else return route.continue();
+    await route.fulfill({ contentType: "text/x-component", body: `0:{"a":"$@1","f":"","b":"development"}\n1:${JSON.stringify(result)}\n` });
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/tokens#workspace");
+  const workspace = page.getByRole("region", { name: "Workspace preview", exact: true });
+  await workspace.getByRole("radio", { name: "Popular", exact: true }).click();
+  await workspace.getByRole("searchbox", { name: "Search inspirations", exact: true }).fill("pricing");
+  await workspace.getByRole("button", { name: "Send search query", exact: true }).click();
+  const card = workspace.locator("[data-node-preview]");
+  await expect(card).toBeVisible();
+  const heart = card.locator("[data-favorite-toggle]");
+  await heart.click();
+  await expect(heart).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByText("Sample save failed", { exact: true })).toBeVisible();
+  expect(calls).toEqual([]);
+  fail = false;
+  await heart.click();
+  await expect(page.getByText("Sample favourite failed", { exact: true })).toBeVisible();
+  await expect(heart).toHaveAttribute("aria-pressed", "false");
+  favoriteFail = false;
+  await heart.click();
+  await expect(heart).toHaveAttribute("aria-pressed", "true");
+  expect(calls).toEqual([["saved-item", true], ["saved-item", true]]);
+  await heart.click();
+  await expect(heart).toHaveAttribute("aria-pressed", "false");
+  expect(calls).toEqual([["saved-item", true], ["saved-item", true], ["saved-item", false]]);
+  await expect(card.getByRole("button", { name: /^Options for / })).toHaveCount(0);
+  const tags = (await card.getByRole("list", { name: "Tags", exact: true }).boundingBox())!;
+  const add = card.getByRole("button", { name: "Add to mine", exact: true });
+  expect((await add.boundingBox())!.y - tags.y - tags.height).toBe(16);
+  await add.click();
+  expect(calls).toHaveLength(3);
+});

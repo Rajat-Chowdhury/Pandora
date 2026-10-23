@@ -59,7 +59,7 @@ export function LandingSteps() {
     </div>
     <div className="landing-how-art">
       <Scene index={0}>{active => <SaveDemo active={active} />}</Scene>
-      <Scene index={1}>{active => <>{active && <Graph items={graphItems} rootColors={rootColors} query="" readOnly wheelZoom={false} gestures={false} padding={scenePadding} focusId={sample.id} focusOverview />}<p className="landing-flow-hint">Hover or tap nodes to inspect</p></>}</Scene>
+      <Scene index={1}>{active => <>{active && <Graph items={graphItems} rootColors={rootColors} query="" readOnly demoCards existingTags={tags} wheelZoom={false} gestures={false} padding={scenePadding} focusId={sample.id} focusOverview />}<p className="landing-flow-hint">Hover or tap nodes to inspect</p></>}</Scene>
       <Scene index={2}>{active => <FindDemo active={active} onAdd={() => pick(0)} />}</Scene>
       <Scene index={3}>{active => <>{active && <PopularBackdrop />}<PopularDemo /></>}</Scene>
       <Scene index={4}>{() => <FavouriteDemo />}</Scene>
@@ -138,12 +138,9 @@ function FindDemo({ active, onAdd }: { active: boolean; onAdd: () => void }) {
 
 function PopularDemo() {
   const [added, setAdded] = useState(false);
-  const [favorite, setFavorite] = useState(false);
-  const [cardTags, setCardTags] = useState(popularSample.tags);
-  const [deleted, setDeleted] = useState(false);
   return <div className="landing-flow-collection workspace">
     <TagViewTabs value="popular" onValueChange={() => {}} popularOnly />
-    {deleted ? <Button variant="outline" onClick={() => setDeleted(false)}>Restore demo card</Button> : <ReferenceCard item={{ ...popularSample, tags: cardTags }} roots={roots} editable existingTags={tags} favoriteAction={<FavoriteToggle title={popularSample.title} on={favorite} onToggle={() => setFavorite(!favorite)} />} onSaveTags={async next => { setCardTags(next); return { ok: true }; }} onRetag={async () => { const next = [...new Set([...cardTags, "visual/branding"])]; setCardTags(next); return { tags: next }; }} onDelete={() => setDeleted(true)} tagContent={added ? <Button variant="outline" size="sm" className="h-auto min-h-8 whitespace-normal" disabled><Check aria-hidden />Added to your demo collection</Button> : <AddToMine onAdd={async () => { setAdded(true); }} />} />}
+    <ReferenceCard item={popularSample} roots={roots} onCollect={async () => { setAdded(true); return true; }} tagContent={added ? <Button variant="outline" size="sm" className="h-auto min-h-8 whitespace-normal" disabled><Check aria-hidden />Added to your demo collection</Button> : <AddToMine onAdd={async () => { setAdded(true); }} />} />
     <p role="status" className="landing-flow-status">{added ? "One reference added locally. No account needed to try it." : "A little inspiration from the community."}</p>
   </div>;
 }

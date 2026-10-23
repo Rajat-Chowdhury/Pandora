@@ -28,7 +28,7 @@ export function LoginForm({ mode = "signin", next, emailPassword = false }: { mo
 function OAuthButton({ provider, label }: { provider: string; label: string }) {
   const { pending } = useFormStatus();
   return <Button type="submit" disabled={pending} className="workspace-add-opener glow-ring h-12 w-full rounded-full">
-    {provider === "google" ? <Image src="/google.svg" alt="" aria-hidden width={20} height={20} className="absolute left-4" /> : <span aria-hidden className={`absolute left-4 size-5 bg-foreground mask-contain mask-center mask-no-repeat ${provider === "github" ? "mask-[url(/github.svg)]" : "mask-[url(/dribbble.svg)]"}`} />}
+    {provider === "google" ? <Image src="/google.svg" alt="" aria-hidden width={20} height={20} className="absolute left-4" /> : <span aria-hidden className={`absolute left-4 size-5 mask-contain mask-center mask-no-repeat ${provider === "github" ? "mask-[url(/github.svg)] bg-foreground" : "mask-[url(/dribbble.svg)] bg-[var(--brand-dribbble)]"}`} />}
     {pending ? "Connecting…" : `Continue with ${label}`}
   </Button>;
 }

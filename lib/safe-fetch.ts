@@ -2,6 +2,7 @@ import "server-only";
 import dns from "node:dns";
 import net from "node:net";
 import { Agent, fetch } from "undici";
+import { operationSignal, checkOperation } from "./workspace-operation";
 
 // Addresses a user-supplied URL must never reach (SSRF guard, AGENTS.md rule 6).
 const blocked = new net.BlockList();
@@ -42,7 +43,8 @@ function assertAllowed(url: URL) {
 
 /** GET a public URL with redirects re-checked hop by hop, a hard timeout and a byte cap. */
 export async function safeFetch(input: string, { maxBytes = 2_000_000, timeoutMs = 5000, accept = "*/*" } = {}) {
-  const signal = AbortSignal.timeout(timeoutMs);
+  checkOperation();
+  const signal = operationSignal(timeoutMs);
   let url = new URL(input);
 
   for (let hop = 0; hop <= 5; hop++) {

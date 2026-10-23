@@ -2,7 +2,7 @@ import sharp from "sharp";
 import { cacheLife } from "next/cache";
 import { imagePalette, thumbnailPalette } from "@/lib/ascii";
 import { safeFetch } from "@/lib/safe-fetch";
-import { rateLimit } from "@/lib/rate-limit";
+import { sharedRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 async function preview(path: string) {
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   const userId = data?.claims.sub;
   if (!userId) return new Response(null, { status: 401 });
   if (!path.startsWith(`${userId}/`)) return new Response(null, { status: 403 });
-  if (!rateLimit(`ascii:${userId}`, 240, 60_000)) return new Response(null, { status: 429 });
+  if (!await sharedRateLimit(supabase,"ascii")) return new Response(null, { status: 429 });
   try {
     return Response.json(thumbnailPalette(path) ?? await preview(path), { headers: {
       "Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff",

@@ -4,7 +4,7 @@ type Tables = Database["public"]["Tables"];
 export type GraphExport = {
   version: 1;
   exported_at: string;
-  items: Omit<Tables["items"]["Row"], "user_id" | "needs_tag" | "health" | "checked_at">[];
+  items: Omit<Tables["items"]["Row"], "user_id" | "needs_tag" | "save_source" | "health" | "checked_at">[];
   tags: Omit<Tables["tags"]["Row"], "user_id">[];
   item_tags: Tables["item_tags"]["Row"][];
   item_links: Tables["item_links"]["Row"][];

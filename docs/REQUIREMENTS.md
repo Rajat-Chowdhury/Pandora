@@ -40,7 +40,9 @@ A dark, content-first **visual graph of your design inspirations** — save a li
 - FR-1 Sign up and sign in with **Google, GitHub and Dribbble OAuth** (Supabase Auth; D-345/D-348). Dribbble uses an email-optional custom OAuth2 provider with read-only public profile access. Email/password signup, sign-in and recovery are paused in the public UI and the hosted Email provider is disabled. Existing accounts/data and the email implementation remain for later restoration.
 - FR-2 Every row is owned by one user; Row Level Security enforces it.
 - FR-2a Sign-up is **open** (D-195, supersedes invite-only D-25). New accounts go through a one-time onboarding (name, profile picture, AI, interests) before the graph (D-196).
-- FR-2b Landing, sign-in and signup remain accessible with an existing OAuth session, including unfinished onboarding. Onboarding provides a Pandora home link; entering the private workspace still requires completed onboarding (D-347).
+- FR-2b Landing, sign-in and signup remain accessible with an existing OAuth session, including unfinished onboarding. Use browser Back and a left Pandora home logo instead of an explicit Back control; entering the private workspace still requires completed onboarding (D-347/D-352).
+- FR-2c Onboarding and Profile show the verified OAuth provider/account above the portrait. Offer sixteen unique DiceBear Gaze/Pastel Wall choices: a 52px swipeable row on phones, up to eight columns on desktop, with a checked selection overlay. Selector images are static; only the selected portrait animates. Gaze is the only supported avatar style, including existing profiles (D-350/D-352).
+- FR-2d Onboarding scrolls its faded content body while its completion action remains visible on phones and short screens. On roomy desktops the action follows the interests. The selected portrait's eyes follow a nearby mouse, respecting reduced motion (D-349/D-354).
 
 ### 6.2 Capture
 - FR-3 **Paste URL:** a global "Add" (⌘K / `N`) accepts a URL, fetches metadata (title, description, og:image, favicon, site name) server-side, shows a preview, suggests tags, saves.
@@ -102,7 +104,7 @@ The workspace currently exposes only the graph. Alternate-view controls and G sh
 - FR-35 Use a library mesh gradient: vibrant for an empty workspace and a faint 10% glow with saved items. Keep a safe CSS fallback if WebGL is unavailable (D-50).
 - FR-36 Only Add traces its border with coral/pink colour; other workspace/tool buttons use simple hover with a subtle coral glow. Remove Add’s double inset edge, preserve visible keyboard focus, and disable tracing motion with reduced motion (D-51/D-53).
 - FR-37 Add’s hover trail covers the entire border once over 800ms, holds while hovered/focused, and resets on leave. It never loops. The 44px-high profile trigger is a fully rounded pill containing an account avatar and a chevron on the right; show UserRound if no photo is available (D-52/D-53).
-- FR-38 A centred Popular / Your tags selector toggles curated resources versus the personal graph. Popular has a clear pending state until curated data is connected (D-55).
+- FR-38 Popular / Your tags toggles a curated launch catalogue plus approved monthly community discoveries versus the private graph. Discovery participation is off by default; only eligible future independent saves count. A private monthly shortlist of up to twenty resources with at least five independent savers is manually reviewed in Supabase. Approved public metadata can publish; private notes/titles/tags and identities never do. Curated resources remain the launch and empty/error fallback (D-368; supersedes D-55's pending state).
 - FR-39 Dark chrome has a frosted blur with a solid fallback. Dock tool panels match the dock’s width; profile menu has uniform inset spacing, stable hover bounds and red Sign out (D-56).
 - FR-40 Add’s fill stays stable on hover; non-Add hover glows are subdued. Checked controls and keyboard focus use coral, with a visible focus glow that remains legible on light controls (D-57/D-59).
 - FR-41 The mesh gently drifts, with a Background motion setting to pause it and automatic reduced-motion handling (D-58).
@@ -157,7 +159,7 @@ The workspace currently exposes only the graph. Alternate-view controls and G sh
 | Performance | Graph smooth (≥ 50 fps) at 2,000 nodes on a mid laptop; first load < 2.5 s LCP |
 | Accessibility | WCAG 2.2 AA; full keyboard support; `prefers-reduced-motion` stops ASCII/graph animation; grid view as non-canvas equivalent |
 | Security | RLS on every table; metadata fetcher blocks private/loopback IPs (SSRF), times out at 5 s, caps body size; no secrets on client |
-| Privacy | No analytics beyond Vercel Analytics (opt-out); user data exportable as JSON |
+| Privacy | PostHog page views and content-free save/search/bulk-add events (D-367), browser opt-out and DNT/GPC respected; no autocapture, session replay or account identification; user data exportable as JSON |
 | Reliability | Imports resumable; no data loss on failed fetch (item still saves with placeholder) |
 | Responsiveness | Works at 360 px wide; graph usable with touch (pinch/drag) |
 | Code quality | Ponytail rules: smallest complete change, public libraries over custom code, no speculative abstraction |
@@ -165,3 +167,11 @@ The workspace currently exposes only the graph. Alternate-view controls and G sh
 ## 8. Open questions
 
 Tracked in `docs/DECISIONS.md → Open questions`.
+
+### Launch abuse controls (D-369)
+
+Authenticated API and direct database writes enforce 1,000 retained links/account, 200 new links per UTC day, 1,000 tags and aliases, ten tags/link and 5,000 manual connections. Metadata previews allow thirty/minute. Expensive operations require fixed shared policies and refuse unavailable protection. Pandora AI reserves its sixty daily UTC uses atomically, releases failures and includes one JSON repair; AI search has no per-minute quota. Shared in-flight leases bound sixty simultaneous calls across providers; personal keys do not consume Pandora allowance. Server-only thumbnail capture verifies item ownership and produces bounded WebP files. Exports, thumbnail processing and mutations are bounded. Existing data is preserved, with deletion available at capacity. See SECURITY_HARDENING.md for implementation, verification and rollout boundaries.
+
+### Mirrored tabs and stoppable work (D-370)
+
+Same-account tabs on one browser origin mirror saved-content refreshes, Add drafts and tags, manual previews, search drafts/results, filters and graph camera. Transient state is in memory and field edits use last-writer-wins. Add/manual preview/search expose Stop in place of Send; an account-wide database lock rejects another Add until completion or cancellation cleanup. Stop preserves committed links. Atomic cancellation versus shared-AI settlement decides charging: a stop before charge releases the use; an already charged answer remains charged. Personal provider billing is external. See WORKSPACE_OPERATIONS.md for recovery, scope and rollout limits.

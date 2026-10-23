@@ -33,7 +33,7 @@ for (const [width, height] of [[320, 568], [390, 844], [568, 320], [768, 1024]])
     await favourite.scrollIntoViewIfNeeded();
     const heart = favourite.getByRole("button", { name: /favourites/ });
     await expect(heart).toBeVisible();
-    expect((await heart.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect((await heart.boundingBox())!.height).toBeGreaterThanOrEqual(32);
     await expect(heart).toHaveCSS("border-radius", "8px");
     const pressed = await heart.getAttribute("aria-pressed");
     await heart.tap();

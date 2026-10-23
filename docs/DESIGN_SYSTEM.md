@@ -286,7 +286,19 @@ Before any UI PR merges:
 
 **Onboarding (D-307):** selected portrait is 144px on phones and 160px on wider screens. Name follows the portrait; 56px avatar options form one scrollable row with visible selection/focus rings. Interests follow the choices. Hide the AI introduction panel. The profile editor retains its grid through the shared field component's default presentation.
 
-**Onboarding avatar wrapping (D-308):** supersedes D-307's horizontal strip. Show all eight 56px options in wrapping rows without horizontal scrolling or Show others on onboarding. The profile editor keeps its existing controls.
+**Portrait and completion refinement (D-354, supersedes the footer placement in D-349/D-352):** the selected large Gaze portrait follows a nearby mouse with bounded eye movement and returns to its built-in motion outside that area. Reduced motion disables tracking; selectors stay static. On desktop, the completion action follows the interest chips when they fit. On shorter desktops the body shrinks and scrolls above the visible action; phones retain the pinned footer.
+
+**Scrollbars (D-355):** shared visible scrollbars use a rounded neutral thumb with transparent track/corner and hidden arrow buttons. Chromium/WebKit use a 10px gutter with a 6px thumb; other browsers use native thin styling. Existing hidden scrollbar exceptions remain. Forced-colour mode retains system controls.
+
+**Popular cards (D-356):** the shared app/landing card omits the kebab for Popular, retains the heart and Add to mine, and gives Open the full action-row width. Tags have the same 16px clearance to the first action as saved cards; Add to mine and Open remain 8px apart in both inline and floating presentations.
+
+**Tag suggestions and landing illustrations (D-357/D-358):** tag-entry/composer options reuse TagChip and tagColor, retaining full clickable rows and keyboard selection. New-tag rows pair Add with the same chip. Landing product artwork is 320–360px tall, the save composer is vertically centred with its original 480px width, .95 scale and 28px left offset (D-359), and the bottom-anchored tag illustration crops its top while keeping tags/actions visible.
+
+**Onboarding avatar wrapping (D-350, supersedes D-307/D-308):** sixteen animated Gaze/Pastel Wall choices form a full-width four-column grid, increasing to eight columns at 560px. Portraits are 128px on phones and 160px on wider screens. A dark overlay/check marks selection; native radios retain keyboard and visible focus support. The verified OAuth provider/account chip sits above the portrait in onboarding and Profile. Gaze is the only supported style; existing voxel values migrate deterministically. Reduced motion disables built-in SVG animation.
+
+**Onboarding viewport (D-349):** a fixed Back/brand header and completion footer surround the shared faded PopupBody. Only content scrolls, including on short screens; safe-area insets protect the fixed actions. Back returns to the auth page remembered when OAuth started.
+
+**Mobile reference cards and landing (D-351):** shared card actions remain 32px on touch and desktop; editable tag targets are 24px with tight, baseline-free flex rows. Other touch controls retain their 44px targets. Phone landing sections use 96px spacing, a single-column feature grid and six references in the decorative connection graph. Phone tag illustrations anchor 24px above the frame bottom to expose their actions.
 
 **Control/error refinement (D-309):** --input reuses --border for quiet resting outlines across inputs, textareas, selects and outlined controls. Keep visible focus, selected states and red invalid outlines. Shared interest preferences show Choose up to 5 and a live count, disable only unselected choices at five and enforce the limit server-side. Invalid email-code fields retain 12px corners with a red border/halo, red label/status and a glass error toast; clear invalid state on edits.
 
@@ -335,3 +347,19 @@ Before any UI PR merges:
 Google appears above credentials at 768px and wider, below them on phones. Password visibility buttons have equal pill insets and a minimum 44px phone target. Brand gradients respond at the actual touch/pen position; Add and Google rings light on press and clear after release, with static reduced-motion feedback. Profile omits email and uses 40px between its four field sections; its header and utility actions remain pinned.
 
 **OAuth-only public screens (D-345):** the public sign-in/signup stack now shows Google and GitHub with the same 48px pill, provider icon, keyboard focus and press glow. Email fields, separators and recovery links are absent. The earlier responsive email ordering remains only in the development preview for the paused flow. Dribbble stays hidden until its paused provider setup is complete.
+
+**Avatar and card refinement (D-352/D-353):** the mobile selector is a single 52px horizontal native scroller; desktop retains eight columns. Thumbnail SVGs request `?static=1`, while the main portrait keeps reduced-motion-aware animation. The left Pandora home mark replaces Back; omit the privacy caption. Use `--brand-dribbble` for Dribbble masks in auth/account chips. Card touch/pen presses use the same pointer-position glow as hover, expire after release/cancel, and preserve scrolling/link actions. Keyboard glow uses focus-visible descendants. Feature graph art is enlarged 12%; cropped-top tag illustrations keep the action row clear. Shared ReferenceCard owns the 8px content gaps, saved-card controls and Popular heart/kebab variant. Popular hearts save/reuse the private item and change its personal favourite flag, including undoing the favourite; landing demonstrations use local-only callbacks.
+
+**AI usage illustrations (D-360):** Adding links and AI search inputs are vertically centred in their artwork areas, with the existing 460px width, 1.08 scale and 30px left inset retained.
+
+**Tag dropdown scrolling/dismissal (D-361):** show all matching unselected choices in the existing 192px scroll area. The first outside canvas press closes only the tag dropdown, preserving the preview and draft; subsequent presses retain normal graph selection/dismissal.
+
+**Reference-height product cards (D-362):** desktop product cards use a 530px minimum height with 400px artwork and bottom-aligned copy. Keep the original save framing and vertically centred input; the tag preview starts 40px above the artwork to retain its cropped top. Stacked phone geometry is retained.
+
+**Preview controls (D-363, supersedes D-328 placement):** the shared card heart overlays the thumbnail at top-right with a translucent neutral backing. The kebab occupies the former heart position beside the title; Popular has no kebab. Open fills the footer row. Editing retains its existing controls and dismissal behaviour.
+
+**Ghost thumbnail heart (D-364):** remove the backing panel behind the thumbnail heart. Its inactive stroke uses the white heading token; an icon-only drop shadow uses the dark background token to keep the outline visible on light imagery. Preserve ghost hover/focus and pink active state.
+
+**Composer tag focus/prompt (D-365):** the Add tags input has no individual focus outline; the composer focus-within border remains the focus indicator. Prompt: Start typing #tag or #tag/nested to add tags. Shared by live composers and landing demos.
+
+**Explicit tag selection (D-366):** entering tag edit mode focuses the Select tags field without opening its list. Field/arrow clicks toggle suggestions; typing, ArrowDown or Enter on an empty closed field opens it. Retag with AI remains visible before selection. Shared by app and landing editors.

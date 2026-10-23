@@ -33,6 +33,8 @@ for (const width of [390, 1316]) test(`Add tag expands smoothly without width or
   for (let i = 1; i < frames.length; i++) expect(frames[i].height).toBeGreaterThanOrEqual(frames[i - 1].height - 0.1);
   const tags = form.getByRole("combobox", { name: "Add tags", exact: true });
   await expect(tags).toBeFocused();
+  await expect(tags).toHaveAttribute("placeholder", "Start typing #tag or #tag/nested to add tags");
+  await expect(tags).toHaveCSS("outline-style", "none");
   await tags.fill("#motion");
   await tags.press("Enter");
   await toggle.click();

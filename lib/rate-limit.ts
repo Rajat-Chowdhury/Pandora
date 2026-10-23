@@ -1,8 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 
-// Per-server-instance memory: resets on deploy and isn't shared across Vercel instances. Used where a shared count
-// isn't worth a database round trip (thumbnail art), and as the fallback when the database can't be reached.
+// Legacy password recovery only (email auth is disabled). Never an expensive-operation fallback.
 const hits = new Map<string, number[]>();
 
 /** True when `key` has made fewer than `limit` calls in the last `windowMs` on this instance; records this call. */
@@ -14,11 +13,21 @@ export function rateLimit(key: string, limit: number, windowMs: number, now = Da
   return ok;
 }
 
-/**
- * The same limit, counted in the database (D-325), so every instance shares it and a new deploy doesn't reset it.
- * The database namespaces the key by the signed-in user. If the database can't answer, this instance's memory decides.
- */
-export async function sharedRateLimit(supabase: SupabaseClient<Database>, key: string, limit: number, windowMs: number): Promise<boolean> {
-  const { data, error } = await supabase.rpc("hit_rate_limit", { p_key: key, p_limit: limit, p_window_seconds: Math.ceil(windowMs / 1000) });
-  return error || typeof data !== "boolean" ? rateLimit(key, limit, windowMs) : data;
+/** Fixed database policies, shared across instances. Protection failure always refuses work. */
+export async function sharedRateLimit(supabase: SupabaseClient<Database>, operation: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.rpc("check_rate_limit", { p_operation: operation });
+    return !error && data === true;
+  } catch { return false; }
+}
+
+export const LIMIT_MESSAGE = "Request limit reached or safety checks unavailable. Please try again shortly.";
+
+/** Advisory preflight only: inserts enforce the same caps atomically in Postgres. */
+export async function saveCapacity(supabase: SupabaseClient<Database>): Promise<string | null> {
+  try {
+    const { data, error } = await supabase.rpc("save_capacity");
+    if (error || typeof data !== "string") return "Saving is temporarily unavailable. Please try again shortly.";
+    return data || null;
+  } catch { return "Saving is temporarily unavailable. Please try again shortly."; }
 }

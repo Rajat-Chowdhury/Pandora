@@ -7,7 +7,9 @@ import { WorkspaceScreen } from "@/components/workspace-loader";
 import type { GraphItem } from "@/lib/graph";
 import { avatarSrc, isAvatar } from "@/lib/avatar";
 import { createClient } from "@/lib/supabase/server";
+import { readExportRows } from "@/lib/export";
 import { signOut } from "../login/actions";
+import { accountIdentity } from "@/lib/auth-entry";
 
 export const metadata = { title: "Graph · Pandora" };
 
@@ -37,15 +39,15 @@ async function SignedInWorkspace({ searchParams }: Pick<PageProps<"/app">, "sear
   const library = loadLibrary(supabase, typeof add === "string" ? add : undefined, !profile.share_prompted_at);
   const google = data.claims.user_metadata?.avatar_url ?? data.claims.user_metadata?.picture;
   const avatar = isAvatar(profile.avatar) ? avatarSrc(profile.avatar) : typeof google === "string" && google.startsWith("https://") ? google : undefined;
-  return <><AiConnectNotice result={typeof ai === "string" ? ai : undefined} /><Workspace email={String(data.claims.email ?? "Your account")} name={profile.display_name ?? undefined} avatarUrl={avatar} profileAvatar={isAvatar(profile.avatar) ? profile.avatar : undefined} interests={profile.interests ?? []} signOutAction={signOut} library={library} /></>;
+  return <><AiConnectNotice result={typeof ai === "string" ? ai : undefined} /><Workspace accountId={data.claims.sub} email={String(data.claims.email ?? "Your account")} name={profile.display_name ?? undefined} avatarUrl={avatar} profileAvatar={isAvatar(profile.avatar) ? profile.avatar : undefined} interests={profile.interests ?? []} identity={accountIdentity(data.claims)} signOutAction={signOut} library={library} /></>;
 }
 
 async function loadLibrary(supabase: Awaited<ReturnType<typeof createClient>>, sharedUrl: string | undefined, notAsked: boolean) {
-  const [{ data: tags }, { data: rows }, { data: links }] = await Promise.all([
-    supabase.from("tags").select("path,color").order("path"),
-    // shortcut: loads the whole library for the graph; paginate or cluster past a few thousand links
-    supabase.from("items").select("id,url,title,description,note,site_name,thumb_path,needs_tag,health,favorite,created_at,item_tags(position,tags(path))").order("created_at"),
-    supabase.from("item_links").select("source_id,target_id"),
+  const [tags, rows, links] = await Promise.all([
+    readExportRows((from,to)=>supabase.from("tags").select("path,color").order("path").range(from,to)),
+    // Reads include grandfathered libraries; cluster rendering if large legacy graphs need it.
+    readExportRows((from,to)=>supabase.from("items").select("id,url,title,description,note,site_name,thumb_path,needs_tag,health,favorite,created_at,item_tags(position,tags(path))").order("created_at").order("id").range(from,to)),
+    readExportRows((from,to)=>supabase.from("item_links").select("source_id,target_id").order("source_id").order("target_id").range(from,to)),
   ]);
   const items: GraphItem[] = (rows ?? []).map((r) => ({
     id: r.id,

@@ -14,10 +14,20 @@ for (const width of [390, 768]) test(`swiping the hero graph and preview scrolls
   const swipe = async (x: number, y: number, card?: Locator) => {
     const offset = async () => await page.evaluate(() => scrollY) + (card ? await card.locator('[data-popup-body]').evaluate(el => el.scrollTop) : 0);
     const before = await offset();
-    await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-    for (let distance = 20; distance <= 180; distance += 20) await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - distance }] });
-    await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await expect.poll(offset).toBeGreaterThan(before + 80);
+    const gesture = async () => {
+      await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      for (let distance = 20; distance <= 180; distance += 20) await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - distance }] });
+      await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+    await gesture();
+    if (card) {
+      // Compact cards can have less than 80px of content to scroll. Check body scrolling and page chaining separately.
+      await expect.poll(offset).toBeGreaterThan(before);
+      await card.locator('[data-popup-body]').evaluate(el => el.scrollTo(0, el.scrollHeight));
+      const pageBefore = await page.evaluate(() => scrollY);
+      await gesture();
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(pageBefore + 80);
+    } else await expect.poll(offset).toBeGreaterThan(before + 80);
     let previous = -1;
     await expect.poll(async () => {
       const current = await offset();

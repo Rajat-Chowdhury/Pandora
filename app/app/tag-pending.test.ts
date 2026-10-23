@@ -1,3 +1,4 @@
+vi.mock("@/lib/workspace-operation",()=>({withWorkspaceOperation:async (_db:unknown,_kind:unknown,_id:unknown,work:()=>Promise<unknown>)=>work(),checkOperation:()=>{},currentOperation:()=>undefined}));
 import { beforeEach, expect, test, vi } from "vitest";
 vi.mock("@/lib/openrouter-usage", () => import("../../lib/openrouter-usage"));
 
@@ -17,7 +18,7 @@ vi.mock("@/lib/secret-box", () => ({ open: vi.fn(), seal: vi.fn() }));
 vi.mock("./actions", () => ({ saveItem: m.saveItem, setItemTags: m.setItemTags }));
 vi.mock("@/lib/ai-search", () => ({ parseSearch: vi.fn(), SEARCH_SYSTEM: "", searchPrompt: vi.fn() }));
 vi.mock("@/lib/ai-tags", () => ({ ADD_CHUNK: 10, MAX_ADD: 10, pickBatch: vi.fn(), TAG_SYSTEM: "", tagBatchPrompt: () => "" }));
-vi.mock("@/lib/rate-limit", () => ({ rateLimit: () => true }));
+vi.mock("@/lib/rate-limit", () => ({ sharedRateLimit: async () => true, saveCapacity: async () => null, LIMIT_MESSAGE: "Try again shortly" }));
 vi.mock("@/lib/ai-order", () => ({ validAiOrder: vi.fn() }));
 vi.mock("@/lib/url", () => ({ normalizeUrl: (u: URL) => u.href, parseUrl: (s: string) => new URL(s), repeatedImages: () => new Set() }));
 import { addWithAi, retagWithAi, tagPending } from "./ai-actions";

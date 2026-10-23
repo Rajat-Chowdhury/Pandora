@@ -8,13 +8,14 @@ test("allows up to the limit per window, then recovers", () => {
   expect(rateLimit("user-2", 2, 1000, 3)).toBe(true); // keys are independent
 });
 
-test("shared limits come from the database, with this instance's memory as the fallback", async () => {
-  const { sharedRateLimit } = await import("./rate-limit");
-  const db = (answer: { data?: unknown; error?: unknown }) => ({ rpc: async (name: string, args: unknown) => (calls.push([name, args]), answer) }) as never;
-  const calls: unknown[] = [];
-  expect(await sharedRateLimit(db({ data: false }), "save:u1", 5, 60_000)).toBe(false);
-  expect(calls).toEqual([["hit_rate_limit", { p_key: "save:u1", p_limit: 5, p_window_seconds: 60 }]]);
-  // Database unreachable: falls back to memory (fresh key, so allowed, then counted).
-  expect(await sharedRateLimit(db({ error: { message: "down" } }), "fallback-key", 1, 60_000)).toBe(true);
-  expect(await sharedRateLimit(db({ error: { message: "down" } }), "fallback-key", 1, 60_000)).toBe(false);
+test("shared policies fail closed without trusting client limits or local memory", async () => {
+ const {sharedRateLimit,saveCapacity}=await import("./rate-limit"); const calls:unknown[]=[];
+ const db=(answer:unknown)=>({rpc:async(name:string,args:unknown)=>(calls.push([name,args]),answer)}) as never;
+ expect(await sharedRateLimit(db({data:true}),"save")).toBe(true);
+ expect(calls).toEqual([["check_rate_limit",{p_operation:"save"}]]);
+ for(const response of [{data:false},{error:{message:"down"}},{data:null},{data:"true"}]) expect(await sharedRateLimit(db(response),"save")).toBe(false);
+ expect(await sharedRateLimit({rpc:async()=>{throw Error("offline")}} as never,"save")).toBe(false);
+ expect(await saveCapacity(db({data:""}))).toBeNull();
+ expect(await saveCapacity(db({data:"Library full"}))).toBe("Library full");
+ expect(await saveCapacity(db({error:{}}))).toMatch(/temporarily unavailable/);
 });

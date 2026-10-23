@@ -1,14 +1,15 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  exists: vi.fn(), reset: vi.fn(), verify: vi.fn(), update: vi.fn(), pwned: vi.fn(), oauth: vi.fn(),
+  exists: vi.fn(), reset: vi.fn(), verify: vi.fn(), update: vi.fn(), pwned: vi.fn(), oauth: vi.fn(), setCookie: vi.fn(),
 }));
-vi.mock("next/headers", () => ({ headers: async () => new Headers({ origin: "https://pandora.test" }), cookies: vi.fn() }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ origin: "https://pandora.test" }), cookies: async () => ({ set: mocks.setCookie }) }));
 vi.mock("next/navigation", () => ({ redirect: (url: string) => { throw new Error(`redirect:${url}`); } }));
 vi.mock("@/lib/google-oauth", () => ({}));
 vi.mock("@/lib/pwned", () => ({ isPwned: mocks.pwned }));
 vi.mock("@/lib/safe-next", () => import("../../lib/safe-next"));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: () => true }));
+
 vi.mock("@/lib/reset-account", () => ({ resetAccountExists: mocks.exists }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { resetPasswordForEmail: mocks.reset, verifyOtp: mocks.verify, updateUser: mocks.update, signInWithOAuth: mocks.oauth } }) }));
 import { sendReset, setNewPassword, signInWithProvider, verifyCode } from "./actions";
@@ -37,6 +38,7 @@ test("OAuth failure preserves a safe destination and does not pretend to sign in
   mocks.oauth.mockResolvedValue({ data: { url: null }, error: { message: "Provider unavailable" } });
   await expect(signInWithProvider(form({ provider: "github", next: "/app?show=favorites" }))).rejects.toThrow("redirect:/login?error=oauth&next=%2Fapp%3Fshow%3Dfavorites");
 });
+
 test("missing accounts and unavailable lookup never send a reset email", async () => {
   mocks.exists.mockResolvedValue(false);
   expect(await sendReset({}, form({ email: "missing@example.test" }))).toMatchObject({ message: expect.stringContaining("No account exists") });

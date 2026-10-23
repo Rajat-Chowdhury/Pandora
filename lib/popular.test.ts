@@ -1,6 +1,13 @@
 import { expect, test } from "vitest";
 import seed from "../supabase/seed/collectui.json";
-import { toPopular } from "./popular";
+import { mergePopular, toPopular } from "./popular";
+
+test("approved discoveries precede curated fallback without duplicate URLs", () => {
+  const curated = [{ url: "https://www.example.com/a/", title: "Curated", tags: ["motion"] }, { url: "https://example.com/b", title: "B", tags: [] }];
+  const published = [{ url: "https://example.com/a", title: "Reviewed", tags: ["components/card"] }];
+  expect(mergePopular(curated, published).map(item => item.title)).toEqual(["Reviewed", "B"]);
+  expect(mergePopular(curated, [])).toEqual(curated);
+});
 
 test("Popular items keep their tags, drop the seed marker and colour each root once", () => {
   const { items, rootColors } = toPopular([

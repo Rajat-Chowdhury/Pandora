@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { sharedRateLimit, LIMIT_MESSAGE } from "@/lib/rate-limit";
 import { readExportRows, serializeGraph, type GraphExport } from "@/lib/export";
 
 export async function GET(request: Request) {
@@ -8,6 +9,7 @@ export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims) return Response.json({ error: "Sign in to export your graph." }, { status: 401, headers });
+  if (!await sharedRateLimit(supabase,"export")) return Response.json({ error: LIMIT_MESSAGE }, { status: 429, headers });
   try {
     const [items, tags, item_tags, item_links] = await Promise.all([
       readExportRows((from, to) => supabase.from("items").select("id,url,url_normalized,title,description,note,site_name,favicon_url,thumb_path,favorite,created_at").order("id").range(from, to)),

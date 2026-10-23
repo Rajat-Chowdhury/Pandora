@@ -2,6 +2,8 @@ import { afterEach, expect, test, vi } from "vitest";
 import sharp from "sharp";
 
 vi.mock("server-only", () => ({}));
+const {upload}=vi.hoisted(()=>({upload:vi.fn()}));
+vi.mock("@supabase/supabase-js",()=>({createClient:()=>({storage:{from:()=>({upload})}})}));
 vi.mock("./safe-fetch", () => ({ safeFetch: vi.fn() }));
 const { safeFetch } = await import("./safe-fetch");
 const { storeThumbnail } = await import("./link-preview");
@@ -13,8 +15,10 @@ test("capture stores content colours with the original image path, using the bou
   for (let i = 0; i < 64 * 40; i++) rgb.set(i < 64 * 32 ? [20, 80, 240] : [255, 255, 255], i * 3);
   const body = await sharp(rgb, { raw: { width: 64, height: 40, channels: 3 } }).png().toBuffer();
   vi.mocked(safeFetch).mockResolvedValue({ body, contentType: "image/png", url: new URL("https://example.com/image.png") } as never);
-  const upload = vi.fn().mockResolvedValue({ error: null });
-  const client = { storage: { from: vi.fn().mockReturnValue({ upload }) } };
+  upload.mockResolvedValue({error:null});
+  vi.stubEnv("SUPABASE_SECRET_KEY","server");vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL","https://db.test");
+  const q={eq:()=>q,maybeSingle:async()=>({data:{id:"item"}})};
+  const client={from:()=>({select:()=>q})};
   const path = await storeThumbnail(client as never, "user", "item", "https://example.com/image.png");
   expect(path).toMatch(/^user\/item-[0-9a-f]{6}-[0-9a-f]{6}\.webp$/);
   const palette = thumbnailPalette(path)!;

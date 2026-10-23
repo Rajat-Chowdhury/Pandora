@@ -1,7 +1,7 @@
 import "server-only";
 import ogs from "open-graph-scraper";
 import sharp from "sharp";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 import type { AiImage } from "./ai";
 import { pageScrub } from "./page-text";
@@ -87,18 +87,24 @@ export async function aiScreenshot(imageUrl: string | null | undefined): Promise
  */
 export async function storeThumbnail(supabase: SupabaseClient<Database>, userId: string, itemId: string, imageUrl: string) {
   try {
+    const key=process.env.SUPABASE_SECRET_KEY;
+    if (!key) return null;
+    const { data: item, error: ownershipError }=await supabase.from("items").select("id").eq("id",itemId).eq("user_id",userId).maybeSingle();
+    if (ownershipError || !item) return null;
     const body = await fetchImage(imageUrl);
     if (!body) return null;
-    const webp = await sharp(body, { limitInputPixels: 40_000_000 }).resize({ width: 640, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
+    const webp = await sharp(body, { limitInputPixels: 40_000_000 }).resize({ width: 640, height: 640, fit: "inside", withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
+    if (webp.length>1_000_000) return null;
     const { data, info } = await sharp(webp).resize({ width: 64, height: 64, fit: "inside" }).flatten({ background: "white" }).removeAlpha().toColourspace("srgb").raw().toBuffer({ resolveWithObject: true });
     const palette = imagePalette(data, info.width, info.height);
     const path = `${userId}/${itemId}-${palette.background.slice(1)}-${palette.foreground.slice(1)}.webp`;
     // Plain insert: each item id is a new path, and upsert would also need a SELECT policy on storage.objects.
-    const { error } = await supabase.storage.from("thumbs").upload(path, webp, { contentType: "image/webp", cacheControl: "31536000" }) // one path per link, never rewritten;
+    const admin=createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!,key,{ auth:{persistSession:false,autoRefreshToken:false} });
+    const { error } = await admin.storage.from("thumbs").upload(path, webp, { contentType: "image/webp", cacheControl: "31536000" }) // one path per link, never rewritten;
     if (error) throw error;
     return path;
   } catch (err) {
-    console.error("[thumbnail]", imageUrl, err instanceof Error ? err.message : err);
+    console.error("Thumbnail capture unavailable", err instanceof Error ? err.name : "error");
     return null;
   }
 }

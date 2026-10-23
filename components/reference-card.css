@@ -1,2 +1,4 @@
 .reference-card-body { scrollbar-width: none; }
 .reference-card-body::-webkit-scrollbar { display: none; }
+.reference-card [data-card-image] [data-favorite-toggle][aria-pressed="false"] { color: var(--heading-foreground); }
+.reference-card [data-card-image] [data-favorite-toggle] svg { filter: drop-shadow(0 1px 2px var(--background)); }

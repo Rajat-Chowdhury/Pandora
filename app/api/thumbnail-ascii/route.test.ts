@@ -4,7 +4,7 @@ import sharp from "sharp";
 const { getClaims, safeFetch, rateLimit } = vi.hoisted(() => ({ getClaims: vi.fn(), safeFetch: vi.fn(), rateLimit: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getClaims } }) }));
 vi.mock("@/lib/safe-fetch", () => ({ safeFetch }));
-vi.mock("@/lib/rate-limit", () => ({ rateLimit }));
+vi.mock("@/lib/rate-limit", () => ({ sharedRateLimit: rateLimit }));
 vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
 vi.mock("@/lib/ascii", () => import("../../../lib/ascii"));
 import { GET } from "./route";

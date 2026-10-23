@@ -3,7 +3,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ForceGraph2D, { type ForceGraphMethods, type NodeObject } from "react-force-graph-2d";
-import { ReferenceCard, ReferenceTags as TagList, AddToMine } from "@/components/reference-card";
+import { ReferenceCard, DemoReferenceCard, AddToMine } from "@/components/reference-card";
 import { LinkThumb, thumbSrc } from "@/components/link-thumb";
 import { Button } from "@/components/ui/button";
 import { buildGraph, neighbours, searchItems, tagNodeId, type GraphItem, type GraphNode } from "@/lib/graph";
@@ -18,6 +18,7 @@ import { constrainGraphCenter, constrainGraphDrag } from "@/lib/graph-camera";
 
 type Node = NodeObject<GraphNode>;
 export type GraphApi = { fit: () => void };
+export type GraphCamera={x:number;y:number;k:number};
 
 /** From this many links, the first layout runs hidden behind a status line instead of visibly untangling (D-159). */
 const LARGE_GRAPH = 300;
@@ -59,6 +60,8 @@ export default function GraphCanvas({
   query,
   onApi,
   onReady,
+  camera,
+  onCameraChange,
   focusId,
   focusOverview = false,
   initialZoom,
@@ -72,6 +75,7 @@ export default function GraphCanvas({
   matches: matchesProp,
   display,
   readOnly = false,
+  demoCards = false,
   wheelZoom = true,
   gestures = true,
 }: {
@@ -81,11 +85,14 @@ export default function GraphCanvas({
   query: string;
   /** Public demonstrations can inspect references without editing saved tags. */
   readOnly?: boolean;
+  demoCards?: boolean;
   wheelZoom?: boolean;
   /** Embedded scenes let wheel and touch gestures scroll the surrounding page. */
   gestures?: boolean;
   onApi?: (api: GraphApi | null) => void;
   onReady?: () => void;
+  camera?:GraphCamera|null;
+  onCameraChange?:(camera:GraphCamera)=>void;
   /** Fly to this item and open its card once it's on the graph (e.g. just saved). */
   focusId?: string | null;
   /** Keep surrounding groups in view when opening a walkthrough card. */
@@ -96,7 +103,7 @@ export default function GraphCanvas({
   padding?: typeof SAFE;
   onFocused?: () => void;
   /** Read-only graph (Popular, D-73): cards offer "Add to mine" instead of tag editing. */
-  onAdd?: (item: GraphItem) => Promise<void>;
+  onAdd?: (item: GraphItem, favorite?: boolean) => Promise<boolean>;
   /** Manual links between items, e.g. a website and its components (D-100). */
   links?: { source: string; target: string }[];
   /** Links just added in bulk: their cards show "3 / 20" with previous/next (D-104). */
@@ -109,6 +116,7 @@ export default function GraphCanvas({
   display?: Pick<GraphView, "tags" | "orphans" | "manual" | "arrows" | "repel" | "distance" | "pull" | "groups">;
 }) {
   const fg = useRef<ForceGraphMethods<Node> | undefined>(undefined);
+  const userCamera=useRef(false);
   const box = useRef<HTMLDivElement>(null);
   const palette = useRef({ canvas: "transparent", text: "currentColor" });
   useEffect(() => {
@@ -273,6 +281,7 @@ export default function GraphCanvas({
   useEffect(() => {
     // Fit the search matches when there are any (D-39); no matches or no search fits everything.
     const fit = () => {
+      userCamera.current=true;
       const m = matchRef.current;
       fitRef.current(m?.size ? (n) => m.has(String(n.id)) : undefined);
     };
@@ -530,7 +539,12 @@ export default function GraphCanvas({
     moveFrame.current = requestAnimationFrame(() => hover(buttons ? null : nodeAt(clientX, clientY, 0))); // no hover while panning or dragging
   };
   const onPointerDown = (e: React.PointerEvent) => {
-    if (e.button === 0 && e.target instanceof HTMLCanvasElement) cameraTouched.current = true;
+    // Let the tag popover consume the first outside press before selecting/dismissing a graph card.
+    if (e.target instanceof HTMLCanvasElement && card.current?.querySelector('[data-tag-dropdown-open="true"]')) {
+      press.current = null;
+      return;
+    }
+    if (e.button === 0 && e.target instanceof HTMLCanvasElement) {cameraTouched.current = true;userCamera.current=true;}
     press.current = e.button === 0 && e.target instanceof HTMLCanvasElement ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
   };
   const onPointerUp = (e: React.PointerEvent) => {
@@ -544,13 +558,22 @@ export default function GraphCanvas({
     select(node);
   };
 
+  const Card = demoCards ? DemoReferenceCard : ReferenceCard;
   const item = active?.item;
   const reviewAt = item && review ? review.ids.indexOf(item.id) : -1;
+
+  useEffect(()=>{
+    if(!camera || !fg.current || !Number.isFinite(camera.x) || !Number.isFinite(camera.y) || !Number.isFinite(camera.k) || camera.k<=0)return;
+    userCamera.current=false;
+    cameraTouched.current=true;
+    fg.current.zoom(camera.k,0);
+    fg.current.centerAt(camera.x,camera.y,0);
+  },[camera,size.w,size.h,armed]);
 
   return (
     <>
     {!settled && <WorkspaceLoader label={`Arranging ${items.length.toLocaleString()} links`} />}
-    <div ref={box} data-scroll-through={!gestures || undefined} onWheelCapture={event => { if (wheelZoom && event.target instanceof HTMLCanvasElement) cameraTouched.current = true; }} onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerMove={onPointerMove} onPointerLeave={() => hover(null)} className={`absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none ${settled ? "opacity-100" : "opacity-0"}`}>
+    <div ref={box} data-scroll-through={!gestures || undefined} onWheelCapture={event => { if (wheelZoom && event.target instanceof HTMLCanvasElement) {cameraTouched.current = true;userCamera.current=true;} }} onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerMove={onPointerMove} onPointerLeave={() => hover(null)} className={`absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none ${settled ? "opacity-100" : "opacity-0"}`}>
       {size.w > 0 && (
         <ForceGraph2D<GraphNode>
           ref={fg}
@@ -581,7 +604,8 @@ export default function GraphCanvas({
               finally { correctingCamera.current = false; }
             }
           }}
-          onZoomEnd={({ k }) => {
+          onZoomEnd={({ x,y,k }) => {
+            if(userCamera.current){userCamera.current=false;requestAnimationFrame(()=>onCameraChange?.({x,y,k}));}
             if (!readOnly || !fg.current) return;
             let nearest: GraphItem | null = null, distance = Infinity;
             if (k >= THUMB_ZOOM) for (const node of data.nodes as Node[]) {
@@ -667,7 +691,7 @@ export default function GraphCanvas({
         </div>
       )}
       {item && (
-        <ReferenceCard key={item.id} ref={card} item={item} roots={roots} floating editable={!onAdd && !readOnly} existingTags={existingTags}
+        <Card key={item.id} ref={card} item={item} roots={roots} floating editable={!onAdd && !readOnly} existingTags={existingTags}
           data-node-preview role="dialog"
           onPointerDownCapture={() => { blockPreviewClick.current = false; }}
           onClickCapture={event => { if (blockPreviewClick.current && event.detail) { event.preventDefault(); event.stopPropagation(); } }}
@@ -690,7 +714,8 @@ export default function GraphCanvas({
               </nav>
             )}
           </>}
-          tagContent={onAdd ? <><TagList tags={item.tags} roots={roots} /><AddToMine onAdd={() => onAdd(item)} /></> : undefined}
+          onCollect={onAdd ? favorite => onAdd(item, favorite) : undefined}
+          tagContent={onAdd ? <AddToMine onAdd={async () => { await onAdd(item); }} /> : undefined}
           onSaved={() => { follow.current = { id: item.id, open: false }; pinned.current = false; setFocus(null); setActive(null); }}
           onDelete={!onAdd && onDelete ? () => { pinned.current = false; setFocus(null); setActive(null); onDelete(item); } : undefined}
         />

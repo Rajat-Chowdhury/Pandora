@@ -40,19 +40,20 @@ for (const width of [390, 1280]) test(`editable profile and polished utility pan
   const identity = page.getByRole("menuitem", { name: "Edit profile", exact: true });
   for (const side of ["top", "right", "bottom", "left"]) await expect(identity).toHaveCSS(`border-${side}-width`, "1px");
   await expect(identity).toHaveCSS("backdrop-filter", /blur\(20px\)/);
-  await expect(identity.locator("img")).toHaveAttribute("src", "/avatar/voxel-art/preview");
+  await expect(identity.locator("img")).toHaveAttribute("src", "/avatar/gaze/sprout");
   await expect(page.getByRole("menu").getByText("sample-model", { exact: true })).toBeVisible();
   await expect(page.getByRole("menu").getByRole("meter")).toHaveCount(0);
   await expect(page.getByRole("menuitem", { name: "Profile", exact: true })).toHaveCount(0);
   await page.getByRole("menuitem", { name: "Edit profile", exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Profile", exact: true });
   await closeInTitleRow(editor);
-  await expect(editor.getByText(/@/)).toHaveCount(0);
+  await expect(editor.locator("[data-account-chip]")).toContainText("Google");
+  await expect(editor.locator("[data-account-chip]")).toContainText("preview@example.com");
   const sectionGaps = await editor.locator('[data-popup-body]').evaluate(body => {
     const sections = Array.from(body.children).map(child => child.getBoundingClientRect());
     return sections.slice(1).map((section, i) => section.top - sections[i].bottom);
   });
-  expect(sectionGaps).toHaveLength(3);
+  expect(sectionGaps).toHaveLength(4); // Includes the explicit community-discovery preference.
   for (const gap of sectionGaps) expect(gap).toBeGreaterThanOrEqual(39);
   for (const name of ["Cancel", "Save changes"]) {
     await expect(editor.getByRole("button", { name, exact: true })).toHaveCSS("border-radius", "8px");
@@ -61,8 +62,9 @@ for (const width of [390, 1280]) test(`editable profile and polished utility pan
   await expect(editor.getByText("Choose up to 5. Changing your interests keeps all your saved links and tags.", { exact: true })).toBeVisible();
   const selectedPortrait = editor.getByRole("img", { name: "Selected profile picture", exact: true });
   await expect(editor.getByRole("button", { name: "Show others", exact: true })).toHaveCount(0);
-  for (const option of await editor.locator('label:has(input[name="avatar"])').all()) await expect(option).toHaveCSS("width", "56px");
-  expect((await selectedPortrait.boundingBox())!.width).toBeGreaterThanOrEqual(144);
+  await expect(editor.getByRole("radio")).toHaveCount(16);
+  for (const option of await editor.locator('label:has(input[name="avatar"])').all()) expect((await option.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+  expect((await selectedPortrait.boundingBox())!.width).toBeGreaterThanOrEqual(width < 640 ? 128 : 160);
   expect((await selectedPortrait.boundingBox())!.y).toBeLessThan((await editor.getByLabel("What should we call you?", { exact: true }).boundingBox())!.y);
   await editor.screenshot({ path: `test-results/profile-onboarding-${width}.png` });
   await editor.getByLabel("What should we call you?", { exact: true }).fill("Ada Example");

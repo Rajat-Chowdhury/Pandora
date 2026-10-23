@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { sharedRateLimit } from "@/lib/rate-limit";
+import { sharedRateLimit, LIMIT_MESSAGE } from "@/lib/rate-limit";
 
 export type FeedbackState = { ok?: boolean; message?: string };
 
@@ -14,7 +14,7 @@ export async function submitFeedback(_: FeedbackState, formData: FormData): Prom
     const { data, error: authError } = await supabase.auth.getClaims();
     const userId = data?.claims.sub;
     if (authError || !userId) return { message: "Sign in to send feedback." };
-    if (!await sharedRateLimit(supabase, `feedback:${userId}`, 5, 60_000)) return { message: "Please wait a minute before sending more feedback." };
+    if (!await sharedRateLimit(supabase, "feedback")) return { message: LIMIT_MESSAGE };
     const { error } = await supabase.from("feedback").insert({ user_id: userId, message });
     if (error) return { message: "Couldn't save your feedback. Please try again." };
     return { ok: true, message: "Thanks—your feedback has been saved." };

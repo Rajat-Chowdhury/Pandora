@@ -350,7 +350,12 @@
 .landing-flow-collection { position: relative; z-index: 1; }
 
 .landing-flow-mesh { opacity: .55; }
-.landing-card-art { height: clamp(360px, 32svh, 400px); }
+.landing-card-art { height: clamp(320px, 28svh, 360px); }
+@media (min-width: 900px) {
+  .landing-cards > .landing-card { display: flex; min-height: 530px; flex-direction: column; }
+  .landing-cards > .landing-card > h3 { margin-top: auto; }
+  .landing-cards > .landing-card > .landing-card-art { height: 400px; flex-shrink: 0; }
+}
 .landing-popular-mini { position: absolute; width: clamp(56px, 14%, 88px); transform: translate(-50%, -50%); padding: 4px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); }
 .landing-popular-mini p { margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: var(--muted-foreground); }
 
@@ -384,6 +389,19 @@
 
 /* Keep the page scrollable even though D3 writes touch-action:none inline. */
 .landing [data-scroll-through] canvas { touch-action: pan-y pinch-zoom !important; }
+
+@media (max-width: 600px) {
+  .landing { --section-space: 96px; --section-gap: 48px; }
+  .landing-heading { margin-bottom: 40px; }
+  .landing-heading p { margin-top: 24px; line-height: 1.65; }
+  .landing-how { padding: 32px 20px; gap: 40px; }
+  .landing-how-art { gap: 56px; }
+  .landing-mobile-step-copy { margin-bottom: 24px; }
+  .landing-bento { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .landing-bento-hero { min-width: 0; width: 100%; height: 300px; aspect-ratio: auto; }
+  .landing-tile { padding: 24px; }
+  .landing-lede { line-height: 1.65; }
+}
 
 .landing-flow-tag [data-node-preview], .landing-flow-tag [data-node-preview] [data-popup-body] { overscroll-behavior: auto; }
 @media (any-pointer: coarse), (max-width: 899px) {

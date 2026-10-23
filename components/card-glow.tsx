@@ -10,28 +10,33 @@ import "./card-glow.css";
 export function CardGlow() {
   useEffect(() => {
     let frame = 0;
-    const pressed = new Map<number, HTMLElement>();
+    const pressed = new Map<number, HTMLElement[]>();
     const timers = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
     const clear = (target: HTMLElement) => {
       clearTimeout(timers.get(target)); timers.delete(target); target.removeAttribute("data-pressed-glow");
     };
     const press = (event: PointerEvent) => {
       if (event.pointerType === "mouse" || !(event.target instanceof Element)) return;
-      const target = event.target.closest<HTMLElement>(".landing-orb, .landing-btn-ghost, .glow-ring, .workspace-add");
-      if (!target || target.matches(":disabled, [aria-disabled=true]")) return;
-      clear(target);
-      const box = target.getBoundingClientRect();
-      target.style.setProperty("--pointer-x", `${event.clientX - box.left}px`);
-      target.style.setProperty("--pointer-y", `${event.clientY - box.top}px`);
-      target.setAttribute("data-pressed-glow", ""); pressed.set(event.pointerId, target);
-      timers.set(target, setTimeout(() => clear(target), 900));
+      const targets = [...new Set([event.target.closest<HTMLElement>(".landing-orb, .landing-btn-ghost, .glow-ring, .workspace-add"), event.target.closest<HTMLElement>(".card-glow")])].filter((target): target is HTMLElement => !!target && !target.matches(":disabled, [aria-disabled=true]"));
+      for (const target of targets) {
+        clear(target);
+        const box = target.getBoundingClientRect();
+        target.style.setProperty("--pointer-x", `${event.clientX - box.left}px`);
+        target.style.setProperty("--pointer-y", `${event.clientY - box.top}px`);
+        target.setAttribute("data-pressed-glow", "");
+        timers.set(target, setTimeout(() => clear(target), 900));
+      }
+      pressed.set(event.pointerId, targets);
     };
     const release = (event: PointerEvent) => {
-      const target = pressed.get(event.pointerId);
-      if (!target) return;
-      pressed.delete(event.pointerId); clearTimeout(timers.get(target));
-      if (event.type === "pointercancel") clear(target);
-      else timers.set(target, setTimeout(() => clear(target), 450));
+      const targets = pressed.get(event.pointerId);
+      if (!targets) return;
+      pressed.delete(event.pointerId);
+      for (const target of targets) {
+        clearTimeout(timers.get(target));
+        if (event.type === "pointercancel") clear(target);
+        else timers.set(target, setTimeout(() => clear(target), 450));
+      }
     };
     const move = (event: PointerEvent) => {
       if (event.pointerType === "touch" || !(event.target instanceof Element)) return;

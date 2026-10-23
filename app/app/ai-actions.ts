@@ -1,10 +1,11 @@
 "use server";
 
+import { withWorkspaceOperation, checkOperation, currentOperation } from "@/lib/workspace-operation";
 import { AI_MESSAGES, AiError, listModels, PROVIDERS, runAi, runJson, SHARED_DAILY_CALLS, sharedAiEnabled, type AiReason, type AiSwitch, type Provider } from "@/lib/ai";
 import { parseSearch, SEARCH_SYSTEM, searchPrompt } from "@/lib/ai-search";
 import { ADD_CHUNK, MAX_ADD, pickBatch, TAG_SYSTEM, tagBatchPrompt } from "@/lib/ai-tags";
 import { aiScreenshot, getPreview } from "@/lib/link-preview";
-import { rateLimit } from "@/lib/rate-limit";
+import { sharedRateLimit, saveCapacity, LIMIT_MESSAGE } from "@/lib/rate-limit";
 import { parseOpenRouterUsage, type OpenRouterUsage } from "@/lib/openrouter-usage";
 import { open, seal } from "@/lib/secret-box";
 import { createClient } from "@/lib/supabase/server";
@@ -42,7 +43,7 @@ async function session() {
 export async function getOpenRouterUsage(): Promise<OpenRouterUsage | null> {
   try {
     const { supabase, userId } = await session();
-    if (!userId || !rateLimit(`ai-usage:${userId}`, 20, 60_000)) return null;
+    if (!userId || !await sharedRateLimit(supabase, "ai-usage")) return null;
     const { data } = await supabase.from("ai_connections").select("key_ciphertext").eq("user_id", userId).eq("provider", "openrouter").maybeSingle();
     if (!data) return null;
     const response = await fetch("https://openrouter.ai/api/v1/key", { headers: { authorization: `Bearer ${open(data.key_ciphertext)}` }, signal: AbortSignal.timeout(5000), cache: "no-store", redirect: "error" });
@@ -74,7 +75,7 @@ export async function getAiStatus(): Promise<AiStatus> {
 export async function connectWithKey(rawProvider: string, rawKey: string): Promise<{ models: string[]; model: string } | Fail> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!rateLimit(`ai-connect:${userId}`, 10, 60_000)) return { error: "Too many attempts. Wait a minute." };
+  if (!await sharedRateLimit(supabase, "ai-connect")) return { error: LIMIT_MESSAGE };
   const provider = asProvider(rawProvider);
   const key = typeof rawKey === "string" ? rawKey.trim() : "";
   if (!provider || key.length < 10 || key.length > 500 || /\s/.test(key)) return { error: "That doesn't look like an API key." };
@@ -101,7 +102,7 @@ export async function connectWithKey(rawProvider: string, rawKey: string): Promi
 export async function selectAi(rawProvider: string): Promise<{ ok: true } | Fail> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!rateLimit(`ai-select:${userId}`, 20, 60_000)) return { error: "Too many changes. Wait a minute." };
+  if (!await sharedRateLimit(supabase, "ai-select")) return { error: LIMIT_MESSAGE };
   const provider = rawProvider === "pandora" ? "pandora" : asProvider(rawProvider);
   if (!provider) return { error: "Choose a connected AI." };
   const { data, error } = await supabase.from("ai_connections").select("*").eq("user_id", userId).order("position");
@@ -141,7 +142,7 @@ export async function setAiModel(rawProvider: string, model: string): Promise<{ 
 export async function testAi(rawProvider: string): Promise<{ ok: true } | Fail> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!rateLimit(`ai-test:${userId}`, 5, 60_000)) return { error: "Too many tests. Wait a minute." };
+  if (!await sharedRateLimit(supabase, "ai-test")) return { error: LIMIT_MESSAGE };
   const provider = asProvider(rawProvider);
   if (!provider) return { error: AI_MESSAGES.not_connected };
   const res = await runAi(supabase, "Reply with the single word OK.", "Are you there?", {}, provider);
@@ -170,10 +171,18 @@ export type AddResult =
  * unless `orphanIfAiDown`: then they're saved untagged and tagged later by `tagPending` (D-103).
  * shortcut: tags from title/description only, no page-text scrub; add it if tags miss the mark.
  */
-export async function addWithAi(rawUrls: string[], opts: { parentId?: string; extraTags?: string[]; orphanIfAiDown?: boolean; /** What you typed around the links (D-121). */ context?: string } = {}): Promise<AddResult> {
+type AddOptions = { source?: "capture" | "import"; parentId?: string; extraTags?: string[]; orphanIfAiDown?: boolean; /** What you typed around the links (D-121). */ context?: string ; operationId?: string };
+export async function addWithAi(rawUrls:string[],opts:AddOptions={}):Promise<AddResult>{
+  const {supabase}=await session();
+  return withWorkspaceOperation(supabase,"add",opts.operationId,()=>addInside(rawUrls,opts));
+}
+async function addInside(rawUrls:string[],opts:AddOptions):Promise<AddResult> {
+  checkOperation();
+  if (!Array.isArray(rawUrls) || rawUrls.length>MAX_ADD || rawUrls.some(u=>typeof u!=="string" || u.length>2000)
+    || (opts.context?.length ?? 0)>5000 || (opts.extraTags?.length ?? 0)>10) return { error: "Add up to 10 valid links at a time." };
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!rateLimit(`ai-add:${userId}`, 30, 60_000)) return { error: "Too many links at once. Wait a minute." };
+  if (!await sharedRateLimit(supabase, "ai-add")) return { error: LIMIT_MESSAGE };
 
   const urls = new Map<string, URL>();
   for (const raw of rawUrls.slice(0, MAX_ADD)) { // D-227: at most 10 links per add
@@ -185,8 +194,12 @@ export async function addWithAi(rawUrls: string[], opts: { parentId?: string; ex
   const skipped = [...urls].filter(([n]) => dup.has(n)).map(([n, u]) => ({ url: u.href, reason: "Already saved", duplicateId: dup.get(n) }));
   const fresh = [...urls].filter(([n]) => !dup.has(n)).map(([, u]) => u);
   if (!fresh.length) return { added: [], skipped };
+  const capacity = await saveCapacity(supabase);
+  if (capacity) return { error: capacity };
+  for (let i=0; i<fresh.length; i++) if (!await sharedRateLimit(supabase,"preview")) return { error: LIMIT_MESSAGE };
 
   const previews = await Promise.all(fresh.map(getPreview));
+  checkOperation();
   // One image for several links describes none of them reliably (D-171): no screenshot, no thumbnail for those.
   const repeated = repeatedImages(previews.map((p) => p.image));
   const images = previews.map((p) => (p.image && !repeated.has(p.image) ? p.image : null));
@@ -200,6 +213,7 @@ export async function addWithAi(rawUrls: string[], opts: { parentId?: string; ex
   const withImage = shots.flatMap((s, i) => (s ? [i] : []));
   const prompt = tagBatchPrompt(pages, existing, { examples: await recentExamples(supabase), context, withImage });
   const res = await runJson(supabase, TAG_SYSTEM, prompt, (raw) => pickBatch(raw, fresh.length, existing), { images: shots.filter((s) => s !== null), maxTokens: 8000 });
+  checkOperation();
   const picked = res.ok ? res.value : null;
   const failure = !res.ok ? { reason: res.reason, error: res.message } : null;
   if (failure && (!opts.orphanIfAiDown || failure.reason === "not_connected")) return { aiError: failure };
@@ -207,17 +221,21 @@ export async function addWithAi(rawUrls: string[], opts: { parentId?: string; ex
   const added: Added[] = [];
   // Sequential: concurrent saves could hand two new root tags the same colour.
   for (const [i, u] of fresh.entries()) {
+    if(currentOperation()?.signal.aborted)break;
     const p = previews[i];
     const tags = [...(opts.extraTags ?? []), ...(picked?.[i] ?? [])];
     // Your words become the note on the links you pasted, not on every component of a website.
     const note = opts.parentId ? undefined : context || undefined;
     // No AI tags (AI down, or it found none for this link): the catch-up tries once more later (D-311).
-    const saved = await saveItem({ url: u.href, title: p.title, description: p.description, note, image: images[i], favicon: p.favicon, siteName: p.siteName, tags, needsTag: !picked?.[i]?.length });
+    let saved: Awaited<ReturnType<typeof saveItem>>;
+    try { saved = await saveItem({ url: u.href, title: p.title, description: p.description, note, image: images[i], favicon: p.favicon, siteName: p.siteName, tags, source: opts.source ?? (opts.parentId ? "import" : "capture"), needsTag: !picked?.[i]?.length });
+    } catch(error) {if(currentOperation()?.signal.aborted)break;throw error;}
     if (!("id" in saved)) {
       skipped.push({ url: u.href, reason: saved.error, duplicateId: saved.duplicateId });
       continue;
     }
     added.push({ id: saved.id, url: u.href, title: p.title, tags });
+    if(currentOperation()?.signal.aborted)break;
     if (res.ok && picked) await supabase.from("tag_suggestions").insert({ item_id: saved.id, suggested: picked[i], model: res.model }); // final is filled when you edit the tags
     if (opts.parentId && opts.parentId !== saved.id) {
       const [source_id, target_id] = [opts.parentId, saved.id].sort(); // the table stores each pair once, smaller id first
@@ -258,7 +276,7 @@ async function tagExisting(supabase: Awaited<ReturnType<typeof createClient>>, i
 export async function retagWithAi(itemId: string): Promise<{ tags: string[]; switched?: AiSwitch } | Fail> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!rateLimit(`ai-retag:${userId}`, 10, 60_000)) return { error: "Too many at once. Wait a minute." };
+  if (!await sharedRateLimit(supabase, "ai-retag")) return { error: LIMIT_MESSAGE };
   const { data: item } = await supabase.from("items").select("id,url,title,description,site_name,thumb_path,note").eq("id", itemId).maybeSingle();
   if (!item) return { error: "That link is gone. Refresh and try again." };
   const res = await tagExisting(supabase, [item]);
@@ -285,7 +303,7 @@ export async function tagPending(): Promise<{ tagged: number; remaining: boolean
   if (!items?.length) return none;
   // Any AI will do: your keys first, then Pandora AI (runAi decides). After a failure, wait before trying again.
   if (Date.now() - (pendingFailedAt.get(userId) ?? 0) < 5 * 60_000) return { tagged: 0, remaining: true };
-  if (!rateLimit(`ai-pending:${userId}`, 6, 60_000)) return { tagged: 0, remaining: true };
+  if (!await sharedRateLimit(supabase, "ai-pending")) return { tagged: 0, remaining: true };
 
   // Links you tagged by hand in the meantime keep your tags.
   const res = await tagExisting(supabase, items.filter((i) => !i.item_tags.length));
@@ -303,7 +321,7 @@ export async function tagPending(): Promise<{ tagged: number; remaining: boolean
 export async function tagOrphans(skip: string[] = []): Promise<{ tagged: string[]; tried: string[]; remaining: number; switched?: AiSwitch } | { aiError: { reason: AiReason; error: string } } | Fail> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!rateLimit(`ai-orphans:${userId}`, 20, 60_000)) return { error: "Too many at once. Wait a minute." };
+  if (!await sharedRateLimit(supabase, "ai-orphans")) return { error: LIMIT_MESSAGE };
   const { data } = await supabase.from("items").select("id,url,title,description,site_name,thumb_path,note,item_tags(tag_id)");
   const orphans = (data ?? []).filter((i) => !i.item_tags.length && !skip.includes(i.id));
   const batch = orphans.slice(0, ADD_CHUNK);
@@ -318,10 +336,14 @@ const SEARCH_LIMIT = 400; // shortcut: links shown to the AI per search; past th
  * AI search (D-154): your AI reads the library itself (title, tags, site, date, a little description per link) and
  * returns only the links that meet every part of the request. Ids never leave the server; the model sees numbers.
  */
-export async function smartSearch(query: string): Promise<{ ids: string[]; reading: string; switched?: AiSwitch } | { error: string }> {
+export async function smartSearch(query:string,operationId?:string):Promise<{ids:string[];reading:string;switched?:AiSwitch}|{error:string;cancelled?:true}> {
+  const {supabase}=await session();
+  return withWorkspaceOperation(supabase,"search",operationId,()=>searchInside(query));
+}
+async function searchInside(query:string):Promise<{ids:string[];reading:string;switched?:AiSwitch}|{error:string}> {
+  checkOperation();
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!rateLimit(`ai-search:${userId}`, 10, 60_000)) return { error: "Too many AI searches at once. Wait a minute." };
   const q = query.trim().slice(0, 300);
   if (!q) return { error: "Type what you're looking for first." };
   const { data } = await supabase.from("items").select("id,title,url,description,site_name,created_at,item_tags(position,tags(path))").order("created_at", { ascending: false }).limit(5000);
@@ -340,6 +362,7 @@ export async function smartSearch(query: string): Promise<{ ids: string[]; readi
     links = links.map((l) => [l, score(l)] as const).sort((a, b) => b[1] - a[1]).slice(0, SEARCH_LIMIT).map(([l]) => l); // stable: newest first among ties
   }
   const res = await runJson(supabase, SEARCH_SYSTEM, searchPrompt(q, links, new Date().toISOString().slice(0, 10)), (raw) => parseSearch(raw, links.length), { maxTokens: 6000 });
+  checkOperation();
   if (!res.ok) return { error: `${res.message} The regular search still works.` };
   return { ids: res.value.matches.map((n) => links[n].id), reading: res.value.reading, switched: res.switched };
 }

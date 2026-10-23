@@ -73,6 +73,7 @@
   --workspace-corner-shape: superellipse(1.6);
   --workspace-panel-radius: 32px;
   --workspace-canvas: rgb(14 14 16);
+  --brand-dribbble: #ea4c89;
   --control-hover: rgb(255 255 255 / 0.08);
   --control-active: oklch(1 0 0);
   --control-selected: rgb(255 255 255 / 0.12);
@@ -122,6 +123,26 @@
 }
 
 @layer base {
+  @media (forced-colors: none) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--muted-foreground) transparent;
+    }
+    @supports selector(::-webkit-scrollbar) {
+      /* Standard scrollbar properties otherwise override Chromium's arrow/track styling. */
+      * { scrollbar-width: auto; scrollbar-color: auto; }
+      ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+      ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+      ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+      ::-webkit-scrollbar-thumb {
+        background: var(--muted-foreground);
+        background-clip: padding-box;
+        border: 2px solid transparent;
+        border-radius: 999px;
+      }
+      ::-webkit-scrollbar-thumb:hover { background-color: var(--foreground); }
+    }
+  }
   * {
     @apply border-border outline-ring/50;
   }
@@ -512,15 +533,16 @@
 .card-glow::before { z-index: -1; background: radial-gradient(700px 540px at calc(var(--pointer-x, 50%) - 120px) calc(var(--pointer-y, 50%) - 40px), color-mix(in oklch, var(--workspace-blue) 12%, transparent), transparent), radial-gradient(650px 580px at calc(var(--pointer-x, 50%) + 160px) calc(var(--pointer-y, 50%) + 50px), color-mix(in oklch, var(--workspace-pink) 7%, transparent), transparent), radial-gradient(760px 620px at var(--pointer-x, 50%) calc(var(--pointer-y, 50%) + 160px), color-mix(in oklch, var(--workspace-orange) 4%, transparent), transparent); }
 .card-glow::after { z-index: 2; padding: 1px; background: radial-gradient(680px circle at var(--pointer-x, 50%) var(--pointer-y, 50%), var(--workspace-blue-soft), var(--workspace-blue) 25%, var(--workspace-pink) 42%, var(--workspace-coral) 58%, var(--workspace-orange) 65%, transparent 75%); mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0); mask-composite: exclude; }
 @media (hover: hover) { .card-glow:hover::after, .landing-bento:hover > .card-glow::after, .landing-cards:hover > .card-glow::after, [data-card-glow-group]:hover > .card-glow::after { opacity: .42; } .card-glow:hover::before, .landing-cards:hover > .card-glow::before, [data-card-glow-group]:hover > .card-glow::before { opacity: .65; } }
-.card-glow:focus-within::after { opacity: .42; }
-.card-glow:focus-within::before { opacity: .65; }
+.card-glow:has(:focus-visible)::after { opacity: .42; }
+.card-glow:has(:focus-visible)::before { opacity: .65; }
 .reference-card :is([data-slot="button"], [data-card-actions] > a) { border-radius: var(--radius-lg); }
 @media (pointer: coarse) {
   :is([data-slot="button"], [data-slot="select-trigger"], [data-slot="dialog-close"], [data-slot="sheet-close"]) { min-height: 44px; min-width: 44px; }
   [data-slot="input"] { min-height: 44px; }
   input, textarea, select { font-size: 16px; }
   [role="menuitem"], .workspace-top-tabs [role="radio"] { min-height: 44px; }
-  .reference-card :is(button, a[target="_blank"]) { min-height: 44px; min-width: 44px; }
+  .reference-card :is(button, a[target="_blank"]) { min-height: 32px; min-width: 32px; }
+  .reference-card ul[aria-label="Tags"] button { min-height: 24px; min-width: 24px; }
 }
 [data-slot="sheet-content"] { max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
 @media (width < 40rem) {

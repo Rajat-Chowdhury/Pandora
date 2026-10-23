@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { accountIdentity } from "@/lib/auth-entry";
 import { AiConnectNotice } from "@/components/ai-connect-notice";
 import { avatarChoices, isAvatar } from "@/lib/avatar";
 import { safeNext } from "@/lib/safe-next";
@@ -25,11 +26,11 @@ async function Welcome({ searchParams }: Pick<PageProps<"/app/welcome">, "search
 
   const meta = data.claims.user_metadata ?? {};
   const name = profile?.display_name ?? [meta.full_name, meta.name].find((n): n is string => typeof n === "string") ?? "";
-  const choices = avatarChoices(8);
-  if (isAvatar(profile?.avatar)) choices[0] = profile.avatar;
+  const choices = avatarChoices();
+  if (isAvatar(profile?.avatar) && !choices.includes(profile.avatar)) choices[0] = profile.avatar;
   const result = typeof ai === "string" ? ai : undefined;
   return <>
     <AiConnectNotice result={result} />
-    <Onboarding email={String(data.claims.email ?? "Your account")} name={name.slice(0, 60)} choices={choices} interests={profile?.interests ?? []} next={done} />
+    <Onboarding identity={accountIdentity(data.claims)} name={name.slice(0, 60)} avatar={isAvatar(profile?.avatar) ? profile.avatar : undefined} choices={choices} interests={profile?.interests ?? []} next={done} />
   </>;
 }

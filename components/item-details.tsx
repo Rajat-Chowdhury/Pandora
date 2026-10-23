@@ -1,4 +1,5 @@
 "use client";
+import { refreshWorkspace } from "@/lib/tab-sync";
 
 import { ExternalLink, Link2, Sparkles, X } from "lucide-react";
 import { announceAiResult } from "@/lib/ai-notice";
@@ -52,7 +53,7 @@ function Details({ item, items, links, existingTags, rootColors, onShow }: Omit<
       const res = await fn();
       if ("error" in res) return void toast.error(res.error);
       if (done) toast(done);
-      router.refresh();
+      refreshWorkspace(router);
     });
   const saveText = (field: "title" | "note", value: string) => (field === "title" ? value.trim() !== item.title : value.trim() !== (item.note ?? "")) && run(() => updateItem(item.id, { [field]: value }));
 

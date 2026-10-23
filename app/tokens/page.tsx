@@ -116,7 +116,7 @@ export default function TokensPage() {
         <div className="h-[min(640px,100dvh)] overflow-hidden rounded-xl border">
           {/* Filters live in the URL (nuqs), which needs a Suspense boundary under Cache Components. */}
           <Suspense>
-            <Workspace email="preview@example.com" avatarUrl="/avatar/voxel-art/preview" profileAvatar="voxel-art/preview" library={{ itemCount: 0, existingTags: ["motion", "motion/scroll", "components/buttons"], rootColors: [["motion", "var(--workspace-coral)"], ["components", "var(--workspace-blue)"]] }} />
+            <Workspace accountId="preview" email="preview@example.com" identity={{ provider: "google", account: "preview@example.com" }} avatarUrl="/avatar/gaze/sprout" profileAvatar="gaze/sprout" library={{ itemCount: 0, existingTags: ["motion", "motion/scroll", "components/buttons"], rootColors: [["motion", "var(--workspace-coral)"], ["components", "var(--workspace-blue)"]] }} />
           </Suspense>
         </div>
       </section>

@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { Command as CommandPrimitive } from "cmdk";
 import { Popover } from "radix-ui";
 import { Command, CommandItem, CommandList } from "@/components/ui/command";
+import { TagChip } from "@/components/tag-chip";
 import { canonicalTag, slugifyTagPath, tagColor } from "@/lib/tags";
 import "./tag-input.css";
 
@@ -23,7 +24,7 @@ export function TagInput({ label = "Tags", value, onChange, existing, rootColors
   const [open, setOpen] = useState(false);
   const area = useRef<HTMLDivElement>(null);
   const query = slugifyTagPath(draft);
-  const suggestions = existing.filter(tag => !value.includes(tag) && tag.includes(query)).slice(0, 6);
+  const suggestions = existing.filter(tag => !value.includes(tag) && tag.includes(query));
   const next = query && canonicalTag(query, [...existing, ...value]);
   const add = (raw: string) => {
     const typed = slugifyTagPath(raw);
@@ -34,7 +35,7 @@ export function TagInput({ label = "Tags", value, onChange, existing, rootColors
   };
 
   return (
-    <div ref={area} className="tag-input space-y-2">
+    <div ref={area} data-tag-dropdown-open={open || undefined} className="tag-input space-y-2">
       <div className="min-h-10 space-y-2 rounded-md border border-input px-2 py-1.5">
         {value.length > 0 && <div data-selected-tags className="flex flex-wrap items-center gap-1.5">
         {value.map((tag, i) => (
@@ -69,9 +70,9 @@ export function TagInput({ label = "Tags", value, onChange, existing, rootColors
         <CommandPrimitive.Input value={draft} onValueChange={text => { setDraft(text); setOpen(true); }}
           data-slot="tag-entry"
           aria-expanded={open}
-          onFocus={() => setOpen(true)}
-          onClick={() => setOpen(true)}
+          onClick={() => setOpen(wasOpen => !wasOpen)}
           onKeyDown={(e) => {
+            if (e.key === "Enter" && !open && !draft) { e.preventDefault(); e.stopPropagation(); setOpen(true); }
             if (e.key === "ArrowDown") setOpen(true);
             if (e.key === "," && draft.trim()) {
               e.preventDefault();
@@ -79,7 +80,7 @@ export function TagInput({ label = "Tags", value, onChange, existing, rootColors
             } else if (e.key === "Backspace" && !draft && value.length) onChange(value.slice(0, -1));
           }}
           onBlur={() => { if (draft.trim()) add(draft); }}
-          placeholder={value.length ? "" : "components/buttons, motion…"}
+          placeholder="Select tags"
           className="block w-full min-w-0 rounded-md border-0 bg-muted py-1 pr-7 pl-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:bg-accent"
           autoComplete="off"
           spellCheck={false}
@@ -92,8 +93,8 @@ export function TagInput({ label = "Tags", value, onChange, existing, rootColors
           if (event.target instanceof Node && area.current?.contains(event.target)) event.preventDefault();
         }}>
         <CommandList className="max-h-48 p-0 [mask-image:none]" onMouseDown={event => event.preventDefault()}>
-          {suggestions.map(tag => <CommandItem key={tag} value={tag} disabled={value.length >= 10} onSelect={() => add(tag)}>{tag}</CommandItem>)}
-          {next && !value.includes(next) && !suggestions.includes(next) && <CommandItem value={next} disabled={value.length >= 10} onSelect={() => add(draft)}>Add #{next}</CommandItem>}
+          {suggestions.map(tag => <CommandItem key={tag} value={tag} disabled={value.length >= 10} onSelect={() => add(tag)}><TagChip name={tag} color={tagColor(tag, rootColors)} /></CommandItem>)}
+          {next && !value.includes(next) && !suggestions.includes(next) && <CommandItem value={next} aria-label={`Add #${next}`} disabled={value.length >= 10} onSelect={() => add(draft)}>Add <TagChip name={next} color={tagColor(next, rootColors)} /></CommandItem>}
           {value.length >= 10 && <p role="status" className="px-2 py-1 text-xs text-muted-foreground">Up to 10 tags per link.</p>}
         </CommandList>
         </Popover.Content>

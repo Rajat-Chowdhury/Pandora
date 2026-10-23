@@ -12,6 +12,7 @@ export default defineConfig({
     env: {
       NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+      NEXT_PUBLIC_POSTHOG_KEY: process.env.POSTHOG_TEST_KEY ?? "",
     },
   },
 });

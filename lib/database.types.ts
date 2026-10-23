@@ -37,8 +37,27 @@ export type Database = {
           { foreignKeyName: "item_tags_tag_id_fkey"; columns: ["tag_id"]; isOneToOne: false; referencedRelation: "tags"; referencedColumns: ["id"] },
         ]
       }
+      discovery_preferences: {
+        Row: { user_id: string; enabled: boolean; enabled_at: string }
+        Insert: { user_id?: string; enabled?: boolean; enabled_at?: string }
+        Update: { enabled?: boolean; enabled_at?: string }
+        Relationships: []
+      }
+      popular_resources: {
+        Row: { url_key: string; url: string; title: string; description: string; image: string | null; site_name: string; tags: string[]; status: string; review_note: string; reviewed_at: string | null }
+        Insert: { url_key: string; url: string; title?: string; description?: string; image?: string | null; site_name?: string; tags?: string[]; status?: string; review_note?: string; reviewed_at?: string | null }
+        Update: { title?: string; description?: string; image?: string | null; site_name?: string; tags?: string[]; status?: string; review_note?: string; reviewed_at?: string | null }
+        Relationships: []
+      }
+      popular_monthly: {
+        Row: { month: string; url_key: string; unique_savers: number; favourites: number; score: number; featured: boolean }
+        Insert: { month: string; url_key: string; unique_savers: number; favourites: number; featured?: boolean }
+        Update: { featured?: boolean }
+        Relationships: []
+      }
       items: {
         Row: {
+          save_source: string
           created_at: string
           description: string | null
           checked_at: string | null
@@ -56,6 +75,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          save_source?: string
           created_at?: string
           description?: string | null
           checked_at?: string | null
@@ -73,6 +93,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          save_source?: string
           created_at?: string
           description?: string | null
           checked_at?: string | null
@@ -118,11 +139,29 @@ export type Database = {
     }
     Views: { [_ in never]: never }
     Functions: {
+      set_discovery_preference: { Args: { p_enabled: boolean }; Returns: undefined }
+      prepare_popular_month: { Args: { p_month: string }; Returns: undefined }
+      publish_popular_month: { Args: { p_month: string }; Returns: undefined }
+      get_published_popular: { Args: Record<string, never>; Returns: { url: string; title: string; description: string; image: string | null; site_name: string; tags: string[] }[] }
       merge_tag: { Args: { p_from: string; p_into: string }; Returns: undefined }
       rename_tag: { Args: { p_from: string; p_to: string }; Returns: undefined }
       take_shared_ai: { Args: { p_limit: number }; Returns: boolean }
+      reserve_shared_ai: { Args: { p_user_id: string }; Returns: string | null }
+      finish_shared_ai: { Args: { p_reservation: string; p_success: boolean }; Returns: boolean }
       shared_ai_used: { Args: Record<string, never>; Returns: number }
       hit_rate_limit: { Args: { p_key: string; p_limit: number; p_window_seconds: number }; Returns: boolean }
+      check_rate_limit: { Args: { p_operation: string }; Returns: boolean }
+      save_capacity: { Args: Record<string, never>; Returns: string }
+      begin_ai_work: { Args: { p_user_id: string }; Returns: string | null }
+      end_ai_work: { Args: { p_id: string }; Returns: undefined }
+      replace_item_tags: { Args: { p_item_id: string; p_tag_ids: string[] }; Returns: undefined }
+      begin_workspace_operation: { Args:{p_user:string;p_id:string;p_kind:string};Returns:string }
+      cancel_workspace_operation: { Args:{p_user:string;p_id:string;p_kind:string};Returns:{state:string;charged:boolean}[] }
+      workspace_operation_state: { Args:{p_user:string;p_id:string};Returns:string|null }
+      finish_workspace_operation: { Args:{p_user:string;p_id:string;p_failed:boolean};Returns:undefined }
+      reserve_operation_ai: { Args:{p_user:string;p_operation:string};Returns:string|null }
+      insert_operation_item: { Args:{p_user:string;p_operation:string;p_item:Json};Returns:string }
+      workspace_operation_status: {Args:{p_ids:string[]};Returns:{id:string;kind:string;status:string;charged:boolean}[]}
     }
     Enums: { [_ in never]: never }
     CompositeTypes: { [_ in never]: never }
