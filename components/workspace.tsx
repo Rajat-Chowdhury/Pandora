@@ -1,4 +1,6 @@
 "use client";
+import {OfflineSync,usePendingEdits,useResourceActions} from "@/components/offline-sync";
+import {overlayEdits} from "@/lib/offline-edits";
 import { refreshWorkspace } from "@/lib/tab-sync";
 import {OperationSync,useWorkspaceOperation} from "@/components/workspace-operation";
 import { TabSync, useTabState } from "@/components/tab-sync";
@@ -8,7 +10,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { checkLinks, clearTags, deleteItems, saveItem, setFavorite } from "@/app/app/actions";
+import { checkLinks, clearTags, saveItem } from "@/app/app/actions";
 import { addWithAi, getAiStatus, smartSearch, tagOrphans, tagPending } from "@/app/app/ai-actions";
 import { announceAiResult } from "@/lib/ai-notice";
 import { normalizeUrl } from "@/lib/url";
@@ -33,8 +35,9 @@ import { AiUsageInfo } from "@/components/ai-usage-info";
 import { SHARED_DAILY_CALLS } from "@/lib/ai-usage";
 import type { GraphApi, GraphCamera } from "@/components/graph-canvas";
 import { searchItems, type GraphItem } from "@/lib/graph";
+import {localSearch} from "@/lib/local-search";
 import { graphView } from "@/lib/graph-view";
-import { takeQueued, queueAdd } from "@/lib/pending-adds";
+import { readQueued, acknowledgeAdd } from "@/lib/pending-adds";
 import { mergePopular, toPopular, type PopularSeed } from "@/lib/popular";
 
 const WorkspaceMesh = dynamic(() => import("@/components/workspace-mesh"), { ssr: false });
@@ -44,9 +47,11 @@ type Library = { existingTags: string[]; rootColors: [string, string][]; itemCou
 
 type WorkspaceProps = { accountId?: string; email: string; name?: string; avatarUrl?: string; profileAvatar?: string; interests?: string[]; signOutAction?: () => Promise<void>; library?: Library | Promise<Library>; identity?: AccountIdentity };
 export function Workspace(props:WorkspaceProps) {
-  return <TabSync account={props.accountId}>{props.accountId && <OperationSync/>}<WorkspaceBody {...props}/></TabSync>;
+  return <TabSync account={props.accountId}><OfflineSync key={props.accountId} account={props.accountId} snapshot={props.library}>{props.accountId && <OperationSync/>}<WorkspaceBody {...props}/></OfflineSync></TabSync>;
 }
-function WorkspaceBody({ email, name, avatarUrl, profileAvatar, interests, signOutAction, library: given, identity }: WorkspaceProps) {
+function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, interests, signOutAction, library: given, identity }: WorkspaceProps) {
+  const {deleteItems,setFavorite}=useResourceActions();
+  const edits=usePendingEdits();
   const startup = useContext(WorkspaceStartup);
   const finishStartup = startup?.finish;
   // The library can arrive after the shell (D-234): tabs and profile first, the canvas loader until it's here.
@@ -101,7 +106,8 @@ function WorkspaceBody({ email, name, avatarUrl, profileAvatar, interests, signO
     const pending = deletions.current;
     return () => { for (const [id, cancel] of pending) { cancel(); toast.dismiss("delete-" + id); } };
   }, []);
-  const items = useMemo(() => library?.items?.filter((item) => !pendingDeletes.has(item.id)), [library?.items, pendingDeletes]);
+  const optimistic=useMemo(()=>edits.length?overlayEdits(library?.items??[],library?.links??[],edits):{items:library?.items??[],links:library?.links??[]},[library?.items,library?.links,edits]);
+  const items=useMemo(()=>library?.items?optimistic.items.filter(item=>!pendingDeletes.has(item.id)):undefined,[library?.items,optimistic.items,pendingDeletes]);
   const popularItems = useMemo(() => {
     if (!popular) return [];
     const favorites = new Map(items?.map(item => [normalizeUrl(new URL(item.url)), item.favorite]));
@@ -172,6 +178,8 @@ function WorkspaceBody({ email, name, avatarUrl, profileAvatar, interests, signO
     setResultCursor(null);
     setSmart(null);
     setDismissedSearch(null);
+    const local=localSearch(searched??[],q);
+    if(local){setSmart({query:q,ids:local,reading:"Found without AI."});return;}
     if (!aiReady || tagView !== "your-tags") return;
     const operationId=searchOperation.begin();
     if(!operationId)return;
@@ -322,18 +330,18 @@ function WorkspaceBody({ email, name, avatarUrl, profileAvatar, interests, signO
       try {
         let saved = 0;
         let tagged = 0;
-        const queued = takeQueued();
+        const queued = readQueued(accountId);
         try {
-          for (const [i, url] of queued.entries()) {
+          for (const url of queued) {
             try {
               const res = await addWithAi([url], { orphanIfAiDown: true });
-              if("cancelled" in res && res.cancelled){queued.slice(i+1).forEach(queueAdd);break;}
+              if("cancelled" in res && res.cancelled)break;
               announceAiResult(res);
-              if ("added" in res) saved += res.added.length;
-              else if ("aiError" in res && "id" in (await saveItem({ url, tags: [] }))) saved++; // no AI connected: an orphan you tag yourself
-              else {queued.slice(i).forEach(queueAdd);break;} // A busy Add must not discard the offline queue.
+              if ("added" in res) { saved += res.added.length; if(res.added.length || res.skipped.some(skipped=>skipped.duplicateId))acknowledgeAdd(url,accountId); else break; }
+              else if ("aiError" in res) { const manual=await saveItem({url,tags:[]}); if("id" in manual || ("duplicateId" in manual && manual.duplicateId)){acknowledgeAdd(url,accountId);saved++;}else break; } // no AI connected: an orphan you tag yourself
+              else break; // A busy Add must not discard the offline queue.
             } catch {
-              queued.slice(i).forEach(queueAdd); // still offline after all: keep the rest for next time
+              // Unacknowledged entries remain durable for the next reconnect.
               break;
             }
           }
@@ -374,7 +382,7 @@ function WorkspaceBody({ email, name, avatarUrl, profileAvatar, interests, signO
     void sync();
     window.addEventListener("online", sync);
     return () => window.removeEventListener("online", sync);
-  }, [router, setView]);
+  }, [accountId,router, setView]);
   const addFromPopular = async (item: GraphItem, favorite?: boolean) => {
     const seed = popular?.seed.find((s) => s.url === item.url);
     if (!seed) return false;
@@ -471,14 +479,14 @@ function WorkspaceBody({ email, name, avatarUrl, profileAvatar, interests, signO
         </section>
       ) : tagView === "your-tags" && items?.length ? (
         <section aria-label="Graph canvas" className="relative isolate flex-1">
-          <GraphCanvas onReady={finishStartup} key="mine" camera={camera} onCameraChange={setCamera} items={items} links={library!.links} rootColors={library!.rootColors} existingTags={library!.existingTags} query={submittedQuery} onApi={setGraph} focusId={focusId ?? resultId} onFocused={() => setFocusId(null)} review={review} onReview={reviewTo} onDelete={deleteNode} matches={lit} display={view} />
+          <GraphCanvas onReady={finishStartup} key="mine" camera={camera} onCameraChange={setCamera} items={items} links={optimistic.links} rootColors={library!.rootColors} existingTags={library!.existingTags} query={submittedQuery} onApi={setGraph} focusId={focusId ?? resultId} onFocused={() => setFocusId(null)} review={review} onReview={reviewTo} onDelete={deleteNode} matches={lit} display={view} />
         </section>
       ) : (
       <section aria-label="Graph canvas" className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [scrollbar-gutter:stable] scroll-pt-28 px-4 pb-8 pt-28 sm:px-6">
         <div className="mx-auto my-auto w-full max-w-2xl text-center">
           <h1 className="text-3xl sm:text-4xl">What inspired you?</h1>
           <div className="mt-10 text-left">
-            <AddDialog {...addProps} persistent open onOpenChange={(open) => !open && setPanel(null)} />
+            <AddDialog accountId={accountId} {...addProps} persistent open onOpenChange={(open) => !open && setPanel(null)} />
           </div>
           <section aria-labelledby="empty-ai-title" className="mt-8 space-y-4 pb-4 text-left">
             <h2 id="empty-ai-title" className="flex items-center gap-2 text-sm"><span aria-hidden className="brand-icon size-5 shrink-0" /><span>AI is included · {SHARED_DAILY_CALLS} free uses daily.</span></h2>

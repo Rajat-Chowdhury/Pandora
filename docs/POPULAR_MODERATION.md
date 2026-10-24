@@ -4,7 +4,7 @@ Approved by the user on 23 October 2026 (D-368). There is deliberately no admin 
 
 ## Rollout status and boundaries
 
-Commit and push to main authorized on 23 October 2026. **Hosted migrations and production secrets remain unapplied; do not apply or configure them implicitly.** A main push may trigger Vercel automatically. No existing saves are backfilled.
+Commit and push to main authorized on 23 October 2026. **Hosted migrations were authorized and applied on 24 October 2026. Production cron-secret configuration remains separate; do not configure it implicitly.** The pushed build has a successful Vercel status. No existing saves are backfilled.
 
 Migration: `supabase/migrations/20261023000002_popular_monthly.sql`. Before it is applied, Profile reports discovery unavailable and Popular retains the curated launch collection. D-369/D-370 supersede the earlier save compatibility retry: new saves and AI work fail closed until all required safety migrations are applied.
 
@@ -100,3 +100,5 @@ PGlite is a development-only dependency. Local tests don't establish hosted Supa
 Local verification on 23 October 2026: 179 unit tests passed; all 11 affected Popular/Profile/card browser checks passed across the initial run and corrected Profile-spacing rerun. The final desktop preference check was rerun and visually inspected. Lint, TypeScript and production build passed. The complete browser suite and physical devices were not exercised for this feature. Existing tooling audit reports nine high-severity advisories in the ESLint/shadcn dependency tree; no automatic dependency upgrades were applied.
 
 Implementation references: [Supabase function security](https://supabase.com/docs/guides/database/functions), [Vercel Cron](https://vercel.com/docs/cron-jobs/quickstart), [PGlite](https://pglite.dev/docs/). Route APIs were checked against the installed Next.js 16.4 guide.
+
+Hosted status (24 October 2026): Popular migration applied with the safety/operation migrations and missing feedback prerequisite in one transaction. Public get_published_popular returns 200. No month was prepared/published, no private saves were backfilled and no production cron secret was changed. See SECURITY_HARDENING.md for exact verification.

@@ -1,6 +1,6 @@
 # Launch abuse controls — Claude/operator handoff
 
-User-approved on 23 October 2026, D-369. The user subsequently authorized committing and pushing today's work to main on 23 October 2026. Hosted migrations, production configuration and real-account mutations remain unapplied; a main push may trigger Vercel automatically. The other security session was stopped before implementation continued here.
+User-approved on 23 October 2026, D-369. The user subsequently authorized committing and pushing today's work to main on 23 October 2026. Hosted migrations were subsequently authorized and applied on 24 October 2026; production environment configuration and real-account/provider smoke tests were not changed or performed. The other security session was stopped before implementation continued here.
 
 ## Policies
 
@@ -56,3 +56,13 @@ Keep Vercel hosting; no Cloudflare/DNS changes were made. RLS and quotas do not 
 Automated external backups are deferred by the user; do not configure a paid provider. The earlier read-only audit found the live Free project had no project backups. Brevo SMTP was enabled and email auth disabled; SPF/DKIM and delivery were not verified. No claim is made that these infrastructure concerns were fixed by this patch.
 
 Final local checks on 23 October 2026: all 185 tests in 61 Vitest files pass; all 37 affected workspace/AI-usage Playwright checks pass, with the five usage checks rerun after the final wording update. Phone usage disclosure was visually inspected. Lint, TypeScript, whitespace checks and production build pass. npm audit reports zero known advisories. The existing metadataBase build warning remains unrelated to these controls. No complete browser-suite run, physical-device/load test, live provider calls, independent-connection Postgres test or real-account/Storage mutation was performed.
+
+## Hosted rollout — 24 October 2026
+
+User explicitly authorized applying the pending migrations. Confirmed GitHub reports successful Vercel deployment for commit 7c449098aaa3712c5caf30c176c70096c2dcdc93 before cutover. Applied the missing feedback prerequisite (20261018010000) and Popular, atomic allowance, abuse limits and workspace operations (20261023000002–20261023000005) in one transaction through the authenticated dashboard SQL editor. Committed SQL sections were compared against the repository using normalized length/fingerprints and the editor contents were checked before execution. Lock timeout five seconds; statement timeout ninety seconds; schema cache notified on commit.
+
+The hosted Gaze-only constraint and existing portraits already satisfied 20261023000000/000001. Recorded those equivalent migrations without rewriting portraits. Recorded all seven migration versions in supabase_migrations.schema_migrations. Historical hosted versions use different timestamps than the repository; matched existing migrations by name. Do not blindly replay old migrations with db push --include-all.
+
+All nine post-commit checks passed: seven ledger records, ten RLS-enabled new tables, legacy configurable limiter revoked, server-only AI accounting, restricted operation control, twelve enabled write guards, 1 MB WebP bucket bounds, removed client thumbnail write policies, unchanged 52-link/49-tag/one-profile counts. PostgREST public Popular RPC returned 200; anonymous reads of workspace_operations and ai_reservations returned 401. Saved verification image: test-results/supabase-migrations-applied.png (ignored local artifact).
+
+No saved content was deleted, no discovery signals were backfilled, no AI calls or uploads were made and no backup/paid service was configured. Independent-connection contention, real signed-in app/provider/Storage flows and CRON_SECRET configuration remain separate checks. This note updates the earlier local-only status; it does not claim those remaining checks passed.

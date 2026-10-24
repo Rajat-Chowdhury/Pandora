@@ -117,6 +117,13 @@ export default function GraphCanvas({
 }) {
   const fg = useRef<ForceGraphMethods<Node> | undefined>(undefined);
   const userCamera=useRef(false);
+  const [nodeDrag,setNodeDrag]=useState(false);
+  useEffect(()=>{
+    const media=matchMedia("(hover: hover) and (pointer: fine)");
+    const update=()=>setNodeDrag(media.matches);
+    update();media.addEventListener("change",update);
+    return()=>media.removeEventListener("change",update);
+  },[]);
   const box = useRef<HTMLDivElement>(null);
   const palette = useRef({ canvas: "transparent", text: "currentColor" });
   useEffect(() => {
@@ -582,7 +589,7 @@ export default function GraphCanvas({
           graphData={armed ? data : EMPTY}
           enableZoomInteraction={gestures && wheelZoom}
           enablePanInteraction={gestures}
-          enableNodeDrag={gestures}
+          enableNodeDrag={gestures && nodeDrag}
           onNodeDrag={node => {
             const g = fg.current;
             if (!g) return;

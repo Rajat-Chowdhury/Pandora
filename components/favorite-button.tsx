@@ -3,24 +3,25 @@ import { refreshWorkspace } from "@/lib/tab-sync";
 
 import { Heart } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useOptimistic, useTransition } from "react";
 import { toast } from "sonner";
-import { setFavorite } from "@/app/app/actions";
+import {useResourceActions} from "@/components/offline-sync";
 import { Button } from "@/components/ui/button";
 
 /** The heart on a saved link's card (D-211): outlined, filled when it's a favourite. Flips at once, reverts if saving fails. */
 export function FavoriteButton({ itemId, title, favorite = false }: { itemId: string; title: string; favorite?: boolean }) {
+  const {setFavorite}=useResourceActions();
   const router = useRouter();
-  const [on, setOn] = useState(favorite);
-  const toggle = async () => {
+  const [on, setOn] = useOptimistic(favorite);
+  const [,start]=useTransition();
+  const toggle = () => start(async () => {
     const next = !on;
     setOn(next);
     const res = await setFavorite(itemId, next).catch(() => ({ error: "Couldn't reach Pandora. Try again." }));
     if ("error" in res) {
-      setOn(!next);
       toast.error(res.error);
     } else refreshWorkspace(router); // the Favourites filter and its count follow
-  };
+  });
   return <FavoriteToggle title={title} on={on} onToggle={toggle} />;
 }
 

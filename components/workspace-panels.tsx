@@ -41,14 +41,14 @@ export function WorkspacePanels({ panel, onClose, email, name, profileAvatar, in
   );
   return (
     <Dialog open={panel !== null && panel !== "add"} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className={`workspace-dialog max-h-[85dvh] flex flex-col gap-0 overflow-hidden p-0 motion-reduce:animate-none motion-reduce:transition-none ${panel === "ai-usage" ? "sm:max-w-5xl" : panel === "settings" || panel === "profile" ? "sm:max-w-xl" : "sm:max-w-md"}`} onOpenAutoFocus={(event) => {
+      <DialogContent className={`workspace-dialog max-h-[calc(100dvh-2rem)] flex flex-col gap-0 overflow-hidden p-0 motion-reduce:animate-none motion-reduce:transition-none ${panel === "ai-usage" ? "sm:max-w-5xl" : panel === "profile" ? "h-[calc(100dvh-2rem)] sm:h-auto sm:max-w-xl" : panel === "settings" ? "sm:max-w-xl" : "sm:max-w-md"}`} onOpenAutoFocus={(event) => {
         event.preventDefault();
         if (event.target instanceof HTMLElement) event.target.focus();
       }} onCloseAutoFocus={(event) => {
         event.preventDefault(); onReturnFocus();
       }}>
         <DialogHeader><DialogTitle className="text-2xl">{panel && panel !== "add" ? titles[panel] : "Workspace"}</DialogTitle><DialogDescription>{panel && panel !== "add" ? descriptions[panel] : ""}</DialogDescription></DialogHeader>
-        {panel === "feedback" && <FeedbackForm />}
+        {panel === "feedback" && <FeedbackForm onDone={onClose} />}
         {panel === "export" && <PopupBody><ExportOptions /></PopupBody>}
         {panel === "ai-usage" && <PopupBody data-usage-scroll role="region" aria-label="AI usage information" className="space-y-5"><AiUsageBalance key={email} account={email} /><AiUsageInfo illustrated moreInfo /></PopupBody>}
         {panel === "profile" && <ProfileEditor name={name} avatar={profileAvatar} interests={interests} identity={identity} onSaved={onClose} />}

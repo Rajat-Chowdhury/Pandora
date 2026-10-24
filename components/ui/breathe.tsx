@@ -5,10 +5,11 @@ import "./breathe.css";
 // The brand gradient (D-235) round the flower, clockwise from the top.
 const PETALS = ["var(--workspace-blue)", "var(--workspace-blue-soft)", "var(--workspace-pink)", "var(--workspace-coral)", "var(--workspace-orange)", "var(--workspace-peach)"];
 
-export function Breathe({ size = 48 }: { size?: number }) {
-  return <span aria-hidden="true" data-loader="breathe" className="breathe" style={{ width: size, height: size }}>
+export function Breathe({ size = 48, complete=false }: { size?: number; complete?:boolean }) {
+  return <span aria-hidden="true" data-loader="breathe" data-complete={complete || undefined} className="breathe" style={{ width: size, height: size }}>
     {PETALS.map((color, i) => <span key={i} className="breathe-arm" style={{ rotate: `${i * 60}deg` }}>
       <span className="breathe-petal" style={{ background: color }} />
     </span>)}
+    {complete && <svg className="breathe-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6" /></svg>}
   </span>;
 }

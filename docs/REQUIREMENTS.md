@@ -175,3 +175,7 @@ Authenticated API and direct database writes enforce 1,000 retained links/accoun
 ### Mirrored tabs and stoppable work (D-370)
 
 Same-account tabs on one browser origin mirror saved-content refreshes, Add drafts and tags, manual previews, search drafts/results, filters and graph camera. Transient state is in memory and field edits use last-writer-wins. Add/manual preview/search expose Stop in place of Send; an account-wide database lock rejects another Add until completion or cancellation cleanup. Stop preserves committed links. Atomic cancellation versus shared-AI settlement decides charging: a stop before charge releases the use; an already charged answer remains charged. Personal provider billing is external. See WORKSPACE_OPERATIONS.md for recovery, scope and rollout limits.
+
+### Resilient workspace (D-371)
+
+Completed sessions enter the graph directly. Resource edits survive interrupted connections in account-scoped storage, sync with database-enforced per-field last-edit ordering and report pending/reconnecting state. Loaded libraries support conservative local search and bounded private semantic-result caching without charging hits. Retag and feedback use the shared breathing mark, feedback confirms success, phone node drags pan, and mobile dialogs use available height. See RESILIENT_WORKSPACE.md for queue bounds, conflict semantics, session settings, rollout and verification limits.

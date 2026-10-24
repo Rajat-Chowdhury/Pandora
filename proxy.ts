@@ -36,6 +36,11 @@ export async function proxy(request: NextRequest) {
   }
   if (!data && pathname === "/reset/new") return redirectTo("/reset");
 
+  if (data?.claims.sub && ["/", "/login", "/signup"].includes(pathname)) {
+    const {data:profile}=await supabase.from("profiles").select("onboarded_at").eq("id",data.claims.sub).maybeSingle();
+    if(profile?.onboarded_at)return redirectTo("/app");
+  }
+
   return response;
 }
 

@@ -7,7 +7,8 @@ import { retagWithAi } from "@/app/app/ai-actions";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { linkItems, setItemTags, unlinkItems, updateItem } from "@/app/app/actions";
+import {useResourceActions} from "@/components/offline-sync";
+import { Breathe } from "@/components/ui/breathe";
 import { LinkThumb } from "@/components/link-thumb";
 import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
@@ -39,12 +40,14 @@ export function ItemDetails({ item, ...rest }: Props) {
 }
 
 function Details({ item, items, links, existingTags, rootColors, onShow }: Omit<Props, "item"> & { item: GraphItem }) {
+  const {linkItems, setItemTags, unlinkItems, updateItem}=useResourceActions();
   const router = useRouter();
   const [title, setTitle] = useState(item.title);
   const [note, setNote] = useState(item.note ?? "");
   const [tags, setTags] = useState(item.tags);
   const [linking, setLinking] = useState(false);
   const [busy, start] = useTransition();
+  const [retagging,setRetagging]=useState(false);
   const roots = new Map(rootColors);
   const byId = new Map(items.map((i) => [i.id, i]));
   const linked = links.flatMap((l) => (l.source === item.id ? [l.target] : l.target === item.id ? [l.source] : [])).flatMap((id) => byId.get(id) ?? []);
@@ -52,7 +55,7 @@ function Details({ item, items, links, existingTags, rootColors, onShow }: Omit<
     start(async () => {
       const res = await fn();
       if ("error" in res) return void toast.error(res.error);
-      if (done) toast(done);
+      if (done) toast("queued" in res ? "Edit queued for sync" : done);
       refreshWorkspace(router);
     });
   const saveText = (field: "title" | "note", value: string) => (field === "title" ? value.trim() !== item.title : value.trim() !== (item.note ?? "")) && run(() => updateItem(item.id, { [field]: value }));
@@ -76,7 +79,7 @@ function Details({ item, items, links, existingTags, rootColors, onShow }: Omit<
       <div className="space-y-1.5">
         <p className="text-xs text-muted-foreground">Tags</p>
         <TagInput value={tags} onChange={setTags} existing={existingTags} rootColors={roots} />
-        <Button variant="ghost" size="sm" disabled={busy} onClick={() => run(async () => { const result = await retagWithAi(item.id); announceAiResult(result); if ("tags" in result) setTags(result.tags); return result; }, "Tags updated with AI")}><Sparkles aria-hidden className="size-3.5" />Retag with AI</Button>
+        <Button variant="ghost" size="sm" disabled={busy} onClick={() => { setRetagging(true); run(async () => { try { const result = await retagWithAi(item.id); announceAiResult(result); if ("tags" in result) setTags(result.tags); return result; } finally {setRetagging(false);} }, "Tags updated with AI"); }}>{retagging ? <Breathe size={16}/> : <Sparkles aria-hidden className="size-3.5" />}{retagging?"Retagging…":"Retag with AI"}</Button>
         {tags.join() !== item.tags.join() && (
           <Button size="sm" disabled={busy} onClick={() => run(() => setItemTags(item.id, tags), "Tags saved")}>
             Save tags

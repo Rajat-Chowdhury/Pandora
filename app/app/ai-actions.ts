@@ -1,4 +1,6 @@
 "use server";
+import {createHash} from "node:crypto";
+import {localSearch} from "@/lib/local-search";
 
 import { withWorkspaceOperation, checkOperation, currentOperation } from "@/lib/workspace-operation";
 import { AI_MESSAGES, AiError, listModels, PROVIDERS, runAi, runJson, SHARED_DAILY_CALLS, sharedAiEnabled, type AiReason, type AiSwitch, type Provider } from "@/lib/ai";
@@ -346,7 +348,8 @@ async function searchInside(query:string):Promise<{ids:string[];reading:string;s
   if (!userId) return { error: "Your session expired. Sign in again." };
   const q = query.trim().slice(0, 300);
   if (!q) return { error: "Type what you're looking for first." };
-  const { data } = await supabase.from("items").select("id,title,url,description,site_name,created_at,item_tags(position,tags(path))").order("created_at", { ascending: false }).limit(5000);
+  const { data,error } = await supabase.from("items").select("id,title,url,description,site_name,created_at,item_tags(position,tags(path))").order("created_at", { ascending: false }).limit(5000);
+  if(error)return {error:"Couldn't read your library. Try again."};
   let links = (data ?? []).map((i) => ({
     id: i.id,
     title: i.title ?? i.url,
@@ -356,6 +359,12 @@ async function searchInside(query:string):Promise<{ids:string[];reading:string;s
     tags: [...i.item_tags].sort((a, b) => a.position - b.position).flatMap((t) => (t.tags ? [t.tags.path] : [])),
   }));
   if (!links.length) return { ids: [], reading: "Your library is empty." };
+  const local=localSearch(links.map(link=>({...link,url:"",thumb:null})),q);
+  if(local)return {ids:local,reading:"Found in your library without AI."};
+  const cacheKey=createHash("sha256").update(JSON.stringify([q.toLowerCase().replace(/\s+/g," "),links,new Date().toISOString().slice(0,10)])).digest("hex");
+  const cached=await supabase.rpc("get_search_cache",{p_key:cacheKey});
+  const value=cached.data as {ids?:unknown;reading?:unknown}|null;
+  if(value && Array.isArray(value.ids) && value.ids.every(id=>typeof id==="string" && links.some(link=>link.id===id)) && typeof value.reading==="string")return {ids:value.ids as string[],reading:value.reading};
   if (links.length > SEARCH_LIMIT) {
     const words = q.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
     const score = (l: (typeof links)[number]) => words.filter((w) => `${l.title} ${l.tags.join(" ")} ${l.description ?? ""}`.toLowerCase().includes(w.slice(0, 5))).length;
@@ -364,5 +373,8 @@ async function searchInside(query:string):Promise<{ids:string[];reading:string;s
   const res = await runJson(supabase, SEARCH_SYSTEM, searchPrompt(q, links, new Date().toISOString().slice(0, 10)), (raw) => parseSearch(raw, links.length), { maxTokens: 6000 });
   checkOperation();
   if (!res.ok) return { error: `${res.message} The regular search still works.` };
-  return { ids: res.value.matches.map((n) => links[n].id), reading: res.value.reading, switched: res.switched };
+  const result={ids:res.value.matches.map(n=>links[n].id),reading:res.value.reading};
+  const operation=currentOperation();
+  if(operation)try {await operation.admin.rpc("put_search_cache",{p_user:userId,p_key:cacheKey,p_result:result});} catch { /* A cache outage must not discard a completed answer. */ }
+  return { ...result, switched: res.switched };
 }

@@ -22,6 +22,7 @@ import { queueAdd } from "@/lib/pending-adds";
 import { captureAction } from "@/lib/analytics";
 
 type Props = {
+  accountId?:string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   existingTags?: string[];
@@ -51,7 +52,7 @@ type Ai = "checking" | "ok" | "down" | "none";
  * e.g. "two scroll effects for the portfolio https://… https://…". Every link is added; the words guide the AI's tags
  * and become the note. Pasted links turn into chips (D-227); a component library is one link like any other.
  */
-export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], rootColors: roots = [], initialUrl, draftUrl, onSaved, onBulkAdded, onBusyChange, onSettings, persistent = false, library = [] }: Props) {
+export function AddDialog({ accountId, open, onOpenChange: setOpen, existingTags = [], rootColors: roots = [], initialUrl, draftUrl, onSaved, onBulkAdded, onBusyChange, onSettings, persistent = false, library = [] }: Props) {
   const isOpen = open || persistent;
   const router = useRouter();
   const rootColors = new Map(roots);
@@ -246,7 +247,7 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
       onSaved?.(site.id);
     } catch {
       if(operation.wasStopped(operationId))return;
-      if (!navigator.onLine && queueAdd(href)) {
+      if (!navigator.onLine && queueAdd(href,accountId)) {
         toast("You're offline. This link will be added when you're back.");
         done();
       } else setError("Couldn't reach Pandora. Check your connection and try again.");
@@ -284,7 +285,7 @@ export function AddDialog({ open, onOpenChange: setOpen, existingTags = [], root
     if (!navigator.onLine) {
       if (extraTags.length) return setError("You’re offline. Keep this draft and submit when online to save its #tags.");
       if (fresh.length > 1) return setError("You're offline. Add one link at a time until you're back.");
-      if (!queueAdd(fresh[0])) return setError("You're offline, and this browser can't keep the link. Try again when you're online.");
+      if (!queueAdd(fresh[0],accountId)) return setError("You're offline, and this browser can't keep the link. Try again when you're online.");
       toast("You're offline. This link will be added when you're back.");
       return done();
     }

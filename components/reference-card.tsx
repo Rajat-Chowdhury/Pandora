@@ -6,13 +6,14 @@ import { ExternalLink, MoreVertical, Pencil, Plus, Sparkles, Trash2 } from "luci
 import { DropdownMenu } from "radix-ui";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { setItemTags } from "@/app/app/actions";
+import {useResourceActions} from "@/components/offline-sync";
 import { retagWithAi } from "@/app/app/ai-actions";
 import { FavoriteButton, FavoriteToggle } from "@/components/favorite-button";
 import { TagInput } from "@/components/tag-input";
 import { LinkThumb } from "@/components/link-thumb";
 import { TagChip } from "@/components/tag-chip";
 import { Button } from "@/components/ui/button";
+import { Breathe } from "@/components/ui/breathe";
 import { PopupBody } from "@/components/ui/popup-body";
 import "./reference-card.css";
 import type { GraphItem } from "@/lib/graph";
@@ -37,12 +38,14 @@ export function ReferenceCard({ item, roots, headerActions, favoriteAction, tagC
   onSaveTags?: (tags: string[]) => Promise<{ ok: true } | { error: string }>;
   onRetag?: () => Promise<{ tags: string[] } | { error: string }>;
 }) {
+  const {setItemTags}=useResourceActions();
   const router = useRouter();
   const [collectedFavorite, setCollectedFavorite] = useState(item.favorite ?? false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(item.tags);
   const [error, setError] = useState("");
   const [saving, start] = useTransition();
+  const [retagging,setRetagging]=useState(false);
   const editor = useRef<HTMLFieldSetElement>(null);
   const edit = () => { if (onEdit) onEdit(); else { setDraft(item.tags); setError(""); setEditing(true); } };
   const persistTags = onSaveTags ?? ((tags: string[]) => setItemTags(item.id, tags));
@@ -61,10 +64,12 @@ export function ReferenceCard({ item, roots, headerActions, favoriteAction, tagC
       const result = await persistTags(draft);
       if ("error" in result) { setError(result.error); return; }
       setEditing(false); onSaved?.(); if (!onSaveTags) refreshWorkspace(router);
-      toast.success(draft.length ? "Tags updated" : "Tags removed", { duration: 10_000, action: { label: "Undo", onClick: restore } });
+      toast.success("queued" in result ? "Tag edit queued for sync" : draft.length ? "Tags updated" : "Tags removed", { duration: 10_000, action: { label: "Undo", onClick: restore } });
     } catch { setError("Couldn't save tags. Try again."); }
   });
-  const retag = () => start(async () => {
+  const retag = () => {
+    setRetagging(true);
+    start(async () => {
     try {
       const result = await (onRetag ? onRetag() : retagWithAi(item.id));
       if (!onRetag) announceAiResult(result);
@@ -72,7 +77,9 @@ export function ReferenceCard({ item, roots, headerActions, favoriteAction, tagC
       setDraft(result.tags); setEditing(false); onSaved?.(); if (!onRetag) refreshWorkspace(router);
       toast.success(`Tagged with AI: ${result.tags.join(", ")}`, { duration: 10_000, action: item.tags.length ? { label: "Undo", onClick: restore } : undefined });
     } catch { toast.error("Couldn't retag this link. Try again."); }
-  });
+    finally {setRetagging(false);}
+    });
+  };
   const collect = (favorite?: boolean) => start(async () => {
     try { if (await onCollect?.(favorite) && favorite !== undefined) setCollectedFavorite(favorite); }
     catch { toast.error("Couldn't save this reference. Try again."); }
@@ -99,9 +106,9 @@ export function ReferenceCard({ item, roots, headerActions, favoriteAction, tagC
     <p className="text-xs text-muted-foreground">Edit tags</p>
     <TagInput label="Edit tags" value={draft} onChange={setDraft} existing={existingTags} rootColors={roots} />
     {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
-    <div><Button variant="outline" size="sm" className="w-full" onClick={retag}><Sparkles aria-hidden className="size-3.5" />{saving ? "Tagging…" : "Retag with AI"}</Button></div><div className="grid grid-cols-2 gap-2"><Button variant="outline" size="sm" onClick={() => { setDraft(item.tags); setEditing(false); setError(""); }}>Cancel</Button><Button size="sm" disabled={draft.join() === item.tags.join()} onClick={save}>{saving ? "Saving…" : "Save tags"}</Button></div>
-  </fieldset> : item.tags.length ? <ReferenceTags tags={item.tags} roots={roots} onEdit={edit} /> : <div className="flex items-center gap-2"><Button variant="ghost" size="sm" onClick={edit}>Add tags</Button><Button variant="ghost" size="sm" disabled={saving} onClick={retag}><Sparkles aria-hidden className="size-3.5" />{saving ? "Tagging…" : "Tag with AI"}</Button></div> : <ReferenceTags tags={item.tags} roots={roots} />;
-  const content = <>{picture}{heading}{editable && (item.health === "dead" || item.health === "suspect") && <p className="px-1 text-xs text-destructive">{item.health === "dead" ? "This link looks dead: it wasn't found on two checks a day apart." : "This link didn't answer the last check. It's re-checked tomorrow."}</p>}{tags}{!editing && tagContent && <div className={item.tags.length ? "pt-2" : undefined}>{tagContent}</div>}</>;
+    <div><Button variant="outline" size="sm" className="w-full" onClick={retag}>{retagging ? <Breathe size={16}/> : <Sparkles aria-hidden className="size-3.5" />}{retagging ? "Retagging…" : "Retag with AI"}</Button></div><div className="grid grid-cols-2 gap-2"><Button variant="outline" size="sm" onClick={() => { setDraft(item.tags); setEditing(false); setError(""); }}>Cancel</Button><Button size="sm" disabled={draft.join() === item.tags.join()} onClick={save}>{saving && !retagging ? "Saving…" : "Save tags"}</Button></div>
+  </fieldset> : item.tags.length ? <ReferenceTags tags={item.tags} roots={roots} onEdit={edit} /> : <div className="flex items-center gap-2"><Button variant="ghost" size="sm" onClick={edit}>Add tags</Button><Button variant="ghost" size="sm" disabled={saving} onClick={retag}>{retagging ? <Breathe size={16}/> : <Sparkles aria-hidden className="size-3.5" />}{retagging ? "Retagging…" : "Tag with AI"}</Button></div> : <ReferenceTags tags={item.tags} roots={roots} />;
+  const content = <>{picture}{heading}{retagging && !editing && <p role="status" className="flex items-center gap-2 px-1 text-xs"><Breathe size={16}/>Retagging…</p>}{editable && (item.health === "dead" || item.health === "suspect") && <p className="px-1 text-xs text-destructive">{item.health === "dead" ? "This link looks dead: it wasn't found on two checks a day apart." : "This link didn't answer the last check. It's re-checked tomorrow."}</p>}{tags}{!editing && tagContent && <div className={item.tags.length ? "pt-2" : undefined}>{tagContent}</div>}</>;
   return <div {...props} aria-label={item.title} className={`reference-card ${floating ? "pointer-events-auto absolute top-0 left-0 z-20 max-h-[calc(100%-1.5rem)] overflow-hidden overscroll-contain" : "relative"} flex w-72 max-w-[calc(100%-1.5rem)] flex-col gap-2 rounded-xl border bg-popover p-3 shadow-lg *:shrink-0 ${props.className ?? ""}`}>
     {floating ? <PopupBody className="reference-card-body space-y-2 p-0" style={{ flex: "0 1 auto", maskImage: "none" }}>{content}</PopupBody> : content}
     {!editing && <div data-card-actions className={`flex shrink-0 items-center gap-2 ${editable && item.tags.length && !tagContent ? "mt-2" : ""}`}>

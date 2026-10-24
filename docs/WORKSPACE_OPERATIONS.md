@@ -1,12 +1,12 @@
 # Tab mirroring and stopping work (D-370)
 
-Commit and push to main authorized on 23 October 2026. Hosted migrations remain unapplied; downstream Vercel deployment must be checked separately. Read alongside SECURITY_HARDENING.md before rollout.
+Commit and push to main authorized on 23 October 2026. Hosted migrations were authorized and applied on 24 October 2026; GitHub reports successful Vercel deployment for commit 7c44909. See SECURITY_HARDENING.md for the rollout record and remaining smoke-test boundaries. Read alongside SECURITY_HARDENING.md before rollout.
 
 ## Shared state
 
 Same-account tabs on the same browser origin mirror Add drafts/link chips/tags/manual previews, search drafts/submissions/results/result cursor, filters and graph camera. Opening a new tab requests an in-memory snapshot from existing tabs. Concurrent edits converge by a logical clock and sender tie-break: the latest field edit wins. This is not character-level collaborative editing. Closing every tab discards transient drafts. URLs still retain the existing filter persistence.
 
-BroadcastChannel names include the verified account ID. Credentials, keys and tokens are never broadcast or stored with drafts. Successful mutations invalidate other tabs through router refresh; focus refresh catches changes missed while suspended. This does not provide cross-device synchronization or realtime observation of writes from arbitrary database clients.
+BroadcastChannel names include the verified account ID. Credentials, keys and tokens are never broadcast or stored with drafts. Successful mutations invalidate other tabs through router refresh; focus refresh catches changes missed while suspended. D-371 adds durable resource-edit replay and cross-device content revision polling; transient drafts/camera remain scoped to this browser origin. See RESILIENT_WORKSPACE.md.
 
 ## Stop and Add exclusion
 

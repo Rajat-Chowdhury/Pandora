@@ -139,6 +139,10 @@ export type Database = {
     }
     Views: { [_ in never]: never }
     Functions: {
+      workspace_revision: {Args:Record<string,never>;Returns:string}
+      replay_resource_edit: {Args:{p_id:string;p_item:string;p_field:string;p_value:Json;p_at:string;p_roots?:Json};Returns:string}
+      get_search_cache: { Args: {p_key:string}; Returns: Json|null }
+      put_search_cache: { Args: {p_user:string;p_key:string;p_result:Json}; Returns:undefined }
       set_discovery_preference: { Args: { p_enabled: boolean }; Returns: undefined }
       prepare_popular_month: { Args: { p_month: string }; Returns: undefined }
       publish_popular_month: { Args: { p_month: string }; Returns: undefined }

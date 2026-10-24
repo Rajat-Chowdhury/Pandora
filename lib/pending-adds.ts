@@ -1,32 +1,9 @@
-// Links added while the device is offline wait here, on this device, until it's back online (D-103).
-// shortcut: per-browser localStorage; a link added offline on one device isn't seen by another until that one syncs.
-const KEY = "pandora:pending-adds";
-
-const read = (): string[] => {
-  try {
-    const list = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    return Array.isArray(list) ? list.filter((u): u is string => typeof u === "string") : [];
-  } catch {
-    return [];
-  }
-};
-
-export function queueAdd(url: string) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify([...new Set([...read(), url])]));
-    return true;
-  } catch {
-    return false; // storage blocked: the caller says the link couldn't be kept
-  }
+// Offline URLs are separate account-scoped entries; acknowledgement follows a successful save.
+const prefix=(account?:string)=>`pandora:pending-adds:v3:${account??"demo"}:`;
+export function readQueued(account?:string):string[] {
+  try {return Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).filter((key):key is string=>!!key&&key.startsWith(prefix(account))).flatMap(key=>{const value=localStorage.getItem(key);return value?[value]:[];});} catch {return [];}
 }
-
-/** Empties the queue and returns what was in it. */
-export function takeQueued() {
-  const list = read();
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    return [];
-  }
-  return list;
+export function queueAdd(url:string,account?:string) {
+  try {if(readQueued(account).length>=200)return false;localStorage.setItem(prefix(account)+encodeURIComponent(url),url);return true;} catch {return false;}
 }
+export function acknowledgeAdd(url:string,account?:string){try{localStorage.removeItem(prefix(account)+encodeURIComponent(url));}catch{/* Leave the entry for an idempotent retry. */}}

@@ -1,3 +1,4 @@
+vi.mock("@/lib/local-search",()=>import("../../lib/local-search"));
 vi.mock("@/lib/workspace-operation",()=>({withWorkspaceOperation:async (_db:unknown,_kind:unknown,_id:unknown,work:()=>Promise<unknown>)=>work(),checkOperation:()=>{},currentOperation:()=>undefined}));
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
