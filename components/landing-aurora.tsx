@@ -1,8 +1,7 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { getShaderColorFromString, ShaderMount } from "@paper-design/shaders-react";
-import { Canvas } from "@/components/canvasui/Canvas";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { getShaderColorFromString, ShaderMount } from "@paper-design/shaders";
 import { WORKSPACE_AURORA_COLORS } from "@/lib/workspace-palette";
 
 // Aurora sky (D-207, D-210): a dark night sky where the headline floats; low down, behind the demo, two
@@ -81,15 +80,38 @@ const subscribeMotion = (onChange: () => void) => {
 
 /**
  * The hero's sky (D-207): one aurora canvas from the top of the page to the bottom of the demo tablet, wrapped in
- * Canvas UI's woven-canvas texture where the browser supports HTML-in-canvas (elsewhere it renders the aurora as is).
+ * a dark CSS fallback and static grain.
  * Still frame with reduced motion.
  */
 export function LandingAurora({ reflection = false }: { reflection?: boolean }) {
   const still = useSyncExternalStore(subscribeMotion, () => matchMedia(REDUCED).matches, () => false);
+  const surface=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const element=surface.current!;
+    let shader:ShaderMount|undefined;
+    const mount=()=>{
+      shader?.dispose();shader=undefined;
+      try {
+        // Mount synchronously: the React shader wrapper can finish initializing after navigation cleanup.
+        shader=new ShaderMount(element,SKY,{u_low:orange,u_body:pink,u_ridge:red,u_rays:blue,u_highlight:blueSoft},undefined,still?0:3,18000,1,reflection?180000:1400000);
+        element.dataset.shader="ready";
+      } catch {element.replaceChildren();element.dataset.shader="fallback";}
+    };
+    const lost=(event:Event)=>{event.preventDefault();element.dataset.shader="fallback";};
+    const resume=(event:PageTransitionEvent)=>{if(event.persisted)mount();};
+    element.addEventListener("webglcontextlost",lost,true);
+    element.addEventListener("webglcontextrestored",mount,true);
+    window.addEventListener("pageshow",resume);
+    mount();
+    return ()=>{
+      element.removeEventListener("webglcontextlost",lost,true);
+      element.removeEventListener("webglcontextrestored",mount,true);
+      window.removeEventListener("pageshow",resume);
+      shader?.dispose();
+    };
+  },[reflection,still]);
   return <div className={reflection ? "landing-rim-light" : "landing-sky"} aria-hidden>
-    <Canvas className="landing-sky-canvas" grain={0.35} halftone={0.06} relief={0.3} gloss={0.2}>
-      <ShaderMount fragmentShader={SKY} uniforms={{ u_low: orange, u_body: pink, u_ridge: red, u_rays: blue, u_highlight: blueSoft }} speed={still ? 0 : 3} frame={still ? 18_000 : undefined}
-        minPixelRatio={1} maxPixelCount={reflection ? 180_000 : 1_400_000} width="100%" height="100%" />
-    </Canvas>
+    <div ref={surface} className="landing-sky-canvas"/>
+    <span className="landing-grain"/>
   </div>;
 }

@@ -35,7 +35,7 @@ export function LandingMotion({ children }: { children: ReactNode }) {
       return top;
     };
     const alignSection = (hash: string, behavior: ScrollBehavior) => {
-      if (!["#how", "#features", "#stories"].includes(hash)) return;
+      if (!["#how", "#features", "#ai-usage", "#stories"].includes(hash)) return;
       const section = scope.querySelector<HTMLElement>(hash);
       const heading = section?.querySelector<HTMLElement>("h2");
       if (!section || !heading) return;
@@ -47,7 +47,7 @@ export function LandingMotion({ children }: { children: ReactNode }) {
     };
     const navigate = (event: MouseEvent) => {
       if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[href="#how"], a[href="#features"], a[href="#stories"]');
+      const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[href="#how"], a[href="#features"], a[href="#ai-usage"], a[href="#stories"]');
       if (!link) return;
       event.preventDefault();
       if (location.hash !== link.hash) history.pushState(history.state, "", link.hash);

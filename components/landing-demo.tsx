@@ -20,7 +20,7 @@ const subscribeTouch = (change: () => void) => {
 };
 
 function Poster() {
-  return <Image src="/product/graph-overview.webp" alt="" fill priority sizes="(max-width: 1200px) 100vw, 1160px" className="landing-demo-poster" />;
+  return <Image src="/product/landing-graph.png" alt="" fill priority sizes="(max-width: 1200px) 100vw, 1160px" className="landing-demo-poster" />;
 }
 
 class DemoBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -61,7 +61,7 @@ export function LandingDemo({ items, rootColors }: { items: GraphItem[]; rootCol
     <LandingAurora reflection />
     <div className="landing-demo">
       <div ref={canvas} className="landing-demo-canvas" role="group" aria-label={touch ? "Interactive sample graph. Tap nodes to inspect, swipe to scroll the page, or search below." : "Interactive sample graph. Scroll to zoom, drag nodes, or search below."}>
-        {ready ? <DemoBoundary><Graph items={items} rootColors={rootColors} query={query} readOnly demoCards wheelZoom={!touch} gestures={!touch} focusId={focus} onApi={value => { api.current = value; }} /></DemoBoundary> : <Poster />}
+        {ready ? <DemoBoundary><Graph items={items} rootColors={rootColors} query={query} readOnly demoCards settleBeforeReveal loadingFallback={<Poster />} wheelZoom={!touch} gestures={!touch} focusId={focus} onApi={value => { api.current = value; }} /></DemoBoundary> : <Poster />}
       </div>
       <div className="landing-demo-tools">
         <button type="button" aria-label="Fit graph" onClick={() => api.current?.fit()}><Maximize aria-hidden className="size-4" /></button>

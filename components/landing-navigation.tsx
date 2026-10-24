@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 import { PopupBody } from "@/components/ui/popup-body";
 
-const sections = [["#how", "How it works"], ["#features", "Features"], ["#stories", "Stories"]];
+const sections = [["#how", "How it works"], ["#features", "Features"], ["#ai-usage", "AI included"], ["#stories", "Stories"]];
 
 export function LandingNavigation() {
   const [open, setOpen] = useState(false);

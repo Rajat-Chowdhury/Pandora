@@ -150,6 +150,7 @@ export async function setNewPassword(_: AuthState, formData: FormData): Promise<
 
 export async function signOut() {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  const {error}=await supabase.auth.signOut();
+  if(error)throw new Error("Couldn't sign out. Try again.");
   redirect("/");
 }

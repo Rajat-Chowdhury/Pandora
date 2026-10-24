@@ -159,6 +159,7 @@ export type Database = {
       begin_ai_work: { Args: { p_user_id: string }; Returns: string | null }
       end_ai_work: { Args: { p_id: string }; Returns: undefined }
       replace_item_tags: { Args: { p_item_id: string; p_tag_ids: string[] }; Returns: undefined }
+      replace_operation_tags: { Args:{p_item_id:string;p_tag_ids:string[];p_operation:string};Returns:undefined }
       begin_workspace_operation: { Args:{p_user:string;p_id:string;p_kind:string};Returns:string }
       cancel_workspace_operation: { Args:{p_user:string;p_id:string;p_kind:string};Returns:{state:string;charged:boolean}[] }
       workspace_operation_state: { Args:{p_user:string;p_id:string};Returns:string|null }

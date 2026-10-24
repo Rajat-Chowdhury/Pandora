@@ -159,7 +159,7 @@ The workspace currently exposes only the graph. Alternate-view controls and G sh
 | Performance | Graph smooth (≥ 50 fps) at 2,000 nodes on a mid laptop; first load < 2.5 s LCP |
 | Accessibility | WCAG 2.2 AA; full keyboard support; `prefers-reduced-motion` stops ASCII/graph animation; grid view as non-canvas equivalent |
 | Security | RLS on every table; metadata fetcher blocks private/loopback IPs (SSRF), times out at 5 s, caps body size; no secrets on client |
-| Privacy | PostHog page views and content-free save/search/bulk-add events (D-367), browser opt-out and DNT/GPC respected; no autocapture, session replay or account identification; user data exportable as JSON |
+| Privacy | PostHog page views, content-free save/search/bulk-add events and redacted browser errors (D-367/D-378); exclude localhost/loopback, respect browser opt-out and DNT/GPC; no interaction autocapture, session replay, console/network details or account identification; user data exportable as JSON |
 | Reliability | Imports resumable; no data loss on failed fetch (item still saves with placeholder) |
 | Responsiveness | Works at 360 px wide; graph usable with touch (pinch/drag) |
 | Code quality | Ponytail rules: smallest complete change, public libraries over custom code, no speculative abstraction |
@@ -179,3 +179,27 @@ Same-account tabs on one browser origin mirror saved-content refreshes, Add draf
 ### Resilient workspace (D-371)
 
 Completed sessions enter the graph directly. Resource edits survive interrupted connections in account-scoped storage, sync with database-enforced per-field last-edit ordering and report pending/reconnecting state. Loaded libraries support conservative local search and bounded private semantic-result caching without charging hits. Retag and feedback use the shared breathing mark, feedback confirms success, phone node drags pan, and mobile dialogs use available height. See RESILIENT_WORKSPACE.md for queue bounds, conflict semantics, session settings, rollout and verification limits.
+
+### Retag cancellation and consistent dropdowns (D-372)
+
+Retagging displays a prominent breathing Pandora mark and supports clicking the same control again to cancel. Cancellation uses the owned operation/charging protocol and prevents tag replacement after the stop wins the database lock. Account and resource dropdowns share menu components and concentric corner spacing.
+
+### Landing recovery and compact AI controls (D-373)
+
+Keep the original compact AI controls with clear, clickable running labels. Landing gradients remain dark/readable during GPU interruptions and recover after Privacy/back navigation; use subtle static fractal grain. AI included is reachable from desktop and mobile section navigation.
+
+### Sign-out progress and tunable grain preview (D-374)
+
+Show immediate Signing out progress with the shared breathing mark. Keep error recovery accessible and make the 404 code large glass type without the Page not found eyebrow. Expose landing grain sliders in a separate preview; do not finalize the live grain setting until the user chooses it.
+
+### Approved gradient grain (D-375)
+
+All shared mesh and card hover gradient surfaces use static 20%/200px fractal grain, including onboarding/auth, empty states, landing aurora/footer and error/404 recovery. Preserve masks and reduced motion; the populated graph canvas stays flat.
+
+### Flat glass recovery code (D-377)
+
+Use the app Display 60 Inter 400 font for a large, flat translucent white 404 with subtle cool tint and soft edge scattering. No extrusion, pointer tracking or dedicated WebGL renderer. Keep the existing background mesh and reduced-motion support. The nested-tags feature card static light spill retains approved grain independently of hover.
+
+### Demo startup and recovery reflection (D-379)
+
+The hero sample shows a local static graph without spinner/loading copy until its interactive layout is ready. The flat 404 has a slight edge reflection following the actual background mesh, frozen for reduced motion; retain no pointer response or 3D extrusion.

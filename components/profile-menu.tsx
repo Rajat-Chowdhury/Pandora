@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useId, useRef, useState, type Ref } from "react";
 import { Avatar, DropdownMenu } from "radix-ui";
 import { ChevronDown, CircleHelp, Download, LogOut, MessageSquare, Settings, UserRound } from "lucide-react";
+import {DropdownMenuContent,DropdownMenuItem} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import {Breathe} from "@/components/ui/breathe";
+import {Dialog,DialogContent,DialogTitle,DialogDescription} from "@/components/ui/dialog";
 import { getOpenRouterUsage, type SharedAi, type AiConnection } from "@/app/app/ai-actions";
 import { loadAiStatus } from "@/lib/ai-status-cache";
 import type { OpenRouterUsage } from "@/lib/openrouter-usage";
@@ -14,6 +17,7 @@ import { modelProvider } from "@/lib/ai-model-provider";
 import { activeOwnAi } from "@/components/own-ai-active";
 import { PopupBody } from "@/components/ui/popup-body";
 import { toast } from "sonner";
+import {unstable_rethrow} from "next/navigation";
 
 export function ProfileMenu({ email, name, avatarUrl, signOutAction, onPanel, triggerRef, busy = false, backgroundMotion, onBackgroundMotionChange }: {
   email: string;
@@ -29,6 +33,14 @@ export function ProfileMenu({ email, name, avatarUrl, signOutAction, onPanel, tr
   const [usage, setUsage] = useState<SharedAi>(null);
   const [own, setOwn] = useState<AiConnection | null>(null); // your own AI answers first (D-323)
   const [menuOpen, setMenuOpen] = useState(false);
+  const [signingOut,setSigningOut]=useState(false);
+  const leave=async()=>{
+    if(signingOut || !signOutAction)return;
+    openingPanel.current=true;
+    setSigningOut(true);
+    try {await signOutAction();setSigningOut(false);}
+    catch(error) {unstable_rethrow(error);setSigningOut(false);toast.error("Couldn't sign out. Check your connection and try again.");}
+  };
   const [billing, setBilling] = useState<OpenRouterUsage | null>(null);
   const [billingChecking, setBillingChecking] = useState(false);
   useEffect(() => {
@@ -79,7 +91,7 @@ export function ProfileMenu({ email, name, avatarUrl, signOutAction, onPanel, tr
   }
   const itemClass = "flex min-h-10 cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm outline-none data-highlighted:bg-muted";
   return (
-    <DropdownMenu.Root onOpenChange={open => { setMenuOpen(open); if (open) void refresh(); }}>
+    <><DropdownMenu.Root onOpenChange={open => { setMenuOpen(open); if (open) void refresh(); }}>
       <DropdownMenu.Trigger asChild>
         <Button ref={triggerRef} variant="ghost" className="workspace-profile h-auto min-h-11 justify-self-end gap-1.5 rounded-full border bg-card py-1 pl-1 pr-2.5" aria-label="Open profile menu" aria-describedby={description}>
           <span className="relative grid size-9 shrink-0 place-items-center">
@@ -97,11 +109,11 @@ export function ProfileMenu({ email, name, avatarUrl, signOutAction, onPanel, tr
         </Button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="end" sideOffset={8} collisionPadding={16} style={{ maxHeight: "min(var(--radix-dropdown-menu-content-available-height), calc(100dvh - 2rem))" }} onCloseAutoFocus={(event) => { if (openingPanel.current) { event.preventDefault(); openingPanel.current = false; } }} className="workspace-menu z-50 flex w-64 max-w-[calc(100vw-2rem)] flex-col gap-1 overflow-hidden overscroll-contain rounded-xl border bg-popover p-2 [&>*]:shrink-0">
-          <DropdownMenu.Item className={`${itemClass} mb-1 border border-foreground/15 bg-muted shadow-inset`} style={{ backdropFilter: "var(--surface-glass-filter)" }} onSelect={() => selectPanel("profile")} aria-label="Edit profile"><Avatar.Root className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"><Avatar.Image src={avatarUrl} alt="" referrerPolicy="no-referrer" className="size-full object-cover" /><Avatar.Fallback><UserRound aria-hidden className="size-4" /></Avatar.Fallback></Avatar.Root><div className="min-w-0"><p className="truncate text-sm">{name || "Your workspace"}</p><p className="mt-1 truncate text-xs text-muted-foreground">{email}</p></div></DropdownMenu.Item>
+        <DropdownMenuContent style={{ maxHeight: "min(var(--radix-dropdown-menu-content-available-height), calc(100dvh - 2rem))" }} onCloseAutoFocus={(event) => { if (openingPanel.current) { event.preventDefault(); openingPanel.current = false; } }} className="w-64 max-w-[calc(100vw-2rem)]">
+          <DropdownMenuItem className={`${itemClass} mb-1 border border-foreground/15 bg-muted shadow-inset`} style={{ backdropFilter: "var(--surface-glass-filter)" }} onSelect={() => selectPanel("profile")} aria-label="Edit profile"><Avatar.Root className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"><Avatar.Image src={avatarUrl} alt="" referrerPolicy="no-referrer" className="size-full object-cover" /><Avatar.Fallback><UserRound aria-hidden className="size-4" /></Avatar.Fallback></Avatar.Root><div className="min-w-0"><p className="truncate text-sm">{name || "Your workspace"}</p><p className="mt-1 truncate text-xs text-muted-foreground">{email}</p></div></DropdownMenuItem>
           <PopupBody tabIndex={-1} style={{ flexShrink: 1, maskImage: "linear-gradient(to bottom, transparent, black 4px, black calc(100% - 4px), transparent)" }} className="px-0 py-1 [&>*]:shrink-0">
           <DropdownMenu.Group aria-label="AI service">
-            <DropdownMenu.Item aria-label="Settings" aria-describedby={serviceHint} onSelect={() => selectPanel("settings")} className="cursor-pointer space-y-2 rounded-lg px-3 py-3 outline-none data-highlighted:bg-muted">
+            <DropdownMenuItem aria-label="Settings" aria-describedby={serviceHint} onSelect={() => selectPanel("settings")} className="cursor-pointer space-y-2 rounded-lg px-3 py-3 outline-none data-highlighted:bg-muted">
               <div id={serviceHint} className="space-y-2">
               <div className="flex items-center gap-2">
                 {provider ? <AiProviderIcon provider={provider} className="size-5" /> : <span aria-hidden className="brand-icon size-5 shrink-0" />}
@@ -123,21 +135,24 @@ export function ProfileMenu({ email, name, avatarUrl, signOutAction, onPanel, tr
                 <p className="text-xs leading-5 text-muted-foreground">{allowance.low ? allowance.remaining ? "Running low. " : "Daily allowance used up. " : ""}Resets daily. Manual tags and local search stay available.</p>
               </> : <p role="status" className="text-xs text-muted-foreground">Usage unavailable. Check again when connected.</p>}
               </div>
-            </DropdownMenu.Item>
-            <DropdownMenu.Item className={itemClass} onSelect={() => selectPanel("ai-usage")}><CircleHelp aria-hidden className="size-4 shrink-0" /><span className="text-xs leading-5">Learn how AI works on Pandora</span></DropdownMenu.Item>
+            </DropdownMenuItem>
+            <DropdownMenuItem className={itemClass} onSelect={() => selectPanel("ai-usage")}><CircleHelp aria-hidden className="size-4 shrink-0" /><span className="text-xs leading-5">Learn how AI works on Pandora</span></DropdownMenuItem>
           </DropdownMenu.Group>
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
           <DropdownMenu.CheckboxItem aria-label="Reduce motion" aria-describedby={motionHint} checked={!backgroundMotion} onCheckedChange={checked => onBackgroundMotionChange(!checked)} onSelect={event => event.preventDefault()} className={`${itemClass} justify-between`}>
             <span className="space-y-1"><span className="block">Reduce motion</span><span id={motionHint} className="block text-xs leading-5 text-muted-foreground">Pauses animated backgrounds and glows.</span></span><span aria-hidden className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors motion-reduce:transition-none ${backgroundMotion ? "bg-muted" : "bg-foreground"}`}><span className={`absolute top-0.5 size-3.5 rounded-full transition-transform motion-reduce:transition-none ${backgroundMotion ? "left-0.5 bg-foreground" : "left-0.5 translate-x-4 bg-background"}`} /></span>
           </DropdownMenu.CheckboxItem>
-          <DropdownMenu.Item className={itemClass} onSelect={() => selectPanel("export")}><Download aria-hidden="true" className="size-4" />Export graph</DropdownMenu.Item>
-          <DropdownMenu.Item className={itemClass} onSelect={() => selectPanel("feedback")}><MessageSquare aria-hidden="true" className="size-4" />Feedback</DropdownMenu.Item>
+          <DropdownMenuItem className={itemClass} onSelect={() => selectPanel("export")}><Download aria-hidden="true" className="size-4" />Export graph</DropdownMenuItem>
+          <DropdownMenuItem className={itemClass} onSelect={() => selectPanel("feedback")}><MessageSquare aria-hidden="true" className="size-4" />Feedback</DropdownMenuItem>
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
           </PopupBody>
           {/* Call the action directly: a form inside the menu is unmounted as the menu closes, before it can submit. */}
-          {signOutAction ? <DropdownMenu.Item className={`${itemClass} text-destructive`} onSelect={() => void signOutAction()}><LogOut aria-hidden="true" className="size-4" />Sign out</DropdownMenu.Item> : <DropdownMenu.Item disabled className={`${itemClass} text-destructive opacity-70`}><LogOut aria-hidden="true" className="size-4" />Sign out (preview)</DropdownMenu.Item>}
-        </DropdownMenu.Content>
+          {signOutAction ? <DropdownMenuItem disabled={signingOut} className={`${itemClass} text-destructive`} onSelect={() => void leave()}><LogOut aria-hidden="true" className="size-4" />Sign out</DropdownMenuItem> : <DropdownMenuItem disabled className={`${itemClass} text-destructive opacity-70`}><LogOut aria-hidden="true" className="size-4" />Sign out (preview)</DropdownMenuItem>}
+        </DropdownMenuContent>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
+    <Dialog open={signingOut}><DialogContent showCloseButton={false} className="workspace-dialog items-center gap-4 px-6 py-10" onEscapeKeyDown={event=>event.preventDefault()} onInteractOutside={event=>event.preventDefault()}>
+      <Breathe size={48}/><DialogTitle className="text-lg" aria-live="polite">Signing out…</DialogTitle><DialogDescription className="sr-only">Please wait while Pandora signs you out.</DialogDescription>
+    </DialogContent></Dialog></>
   );
 }

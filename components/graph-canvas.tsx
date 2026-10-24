@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import ForceGraph2D, { type ForceGraphMethods, type NodeObject } from "react-force-graph-2d";
 import { ReferenceCard, DemoReferenceCard, AddToMine } from "@/components/reference-card";
 import { LinkThumb, thumbSrc } from "@/components/link-thumb";
@@ -65,6 +65,8 @@ export default function GraphCanvas({
   focusId,
   focusOverview = false,
   initialZoom,
+  settleBeforeReveal = false,
+  loadingFallback,
   padding = SAFE,
   onFocused,
   onAdd,
@@ -99,6 +101,9 @@ export default function GraphCanvas({
   focusOverview?: boolean;
   /** Decorative walkthroughs can begin at thumbnail scale. */
   initialZoom?: number;
+  /** Hide embedded demos until both the layout and initial camera fit are complete. */
+  settleBeforeReveal?: boolean;
+  loadingFallback?: ReactNode;
   /** Clearance for the controls surrounding this particular graph. */
   padding?: typeof SAFE;
   onFocused?: () => void;
@@ -237,7 +242,7 @@ export default function GraphCanvas({
     const k = fitK && Math.min(zoom ?? fitK, maxZoom);
     const b = g?.getGraphBbox(filter);
     if (!g || !k || !b) return;
-    const ms = reduced ? 0 : 500;
+    const ms = reduced || (settleBeforeReveal && !settled) ? 0 : 500;
     g.zoom(k, ms);
     // Shift so the graph's centre lands in the middle of the usable area, not the middle of the screen.
     g.centerAt((b.x[0] + b.x[1]) / 2, (b.y[0] + b.y[1]) / 2 + (padding.bottom - padding.top) / 2 / k, ms);
@@ -301,7 +306,7 @@ export default function GraphCanvas({
   const ready = size.w > 0;
   const [armed, setArmed] = useState(false);
   // Big libraries: keep the canvas hidden until the first layout settles, then fade it in (D-159).
-  const [settled, setSettled] = useState(items.length < LARGE_GRAPH);
+  const [settled, setSettled] = useState(!settleBeforeReveal && items.length < LARGE_GRAPH);
   useEffect(() => {
     if (!armed || settled) return;
     const t = window.setTimeout(() => setSettled(true), 6000); // never stuck behind the status line
@@ -358,6 +363,7 @@ export default function GraphCanvas({
     pendingFit.current = false;
     if (cameraTouched.current) return;
     fitRef.current(undefined, MAX_ZOOM, initialZoom);
+    setSettled(true);
   }, [minZoom, initialZoom]);
 
   const setFocus = (node: Node | null) => {
@@ -579,8 +585,8 @@ export default function GraphCanvas({
 
   return (
     <>
-    {!settled && <WorkspaceLoader label={`Arranging ${items.length.toLocaleString()} links`} />}
-    <div ref={box} data-scroll-through={!gestures || undefined} onWheelCapture={event => { if (wheelZoom && event.target instanceof HTMLCanvasElement) {cameraTouched.current = true;userCamera.current=true;} }} onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerMove={onPointerMove} onPointerLeave={() => hover(null)} className={`absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none ${settled ? "opacity-100" : "opacity-0"}`}>
+    {!settled && (loadingFallback ?? <WorkspaceLoader label={`Arranging ${items.length.toLocaleString()} links`} />)}
+    <div ref={box} data-scroll-through={!gestures || undefined} onWheelCapture={event => { if (wheelZoom && event.target instanceof HTMLCanvasElement) {cameraTouched.current = true;userCamera.current=true;} }} onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerMove={onPointerMove} onPointerLeave={() => hover(null)} className={`absolute inset-0 ${settleBeforeReveal ? "" : "transition-opacity duration-500 motion-reduce:transition-none"} ${settled ? "opacity-100" : "opacity-0"}`}>
       {size.w > 0 && (
         <ForceGraph2D<GraphNode>
           ref={fg}
@@ -660,7 +666,7 @@ export default function GraphCanvas({
           onEngineStop={() => {
             if (!armed || !fg.current) return;
             cameraBounds.current = fg.current.getGraphBbox() ?? null;
-            setSettled(true);
+            if (!settleBeforeReveal) setSettled(true);
             onReady?.();
             for (const n of data.nodes as Node[]) if (n.x !== undefined && n.y !== undefined) positions.set(n.id, { x: n.x, y: n.y });
             // Zoom-out floor (D-167): just past the zoom that fits everything, so you can always see the whole graph
@@ -673,11 +679,16 @@ export default function GraphCanvas({
             follow.current = null;
             if (fitted.current || followed || cameraTouched.current) {
               fitted.current = true;
+              setSettled(true);
               return setMinZoom(floor); // Never undo a user's camera movement while the first layout was settling.
             }
             fitted.current = true;
             // The first fit must wait for the new floor to apply, or a big graph's fit is clamped by the old one.
-            if (floor === minZoom) return fitTo(undefined, MAX_ZOOM, initialZoom);
+            if (floor === minZoom) {
+              fitTo(undefined, MAX_ZOOM, initialZoom);
+              setSettled(true);
+              return;
+            }
             pendingFit.current = true;
             setMinZoom(floor);
           }}
@@ -740,4 +751,3 @@ export default function GraphCanvas({
     </>
   );
 }
-

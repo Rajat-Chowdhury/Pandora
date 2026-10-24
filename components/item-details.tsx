@@ -1,14 +1,12 @@
 "use client";
 import { refreshWorkspace } from "@/lib/tab-sync";
 
-import { ExternalLink, Link2, Sparkles, X } from "lucide-react";
-import { announceAiResult } from "@/lib/ai-notice";
-import { retagWithAi } from "@/app/app/ai-actions";
+import { ExternalLink, Link2, X } from "lucide-react";
+import {RetagButton,useRetag} from "@/components/retag-button";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import {useResourceActions} from "@/components/offline-sync";
-import { Breathe } from "@/components/ui/breathe";
 import { LinkThumb } from "@/components/link-thumb";
 import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
@@ -47,7 +45,7 @@ function Details({ item, items, links, existingTags, rootColors, onShow }: Omit<
   const [tags, setTags] = useState(item.tags);
   const [linking, setLinking] = useState(false);
   const [busy, start] = useTransition();
-  const [retagging,setRetagging]=useState(false);
+  const {run:runRetag,retagging,stopping}=useRetag(item.id);
   const roots = new Map(rootColors);
   const byId = new Map(items.map((i) => [i.id, i]));
   const linked = links.flatMap((l) => (l.source === item.id ? [l.target] : l.target === item.id ? [l.source] : [])).flatMap((id) => byId.get(id) ?? []);
@@ -78,10 +76,10 @@ function Details({ item, items, links, existingTags, rootColors, onShow }: Omit<
       {item.description && <p className="text-sm leading-6 text-muted-foreground">{item.description}</p>}
       <div className="space-y-1.5">
         <p className="text-xs text-muted-foreground">Tags</p>
-        <TagInput value={tags} onChange={setTags} existing={existingTags} rootColors={roots} />
-        <Button variant="ghost" size="sm" disabled={busy} onClick={() => { setRetagging(true); run(async () => { try { const result = await retagWithAi(item.id); announceAiResult(result); if ("tags" in result) setTags(result.tags); return result; } finally {setRetagging(false);} }, "Tags updated with AI"); }}>{retagging ? <Breathe size={16}/> : <Sparkles aria-hidden className="size-3.5" />}{retagging?"Retagging…":"Retag with AI"}</Button>
+        <fieldset disabled={retagging}><TagInput value={tags} onChange={setTags} existing={existingTags} rootColors={roots} /></fieldset>
+        <RetagButton retagging={retagging} stopping={stopping} disabled={busy} onClick={()=>void runRetag(next=>{setTags(next);toast("Tags updated with AI");refreshWorkspace(router);})}/>
         {tags.join() !== item.tags.join() && (
-          <Button size="sm" disabled={busy} onClick={() => run(() => setItemTags(item.id, tags), "Tags saved")}>
+          <Button size="sm" disabled={busy || retagging} onClick={() => run(() => setItemTags(item.id, tags), "Tags saved")}>
             Save tags
           </Button>
         )}

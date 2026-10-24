@@ -17,7 +17,7 @@ export async function workspaceOperationStatus(ids:string[]) {
 }
 
 export async function stopWorkspaceOperation(id:string,kind:OperationKind):Promise<{error?:string;charged?:boolean}> {
-  if(!validOperationId(id) || !["add","search"].includes(kind))return {error:"Invalid operation."};
+  if(!validOperationId(id) || !["add","search","retag"].includes(kind))return {error:"Invalid operation."};
   const supabase=await createClient();
   const auth=await supabase.auth.getClaims();const user=auth.data?.claims.sub;
   if(auth.error || !user)return {error:"Sign in again to stop this operation."};

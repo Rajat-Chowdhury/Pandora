@@ -5,9 +5,9 @@ import {useTabState} from "@/components/tab-sync";
 import type {workspaceOperationStatus} from "@/app/app/operation-actions";
 
 export type ClientOperation={id:string;status:"running"|"cancel_requested";charged?:boolean};
-export function useWorkspaceOperation(kind:"add"|"search") {
-  const [operation,setOperation]=useTabState<ClientOperation|null>(`${kind}-operation`,null);
-  const [,setStopped]=useTabState<string|null>(`${kind}-stopped`,null);
+export function useWorkspaceOperation(kind:"add"|"search"|"retag", scope="") {
+  const [operation,setOperation]=useTabState<ClientOperation|null>(`${kind}${scope}-operation`,null);
+  const [,setStopped]=useTabState<string|null>(`${kind}${scope}-stopped`,null);
   const begin=()=>{
     let id:string|null=null;
     setOperation(current=>{

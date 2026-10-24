@@ -153,5 +153,18 @@ test("fixed limits and resource budgets protect direct API writes and preserve d
     await expect(db.query("select insert_operation_item($1,$2,$3)",[u,allowed,{url:"https://example.com/late",url_normalized:"late"}])).rejects.toThrow(/Add stopped/);
     await db.exec("reset role;");
     expect((await db.query("select id from items where id=$1",[inserted])).rows).toHaveLength(1);
+    const retag="10000000-0000-0000-0000-000000000005";
+    await db.exec("delete from rate_limits; set role service_role;");
+    expect(await begin(retag,"retag")).toBe("running");
+    await db.exec("reset role; set role authenticated;");
+    await db.query("select replace_operation_tags($1,'{}',$2)",[inserted,retag]);
+    await db.exec("reset role; set role service_role;");
+    await db.query("select cancel_workspace_operation($1,$2,'retag')",[u,retag]);
+    await db.exec("reset role; set role authenticated;");
+    await expect(db.query("select replace_operation_tags($1,'{}',$2)",[inserted,retag])).rejects.toThrow(/Retag stopped/);
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)",[other]);
+    await expect(db.query("select replace_operation_tags($1,'{}',$2)",[inserted,retag])).rejects.toThrow(/Retag stopped/);
+    await db.exec("reset role; set role anon;");
+    await expect(db.query("select replace_operation_tags($1,'{}',$2)",[inserted,retag])).rejects.toThrow(/permission denied/);
   } finally {await db.close();}
 },30_000);

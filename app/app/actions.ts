@@ -189,10 +189,17 @@ export async function setItemTags(itemId: string, tags: string[]): Promise<{ ok:
 
 /** Creates every node of each nested tag (D-07/D-08) and links the item to its leaf tags, in order (D-11). */
 async function attachTags(supabase: Awaited<ReturnType<typeof createClient>>, itemId: string, raw: string[], replace=false) {
+  const replaceTags=(ids:string[])=>{
+    checkOperation();
+    const operation=currentOperation();
+    return operation?.kind==="retag"
+      ? supabase.rpc("replace_operation_tags",{p_item_id:itemId,p_tag_ids:ids,p_operation:operation.id})
+      : supabase.rpc("replace_item_tags",{p_item_id:itemId,p_tag_ids:ids});
+  };
   const slugs = raw.map(slugifyTagPath).filter(Boolean);
   if (!slugs.length) {
     if (!replace) return null;
-    const {error}=await supabase.rpc("replace_item_tags",{p_item_id:itemId,p_tag_ids:[]});
+    const {error}=await replaceTags([]);
     return error ? "Could not update tags." : null;
   }
   // Every save path (typed, AI, import, Popular) folds similar words onto one branch (D-75).
@@ -219,7 +226,7 @@ async function attachTags(supabase: Awaited<ReturnType<typeof createClient>>, it
   const rows = (ids ?? []).map((t) => ({ item_id: itemId, tag_id: t.id, position: leaves.indexOf(t.path) }));
   if (replace) {
     if (rows.length!==leaves.length) return "Could not find all selected tags.";
-    const {error}=await supabase.rpc("replace_item_tags",{p_item_id:itemId,p_tag_ids:rows.sort((a,b)=>a.position-b.position).map(r=>r.tag_id)});
+    const {error}=await replaceTags(rows.sort((a,b)=>a.position-b.position).map(r=>r.tag_id));
     return error ? "The tag limit was reached or tags could not be saved." : null;
   }
   const { error } = await supabase.from("item_tags").insert(rows);

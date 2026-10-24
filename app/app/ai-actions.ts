@@ -260,6 +260,7 @@ async function tagExisting(supabase: Awaited<ReturnType<typeof createClient>>, i
   const withImage = shots.flatMap((s, i) => (s ? [i] : []));
   const prompt = tagBatchPrompt(pages, existing, { examples: await recentExamples(supabase), withImage });
   const res = await runJson(supabase, TAG_SYSTEM, prompt, (raw) => pickBatch(raw, items.length, existing), { images: shots.filter((s) => s !== null), maxTokens: 8000 });
+  checkOperation();
   if (!res.ok) return { aiError: { reason: res.reason, error: res.message } };
   const picked = res.value;
   const tagged: string[] = [];
@@ -275,7 +276,12 @@ async function tagExisting(supabase: Awaited<ReturnType<typeof createClient>>, i
  * "Retag with AI" on one card (D-309): replaces its tags with the AI's picks, for links tagged by hand while the AI
  * was down. Returns the new tags; the card offers Undo with the old ones. Counts as one AI use.
  */
-export async function retagWithAi(itemId: string): Promise<{ tags: string[]; switched?: AiSwitch } | Fail> {
+export async function retagWithAi(itemId: string, operationId?: string) {
+  const {supabase}=await session();
+  return withWorkspaceOperation(supabase,"retag",operationId,()=>retagInside(itemId));
+}
+async function retagInside(itemId: string): Promise<{ tags: string[]; switched?: AiSwitch } | Fail> {
+  checkOperation();
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
   if (!await sharedRateLimit(supabase, "ai-retag")) return { error: LIMIT_MESSAGE };

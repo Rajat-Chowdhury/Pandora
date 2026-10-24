@@ -37,6 +37,11 @@ for (const width of [360, 1280]) test(`branded error recovery at ${width}px`, as
   const response = await page.goto("/this-node-does-not-exist");
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "This node isn’t in the graph." })).toBeVisible();
+  await expect(page.locator(".error-code-glass")).toHaveText("404");
+  expect(await page.locator(".error-code-glass").evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(112);
+  await expect(page.getByText(/page not found/i)).toHaveCount(0);
+  await expect(page.locator(".error-code-glass canvas")).toHaveCount(0);
+  await page.screenshot({path:`test-results/glass-404-${width}.png`});
   await expect(page.getByRole("link", { name: "Back to your graph" })).toHaveAttribute("href", "/app");
 });
 

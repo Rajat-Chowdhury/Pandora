@@ -130,6 +130,11 @@ for (const width of [390, 1280]) test(`shared resource card layout and edit acti
   await card.getByRole("button", { name: "Save tags", exact: true }).click();
   await expect(card.getByRole("button", { name: "Add tags", exact: true })).toBeVisible();
   await expect(card.getByRole("button", { name: "Tag with AI", exact: true })).toBeVisible();
+  const tagWithAi=card.getByRole("button",{name:"Tag with AI",exact:true});
+  await expect(tagWithAi).toHaveAttribute("data-variant","ghost");
+  await expect(tagWithAi).toHaveCSS("height","28px");
+  expect((await tagWithAi.boundingBox())!.width).toBeLessThan((await card.boundingBox())!.width*.6);
+  await card.screenshot({path:`test-results/compact-tag-with-ai-${width}.png`});
   await card.getByRole("button", { name: "Add tags", exact: true }).click();
   await input.click();
   await page.getByRole("option").first().click();

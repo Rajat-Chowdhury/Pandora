@@ -4,8 +4,8 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 
-export type OperationKind="add"|"search";
-type Operation={id:string;user:string;admin:SupabaseClient<Database>;signal:AbortSignal};
+export type OperationKind="add"|"search"|"retag";
+type Operation={kind:OperationKind;id:string;user:string;admin:SupabaseClient<Database>;signal:AbortSignal};
 const context=new AsyncLocalStorage<Operation>();
 export const currentOperation=()=>context.getStore();
 export const validOperationId=(id:unknown):id is string=>typeof id==="string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
@@ -44,7 +44,7 @@ export async function withWorkspaceOperation<T extends object>(supabase:Supabase
         if(error || data!=="running")controller.abort();
       }).catch(()=>controller.abort()).finally(()=>{polling=false;});
     },750);
-    const resultValue=await context.run({id:token,user,admin,signal:controller.signal},work);
+    const resultValue=await context.run({kind,id:token,user,admin,signal:controller.signal},work);
     // A status outage after a commit must not hide the saved IDs from the caller.
     try {
       const finalState=await admin.rpc("workspace_operation_state",{p_user:user,p_id:token});

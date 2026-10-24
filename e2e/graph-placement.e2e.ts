@@ -39,7 +39,7 @@ test("empty space between top tabs and profile reaches the graph canvas", async 
   const popular = page.getByRole("radio", { name: "Popular", exact: true });
   await expect(async () => { await popular.click(); await expect(popular).toBeChecked({ timeout: 1000 }); }).toPass();
   await page.locator(".workspace").scrollIntoViewIfNeeded();
-  await expect(page.locator(".workspace canvas").first()).toBeVisible();
+  await expect(page.getByRole("region", { name: "Popular graph", exact: true }).locator("canvas")).toBeVisible();
   expect(await page.locator(".workspace header").evaluate(header => {
     const r = header.getBoundingClientRect();
     return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.tagName;

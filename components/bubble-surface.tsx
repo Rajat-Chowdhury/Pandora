@@ -98,7 +98,8 @@ export default function BubbleSurface({ still, onReady }: { still: boolean; onRe
         document.removeEventListener("visibilitychange", play);
         element.removeEventListener("webglcontextlost", loseContext);
         element.removeEventListener("webglcontextrestored", restoreContext);
-        target.dispose(); target.depthTexture?.dispose(); geometry.dispose(); quad.dispose(); material.dispose(); postMaterial.dispose(); renderer.dispose(); renderer.forceContextLoss();
+        // Next can retain this canvas across navigation; losing its context poisons the next mount.
+        target.dispose(); target.depthTexture?.dispose(); geometry.dispose(); quad.dispose(); material.dispose(); postMaterial.dispose(); renderer.dispose();
       };
       engine.current = { setStill: value => { stopped = value; play(); }, dispose };
       try { resize(); } catch (error) { dispose(); engine.current = null; throw error; }

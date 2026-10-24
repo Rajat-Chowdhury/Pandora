@@ -6,7 +6,10 @@ async function actions(context:BrowserContext) {
   let release:(()=>void)|undefined;
   let pause="";
   await context.route("**/api/workspace-sync",route=>route.fulfill({json:{version:"1"}}));
-  await context.route("**/api/workspace-operation*",route=>route.fulfill({json:{operations:[]}}));
+  await context.route("**/api/workspace-operation*",route=>{
+    if(route.request().method()==="POST")calls.push({name:"stop",args:[route.request().postDataJSON()]});
+    return route.fulfill({json:route.request().method()==="POST"?{charged:false}:{operations:[]}});
+  });
   await context.route("**/tokens/workspace*",async route=>{
     const id=route.request().headers()["next-action"];
     if(!id)return route.continue();
@@ -44,16 +47,61 @@ test("offline favourites survive reload, mirror to a second tab and replay after
 
 test("retagging uses the breathing mark while pending",async({page,context})=>{
   const server=await actions(context);server.pause("retagWithAi");
+  await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("/tokens/workspace");
   await page.getByRole("searchbox",{name:"Search inspirations",exact:true}).fill("Motion");
   await page.getByRole("searchbox",{name:"Search inspirations",exact:true}).press("Enter");
   const card=page.locator(".reference-card").filter({hasText:"Motion reference"});
   await card.getByRole("button",{name:"Options for Motion reference"}).click();
   await page.getByRole("menuitem",{name:"Retag with AI",exact:true}).click();
-  await expect(card.getByRole("status")).toHaveText("Retagging…");
+  await expect(card.getByRole("status")).toHaveText("Retagging, click to cancel");
   await expect(card.locator('[data-loader="breathe"]')).toBeVisible();
+  await expect(card.locator('[data-loader="breathe"]')).toHaveCSS("width","16px");
+  await expect(card.getByRole("button",{name:"Cancel retagging"})).toBeEnabled();
+  await expect(card.getByRole("button",{name:"Cancel retagging"})).toHaveCSS("height","28px");
+  expect(await card.locator('[data-loader="breathe"]').evaluate(el=>getComputedStyle(el).animationName)).toBe("none");
+  await card.screenshot({path:"test-results/retag-cancel-preview.png"});
   server.release();
   await expect(card.getByRole("status")).toHaveCount(0);
+});
+
+for(const editing of [false,true])test(`retag can be cancelled from ${editing?"the editor":"the preview"} without accepting a late answer`,async({page,context})=>{
+  const server=await actions(context);server.pause("retagWithAi");
+  await page.goto("/tokens/workspace");
+  const search=page.getByRole("searchbox",{name:"Search inspirations",exact:true});
+  await search.fill("Motion");await search.press("Enter");
+  const card=page.locator(".reference-card").filter({hasText:"Motion reference"});
+  await card.getByRole("button",{name:"Options for Motion reference"}).click();
+  if(editing){
+    await page.getByRole("menuitem",{name:"Edit",exact:true}).click();
+    await card.getByRole("button",{name:"Retag with AI",exact:true}).click();
+  } else await page.getByRole("menuitem",{name:"Retag with AI",exact:true}).click();
+  const cancel=card.getByRole("button",{name:"Cancel retagging"});
+  await expect(cancel).toHaveCSS("opacity","1");
+  if(editing){await cancel.focus();await page.keyboard.press("Enter");}else await cancel.click();
+  await expect(card.getByRole("status")).toHaveText("Stopping…");
+  expect(server.calls.find(call=>call.name==="stop")?.args[0]).toMatchObject({kind:"retag"});
+  server.release();
+  await expect(card.getByRole("status")).toHaveCount(0);
+  await expect(page.getByText(/^Tagged with AI:/)).toHaveCount(0);
+  if(editing)await expect(card.locator("[data-card-editing]")).toBeVisible();
+});
+
+test("resource and account menus share concentric menu surfaces",async({page,context})=>{
+  await actions(context);await page.goto("/tokens/workspace");
+  const search=page.getByRole("searchbox",{name:"Search inspirations",exact:true});
+  await search.fill("Motion");await search.press("Enter");
+  await page.getByRole("button",{name:"Options for Motion reference"}).click();
+  const geometry=()=>page.getByRole("menu").evaluate(el=>{
+    const outer=getComputedStyle(el),inner=getComputedStyle(el.querySelector('[role="menuitem"]')!);
+    return {outer:outer.borderRadius,inner:inner.borderRadius,padding:outer.padding,border:outer.borderTopWidth};
+  });
+  const card=await geometry();
+  expect(parseFloat(card.outer)-parseFloat(card.inner)).toBe(parseFloat(card.padding)+parseFloat(card.border));
+  await page.getByRole("menu").screenshot({path:"test-results/resource-menu-concentric.png"});
+  await page.keyboard.press("Escape");
+  await page.getByRole("button",{name:"Open profile menu"}).click();
+  expect(await geometry()).toEqual(card);
 });
 
 test("feedback replaces its form with sending then a check confirmation",async({page,context})=>{

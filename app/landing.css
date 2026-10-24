@@ -58,9 +58,12 @@
 /* A rounded rectangle a little larger than the tablet, blurred hard: the colour bleeds out evenly from every edge (D-203). */
 /* D-207: one aurora canvas for the whole hero, from the top of the page to the bottom of the demo tablet, full-bleed.
    The shader keeps the top dark; the bottom edge fades so the next section starts clean. */
-.landing-sky { position: absolute; z-index: -1; top: -88px; bottom: 0; left: 50%; width: 100vw; transform: translate(-50%, -10%); pointer-events: none; filter: blur(2px) saturate(1.05);
+.landing-sky { position: absolute; z-index: -1; top: -88px; bottom: 0; left: 50%; width: 100vw; transform: translate(-50%, -10%); pointer-events: none;
   -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent); mask-image: linear-gradient(to bottom, #000 82%, transparent); }
-.landing-sky-canvas { width: 100%; height: 100%; }
+.landing-sky-canvas { width: 100%; height: 100%; filter: blur(2px) saturate(1.05); }
+:is(.landing-sky-canvas, .landing-tile-mesh)[data-shader="fallback"] { background: radial-gradient(ellipse at 35% 85%, color-mix(in srgb, var(--workspace-blue) 28%, transparent), transparent 55%), radial-gradient(ellipse at 70% 100%, color-mix(in srgb, var(--workspace-pink) 22%, transparent), transparent 50%); }
+:is(.landing-sky-canvas, .landing-tile-mesh)[data-shader="fallback"] canvas { visibility: hidden; }
+.landing-sky > .landing-grain { mask-image: linear-gradient(transparent 30%, black 70%); }
 .landing-demo { position: relative; aspect-ratio: 16 / 10; max-height: 86vh; overflow: hidden; border: 1px solid var(--line-strong); border-radius: var(--workspace-panel-radius); background: var(--workspace-canvas); box-shadow: var(--glass-edge), 0 40px 80px -40px color-mix(in oklch, var(--background) 80%, transparent); }
 .landing-demo-canvas { position: absolute; inset: 0; }
 .landing-demo-poster { object-fit: cover; }
@@ -136,7 +139,7 @@
 .landing-tile-mesh::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in oklch, var(--background) 60%, transparent), color-mix(in oklch, var(--background) 42%, transparent)); }
 .landing-tile-ai .landing-tile-big { font-size: 64px; }
 .landing-tile-logos svg, .landing-tile-logos .landing-mask { width: 24px; height: 24px; }
-.landing-tile-nest { background: radial-gradient(ellipse at 0% 0%, color-mix(in oklch, var(--workspace-peach) 18%, transparent), transparent 60%), var(--card); }
+.landing-tile-nest { --gradient-hover-grain-image: none; background: var(--gradient-grain-alpha-image), radial-gradient(ellipse at 0% 0%, color-mix(in oklch, var(--workspace-peach) 18%, transparent), transparent 60%), var(--card); background-size: var(--gradient-grain-size), auto, auto; background-blend-mode: soft-light, normal, normal; }
 
 /* Stories */
 .landing-stories-section > * { width: var(--wrap); margin-inline: auto; }
@@ -169,8 +172,8 @@
 .landing-arc { position: relative; height: clamp(240px, 34vw, 480px); margin-top: 24px; pointer-events: none;
   background: radial-gradient(ellipse 85% 100% at 50% 100%, var(--workspace-blue) 0%, var(--workspace-blue-soft) 25%, var(--workspace-pink) 42%, var(--workspace-coral) 57%, var(--workspace-orange) 68%, var(--workspace-peach) 80%, transparent 92%); }
 /* Grain: fractal noise blended over the colour only. */
-.landing-arc::after { content: ""; position: absolute; inset: 0; opacity: .45; mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+.landing-arc::after { content: ""; position: absolute; inset: 0; opacity: var(--gradient-grain-opacity); mix-blend-mode: soft-light;
+  background-image: var(--gradient-grain-image); background-size: var(--gradient-grain-size);
   mask-image: radial-gradient(ellipse 85% 100% at 50% 100%, black 70%, transparent 92%); }
 
 @media (min-width: 900px) and (min-height: 640px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
