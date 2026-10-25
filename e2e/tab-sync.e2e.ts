@@ -94,6 +94,10 @@ for(const pending of ["addWithAi","previewLink","smartSearch"] as const) test(`$
     await draft(page).fill("https://example.com/new");
     await page.getByRole("button",{name:"Add",exact:true}).click();
     await expect(draft(other)).toBeDisabled();
+    const status = page.locator('.workspace-composer-view [role="status"]');
+    await expect(status).toHaveClass("sr-only");
+    expect((await status.boundingBox())!.width).toBeLessThanOrEqual(1);
+    await expect(page.locator('.workspace-dock-shell [data-mesh-field]')).toHaveCount(1);
   }
   const label=pending==="smartSearch"?"Stop search":"Stop Add";
   await expect(other.getByRole("button",{name:label,exact:true})).toBeVisible();

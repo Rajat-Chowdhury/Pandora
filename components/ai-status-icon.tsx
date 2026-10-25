@@ -27,12 +27,12 @@ export function AiStatusIcon({ available, checking = false, message, onSettings 
       <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => { setOpen(false); onSettings(); }}>Enable AI in Settings</Button>
     </PopoverContent>
   </Popover>;
-  return <Tooltip>
+  return <Tooltip delayDuration={1000}>
     <TooltipTrigger asChild>
       <Button type="button" variant="ghost" size="icon" className="relative size-8 shrink-0 text-muted-foreground" aria-label={checking ? "Checking AI" : available ? "AI available" : "AI unavailable"}>
         {available || checking ? <Sparkles aria-hidden className="size-4" /> : <CloudAlert aria-hidden className="size-4" />}
       </Button>
     </TooltipTrigger>
-    <TooltipContent side="top" sideOffset={8}>{message}</TooltipContent>
+    <TooltipContent side="top" sideOffset={8}>{available ? "AI is online" : message}</TooltipContent>
   </Tooltip>;
 }

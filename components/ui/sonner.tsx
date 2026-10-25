@@ -1,10 +1,12 @@
 "use client"
 
-import { Toaster as Sonner, type ToasterProps } from "sonner"
+import { Toaster as Sonner, useSonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 import { useEffect } from "react"
 
 const Toaster = ({ ...props }: ToasterProps) => {
+  const { toasts } = useSonner();
+  const timed = toasts.some(toast => toast.toasterId === props.id && toast.className?.split(/\s+/).includes("undo-toast"));
   useEffect(() => {
     const update = () => document.documentElement.toggleAttribute("data-toast-hidden", document.hidden);
     update();
@@ -47,6 +49,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
         },
       }}
       {...props}
+      expand={timed || props.expand}
     />
   )
 }

@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowUp, Square, Maximize, Maximize2, Minimize2, Plus, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { TooltipHint } from "@/components/ui/tooltip";
 
 export function SearchComposer({ value, onChange, onSubmit, pending, onStop, stopping=false, onAdd, onFilters, filtersOpen, onFit, canFit, inputRef, dockRef, onHeight, children }: {
   value: string;
@@ -78,9 +77,9 @@ export function SearchComposer({ value, onChange, onSubmit, pending, onStop, sto
       </Button>}
       <div ref={actions} className="ml-auto flex shrink-0 items-center gap-2">
         {children}
-        <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="Filters"  disabled={!onFilters} aria-haspopup="dialog" aria-expanded={filtersOpen} onClick={onFilters}><SlidersHorizontal aria-hidden /></Button>
-        <TooltipHint content="Fit all nodes, or the current search and filter matches" delayDuration={1000}><Button type="button" variant="ghost" size="icon" className="size-10" aria-label="Reset view" disabled={!canFit} onClick={onFit}><Maximize aria-hidden /></Button></TooltipHint>
-        {pending ? <Button type="button" variant="ghost" size="icon" className="size-10" aria-label={stopping?"Stopping search":"Stop search"} disabled={stopping} onClick={event => { event.preventDefault(); onStop?.(); }}><Square aria-hidden className="size-3.5 fill-current" /></Button> : hasText && <Button ref={send} type="submit" size="icon" className="workspace-add size-10 overflow-hidden rounded-full" aria-label="Send search query"  disabled={pending} aria-busy={pending} onPointerMove={(event) => {
+        <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="Filters" title="Filters" tooltipDelay={1000} disabled={!onFilters} aria-haspopup="dialog" aria-expanded={filtersOpen} onClick={onFilters}><SlidersHorizontal aria-hidden /></Button>
+        <Button title="Fit view" tooltipDelay={1000} type="button" variant="ghost" size="icon" className="size-10" aria-label="Reset view" disabled={!canFit} onClick={onFit}><Maximize aria-hidden /></Button>
+        {pending ? <Button type="button" variant="ghost" size="icon" className="size-10" aria-label={stopping?"Stopping search":"Stop search"} title="Stop search" tooltipDelay={1000} disabled={stopping} onClick={event => { event.preventDefault(); onStop?.(); }}><Square aria-hidden className="size-3.5 fill-current" /></Button> : hasText && <Button ref={send} type="submit" size="icon" className="workspace-add size-10 overflow-hidden rounded-full" aria-label="Send search query"  disabled={pending} aria-busy={pending} onPointerMove={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
           event.currentTarget.style.setProperty("--pointer-x", `${event.clientX - box.left}px`);
           event.currentTarget.style.setProperty("--pointer-y", `${event.clientY - box.top}px`);

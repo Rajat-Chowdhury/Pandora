@@ -71,3 +71,7 @@ Sign-up confirmation keeps its existing separate template and code flow.
 ## Feedback (D-158) — migration pending
 
 Run `supabase/migrations/20261018010000_feedback.sql` in the linked project’s SQL Editor before accepting feedback. This session has no Supabase admin connector, linked CLI project or admin credentials, so the migration has not been applied. It creates `public.feedback` with authenticated own-user insertion only; clients cannot read, update or delete feedback. Review submissions in **Table Editor → feedback**; user IDs link to Authentication → Users. No email delivery or admin inbox is included.
+
+## Workspace suggestion preferences (D-410)
+
+Apply `supabase/migrations/20261025000001_workspace_messages.sql` before activating the new cards. It creates an RLS-protected account preference table and a narrowly scoped, authenticated RPC for visit counts, atomic display claims, snoozing and marking Share answered. No saved URLs, titles, tags or message text enter this table or analytics. Browser install preferences use localStorage and cannot identify another browser or physical-device installation; clearing browser storage can reset that preference. Missing migration, account state or browser storage suppresses the cards. Visits start counting when this feature is enabled; entries within 30 minutes remain one visit. Legacy share answers are retained. This migration has been verified in local PostgreSQL tests and has not been applied to hosted Supabase by this task.

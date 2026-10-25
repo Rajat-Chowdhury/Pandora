@@ -123,14 +123,6 @@ export async function updateItem(id: string, fields: { title?: string; note?: st
   return error ? { error: "Couldn't save that. Try again." } : { ok: true };
 }
 
-/** The share prompt was shown and answered (D-213); it doesn't come back. */
-export async function markSharePrompted(): Promise<{ ok: true } | Fail> {
-  const { supabase, userId } = await session();
-  if (!userId) return { error: "Your session expired. Sign in again." };
-  const { error } = await supabase.from("profiles").update({ share_prompted_at: new Date().toISOString() }).eq("id", userId);
-  return error ? { error: "Couldn't save that." } : { ok: true };
-}
-
 /** Heart or un-heart one of your links (D-211). RLS limits it to your own. */
 export async function setFavorite(id: string, favorite: boolean): Promise<{ ok: true } | Fail> {
   const { supabase, userId } = await session();

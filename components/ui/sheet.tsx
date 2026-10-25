@@ -109,7 +109,7 @@ function SheetTitle({
       )}
       {...props}
       />
-      {close && <SheetPrimitive.Close data-slot="sheet-close" asChild><Button type="button" variant="ghost" size="icon-sm" aria-label="Close"><XIcon aria-hidden /></Button></SheetPrimitive.Close>}
+      {close && <SheetPrimitive.Close data-slot="sheet-close" asChild><Button type="button" variant="ghost" size="icon-sm" aria-label="Close" title="Close" tooltipDelay={1000}><XIcon aria-hidden /></Button></SheetPrimitive.Close>}
     </div>
   )
 }

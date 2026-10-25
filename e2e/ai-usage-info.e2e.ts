@@ -153,18 +153,20 @@ for (const width of [390, 1280]) test(`AI usage cards on the landing page, empty
   await expect(workspace.locator("[data-ai-usage-info]")).toHaveCount(0);
 });
 
-for (const width of [390, 1280]) test(`restored feature bento at ${width}px`, async ({ page }) => {
+for (const width of [320, 390, 600, 768, 1280]) test(`restored feature bento at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 1000 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const bento = page.locator(".landing-bento");
   await bento.locator(".landing-bento-hero").scrollIntoViewIfNeeded();
   await expect(bento.locator("[data-scroll-through]")).toHaveCSS("opacity", "1", { timeout: 10000 });
-  await expect(bento.locator(":scope > *")).toHaveCount(9);
+  await expect(bento.locator(":scope > *")).toHaveCount(8);
   await expect(bento.getByText("The AI reuses your tags before inventing new ones.", { exact: true })).toBeVisible();
   const columns = await bento.evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(" ").length);
-  expect(columns).toBe(width <= 600 ? 1 : width < 1100 ? 2 : 6);
-  for (const title of ["Nested tags", "No twin tags", "Ask in plain words", "AI enabled", "Import", "Share to Pandora", "Export anytime"]) await expect(bento.getByRole("heading", { name: title, exact: true })).toBeVisible();
+  expect(columns).toBe(width <= 1100 ? 2 : 6);
+  for (const title of ["Nested tags", "No twin tags", "Ask in plain words", "AI enabled", "Share to Pandora", "Export anytime"]) await expect(bento.getByRole("heading", { name: title, exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Import", exact: true })).toHaveCount(0);
+  await expect(page.getByText("import from any browser", { exact: true })).toHaveCount(0);
   const icons = bento.locator(".landing-tile-icon, .landing-tile-logos svg");
   for (const icon of await icons.all()) {
     await expect(icon).toHaveCSS("height", "24px");
@@ -181,13 +183,22 @@ for (const width of [390, 1280]) test(`restored feature bento at ${width}px`, as
     await expect(title).toHaveCSS("font-size", "17px");
     titleOffsets.push(await title.evaluate(heading => heading.getBoundingClientRect().top - heading.parentElement!.getBoundingClientRect().top));
   }
-  expect(Math.max(...titleOffsets) - Math.min(...titleOffsets)).toBeLessThan(1);
+  if (width > 600) expect(Math.max(...titleOffsets) - Math.min(...titleOffsets)).toBeLessThan(1);
+  else {
+    const bounds = async (title: string) => (await bento.locator("article").filter({ has: page.getByRole("heading", { name: title, exact: true }) }).boundingBox())!;
+    for (const [left, right] of [["No twin tags", "AI enabled"], ["Connected ideas", "Share to Pandora"]]) {
+      const a = await bounds(left), b = await bounds(right);
+      expect(a.y).toBeCloseTo(b.y, 0);
+      expect(b.x).toBeGreaterThan(a.x + a.width);
+    }
+    expect((await bounds("Export anytime")).width).toBeCloseTo((await bento.boundingBox())!.width, 0);
+  }
   for (const description of await bento.locator(".landing-tile-utility > p:not([class])").all()) {
     expect(await description.evaluate(text => {
       const style = getComputedStyle(text);
       const card = text.parentElement!;
       const bottomGap = card.getBoundingClientRect().bottom - text.getBoundingClientRect().bottom;
-      return text.getBoundingClientRect().height <= parseFloat(style.lineHeight) + 1
+      return text.getBoundingClientRect().height <= parseFloat(style.lineHeight) * (innerWidth <= 600 ? 3 : 1) + 1
         && text.scrollWidth <= text.clientWidth
         && Math.abs(bottomGap - parseFloat(getComputedStyle(card).paddingBottom) - 1) < 1;
     })).toBe(true);

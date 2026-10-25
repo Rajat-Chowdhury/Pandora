@@ -1,0 +1,20 @@
+.workspace-message {
+  position: absolute;
+  z-index: 30;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  translate: -50% 0;
+  width: min(360px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface-glass);
+  backdrop-filter: var(--surface-glass-filter);
+  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--foreground) 8%, transparent);
+  animation: workspace-message-in 200ms ease-out;
+}
+.workspace-message .landing-btn { min-height: 38px; height: 38px; padding: 8px 15px; font-size: 12px; }
+@keyframes workspace-message-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@supports not (backdrop-filter: blur(1px)) { .workspace-message { background: var(--card); } }
+@media (prefers-reduced-transparency: reduce) { .workspace-message { background: var(--card); backdrop-filter: none; } }
+@media (prefers-reduced-motion: reduce) { .workspace-message { animation: none; } }

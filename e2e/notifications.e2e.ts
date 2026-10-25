@@ -28,7 +28,7 @@ for(const width of [360,390,1280])test(`toast stays 12px above a resizing toolba
   await context.route("**/api/workspace-operation*",route=>route.fulfill({json:{operations:[]}}));
   await context.route("**/tokens/workspace*",route=>route.request().headers()["next-action"]?route.fulfill({contentType:"text/x-component",body:'0:{"a":"$@1","f":"","b":"development"}\n1:{}\n'}):route.continue());
   await page.goto("/tokens/workspace");
-  for(const name of ["Add new","Filters"]){
+  for(const name of ["Add new"]){
     const button=page.getByRole("button",{name,exact:true});
     await button.hover();
     await expect(button).not.toHaveAttribute("title");
@@ -37,7 +37,7 @@ for(const width of [360,390,1280])test(`toast stays 12px above a resizing toolba
   await page.getByRole("button",{name:"Reset view",exact:true}).hover();
   await page.waitForTimeout(500);
   await expect(page.getByRole("tooltip")).toHaveCount(0);
-  await expect(page.getByRole("tooltip")).toHaveText("Fit all nodes, or the current search and filter matches",{timeout:1500});
+  await expect(page.getByRole("tooltip")).toHaveText("Fit view",{timeout:1500});
   await page.mouse.move(0,0,{steps:5});
   await expect(page.getByRole("tooltip")).toHaveCount(0);
   await page.getByRole("searchbox",{name:"Search inspirations",exact:true}).fill("Motion");

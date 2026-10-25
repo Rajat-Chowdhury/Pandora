@@ -126,7 +126,7 @@ function DialogTitle({
       )}
         {...props}
       />
-      {close && <DialogPrimitive.Close data-slot="dialog-close" asChild><Button type="button" variant="ghost" size="icon-sm" className="shrink-0" aria-label="Close"><XIcon aria-hidden /></Button></DialogPrimitive.Close>}
+      {close && <DialogPrimitive.Close data-slot="dialog-close" asChild><Button type="button" variant="ghost" size="icon-sm" className="shrink-0" aria-label="Close" title="Close" tooltipDelay={1000}><XIcon aria-hidden /></Button></DialogPrimitive.Close>}
     </div>
   )
 }

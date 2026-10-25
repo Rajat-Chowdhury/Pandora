@@ -7,6 +7,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      workspace_messages: {
+        Row: {user_id:string;visits:number;visit_started_at:string|null;last_seen_at:string|null;last_prompt_at:string|null;last_prompt_kind:string|null;share_next_at:string|null;share_done_at:string|null}
+        Insert: {user_id:string;visits?:number;visit_started_at?:string|null;last_seen_at?:string|null;last_prompt_at?:string|null;last_prompt_kind?:string|null;share_next_at?:string|null;share_done_at?:string|null}
+        Update: {user_id?:string;visits?:number;visit_started_at?:string|null;last_seen_at?:string|null;last_prompt_at?:string|null;last_prompt_kind?:string|null;share_next_at?:string|null;share_done_at?:string|null}
+        Relationships: []
+      }
       ai_connections: {
         Row: { checked_at: string | null; created_at: string; key_ciphertext: string; key_hint: string | null; last_error: string | null; model: string | null; position: number; provider: string; status: string; user_id: string }
         Insert: { checked_at?: string | null; created_at?: string; key_ciphertext: string; key_hint?: string | null; last_error?: string | null; model?: string | null; position?: number; provider: string; status?: string; user_id?: string }
@@ -139,6 +145,7 @@ export type Database = {
     }
     Views: { [_ in never]: never }
     Functions: {
+      workspace_message: { Args: { p_event: string; p_kind?: string }; Returns: { visits: number; created_at: string; visit_started_at: string | null; last_prompt_at: string | null; last_prompt_kind: string | null; share_next_at: string | null; share_done_at: string | null; claimed: boolean }[] }
       workspace_revision: {Args:Record<string,never>;Returns:string}
       replay_resource_edit: {Args:{p_id:string;p_item:string;p_field:string;p_value:Json;p_at:string;p_roots?:Json};Returns:string}
       get_search_cache: { Args: {p_key:string}; Returns: Json|null }

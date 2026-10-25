@@ -61,11 +61,11 @@ export function AddComposer({ formRef, submitRef, links, onLinksChange, tags, on
       <div className="min-h-0"><CollapsibleContent className="composer-tags-reveal"><ComposerTags disabled={running} value={tags} onChange={onTagsChange} existing={existingTags} rootColors={rootColors} onExit={() => onTagModeChange(false)} /></CollapsibleContent></div>
       {/* Row 3: actions. Close on the left; AI status, tags and Add on the right. */}
       <div className="flex items-center gap-2">
-        {onClose && <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" aria-label="Close"  disabled={running} onClick={onClose}><X aria-hidden /></Button>}
+        {onClose && <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" aria-label="Close" title="Close" tooltipDelay={1000} disabled={running} onClick={onClose}><X aria-hidden /></Button>}
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {status}
-          <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" aria-label="Add a tag" aria-pressed={tagMode}  disabled={running} onClick={() => onTagModeChange(!tagMode)}><Tags aria-hidden />{tags.length > 0 && <span className="sr-only">{tags.length} selected</span>}</Button>
-          {running ? <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" aria-label={stopping?"Stopping Add":"Stop Add"}  disabled={stopping} onClick={event => { event.preventDefault(); onStop?.(); }}><Square aria-hidden className="size-3.5 fill-current" /></Button>
+          <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" aria-label="Add a tag" title="Add tags" tooltipDelay={1000} aria-pressed={tagMode}  disabled={running} onClick={() => onTagModeChange(!tagMode)}><Tags aria-hidden />{tags.length > 0 && <span className="sr-only">{tags.length} selected</span>}</Button>
+          {running ? <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" aria-label={stopping?"Stopping Add":"Stop Add"} title="Stop adding" tooltipDelay={1000} disabled={stopping} onClick={event => { event.preventDefault(); onStop?.(); }}><Square aria-hidden className="size-3.5 fill-current" /></Button>
             : <Button ref={submitRef} type="submit" size="icon" className="workspace-add size-10 shrink-0 overflow-hidden rounded-full" aria-label="Add" disabled={submitDisabled} onPointerMove={event => {
               const box = event.currentTarget.getBoundingClientRect();
               event.currentTarget.style.setProperty("--pointer-x", `${event.clientX - box.left}px`);

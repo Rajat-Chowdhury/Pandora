@@ -367,17 +367,13 @@ export function AddDialog({ accountId, open, onOpenChange: setOpen, existingTags
         </div>
       )}
 
-      <div role="status" aria-live="polite" className="space-y-1.5 px-4 text-center text-xs text-muted-foreground empty:hidden">
+      <div role="status" aria-live="polite" className={run || loading ? "sr-only" : "space-y-1.5 px-4 text-center text-xs text-muted-foreground empty:hidden"}>
         {run ? (
           <>
             <p>
               {run.label}
               {run.total > 0 && ` · ${run.done} of ${run.total}`}
             </p>
-            {/* An unknown total shows a full, quiet bar rather than a fake percentage. */}
-            <div className="mx-auto h-0.5 max-w-xs overflow-hidden rounded-full bg-muted">
-              <div className="h-full bg-foreground/60 transition-[width] motion-reduce:transition-none" style={{ width: `${run.total ? Math.max(4, (run.done / run.total) * 100) : 100}%` }} />
-            </div>
           </>
         ) : loading ? (
           "Fetching preview…"

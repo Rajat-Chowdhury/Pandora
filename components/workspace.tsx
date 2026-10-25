@@ -17,7 +17,7 @@ import { announceAiResult } from "@/lib/ai-notice";
 import { normalizeUrl } from "@/lib/url";
 import { captureAction } from "@/lib/analytics";
 
-import { SharePrompt } from "@/components/share-prompt";
+import { WorkspaceMessages } from "@/components/workspace-messages";
 
 import { ChevronLeft, ChevronRight, CloudAlert, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { useQueryStates } from "nuqs";
@@ -44,7 +44,7 @@ import { mergePopular, toPopular, type PopularSeed } from "@/lib/popular";
 const WorkspaceMesh = dynamic(() => import("@/components/workspace-mesh"), { ssr: false });
 const GraphCanvas = dynamic(() => import("@/components/graph-canvas"), { ssr: false, loading: () => <WorkspaceLoader /> }); // canvas + d3 need the browser; first open only, so no delay
 
-type Library = { existingTags: string[]; rootColors: [string, string][]; itemCount: number; items?: GraphItem[]; links?: { source: string; target: string }[]; sharedUrl?: string; askToShare?: boolean };
+type Library = { existingTags: string[]; rootColors: [string, string][]; itemCount: number; items?: GraphItem[]; links?: { source: string; target: string }[]; sharedUrl?: string };
 
 type WorkspaceProps = { accountId?: string; email: string; name?: string; avatarUrl?: string; profileAvatar?: string; interests?: string[]; signOutAction?: () => Promise<void>; library?: Library | Promise<Library>; identity?: AccountIdentity };
 export function Workspace(props:WorkspaceProps) {
@@ -540,14 +540,14 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
           // Closing the pill brings the dock back; focus returns to where you were (Add new, usually).
           onOpenChange={(open) => (open ? openPanel("add") : (setPanel(null), requestAnimationFrame(() => returnFocus.current?.focus())))}
         />
-        {!panel && library?.askToShare && <SharePrompt />}
+        {accountId && library && <WorkspaceMessages key={accountId} account={accountId} count={items?.length ?? 0} blocked={busy || !!panel || !!query.trim() || !!review || managingTags || shortcutsOpen || !graph || !!startup?.loading || tagView !== "your-tags" || !!edits.length || !!pendingDeletes.size} />}
         {asking && <p role="status" className="sr-only">Your AI is reading it…</p>}
         <div hidden={panel === "add"}>
           <SearchComposer value={query} onChange={updateQuery} onSubmit={() => void submitSearch()} pending={asking || !!searchOperation.operation} onStop={()=>void searchOperation.stop()} stopping={searchOperation.operation?.status==="cancel_requested"}
             onAdd={() => openPanel("add")} onFilters={() => openPanel(panel === "filters" ? null : "filters")} filtersOpen={panel === "filters"}
             onFit={() => graph?.fit()} canFit={!!graph} inputRef={searchInput} dockRef={dock} onHeight={setSearchHeight}>
           {resultIds.length > 0 && <div role="group" aria-label="Search result navigation" className="flex shrink-0 items-center gap-0.5">
-            <Button variant="ghost" size="icon" className="size-8" type="button" aria-label="Previous search result" disabled={resultIndex === 0} onClick={() => navigateResult(resultIndex - 1)}><ChevronLeft aria-hidden /></Button>
+            <Button variant="ghost" size="icon" className="size-8" type="button" aria-label="Previous search result" title="Go back" tooltipDelay={1000} disabled={resultIndex === 0} onClick={() => navigateResult(resultIndex - 1)}><ChevronLeft aria-hidden /></Button>
             <span role="status" aria-label="Search result position" className="min-w-10 text-center font-mono text-xs tabular-nums">{resultIndex + 1} / {resultIds.length}</span>
             <Button variant="ghost" size="icon" className="size-8" type="button" aria-label="Next search result" disabled={resultIndex === resultIds.length - 1} onClick={() => navigateResult(resultIndex + 1)}><ChevronRight aria-hidden /></Button>
           </div>}

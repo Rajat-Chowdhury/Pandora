@@ -6,6 +6,8 @@ for(const width of [360,1280])test(`footer has round filled-icon buttons and spl
   await page.goto("/");
   const bar=page.locator(".landing-footer-bar");
   await bar.scrollIntoViewIfNeeded();
+  await expect(bar.getByText("Find me on",{exact:true})).toBeVisible();
+  await expect(bar.getByText("Find me on",{exact:true})).toHaveCSS("font-size", await bar.getByRole("link",{name:"Privacy policy",exact:true}).evaluate(el=>getComputedStyle(el).fontSize));
   for(const [name,url] of [["LinkedIn","https://www.linkedin.com/in/rajat-chowdhury-b75755170/"],["Portfolio","https://rajatchowdhury.vercel.app/"]]){
     const link=bar.getByRole("link",{name:`${name} (opens in a new tab)`,exact:true});
     await expect(link).toHaveAttribute("href",url);

@@ -26,7 +26,7 @@ async function SignedInWorkspace({ searchParams }: Pick<PageProps<"/app">, "sear
 
   const [{ add, ai }, { data: profile }] = await Promise.all([
     searchParams,
-    supabase.from("profiles").select("display_name,avatar,interests,onboarded_at,share_prompted_at").maybeSingle(),
+    supabase.from("profiles").select("display_name,avatar,interests,onboarded_at").maybeSingle(),
   ]);
   // First run (D-196): onboarding once, keeping a shared link and the AI connect result.
   if (!profile?.onboarded_at) {
@@ -36,13 +36,13 @@ async function SignedInWorkspace({ searchParams }: Pick<PageProps<"/app">, "sear
     redirect(`/app/welcome${params.size ? `?${params}` : ""}`);
   }
   // The tabs and profile render now; the library streams in behind the canvas loader (D-234).
-  const library = loadLibrary(supabase, typeof add === "string" ? add : undefined, !profile.share_prompted_at);
+  const library = loadLibrary(supabase, typeof add === "string" ? add : undefined);
   const google = data.claims.user_metadata?.avatar_url ?? data.claims.user_metadata?.picture;
   const avatar = isAvatar(profile.avatar) ? avatarSrc(profile.avatar) : typeof google === "string" && google.startsWith("https://") ? google : undefined;
   return <><AiConnectNotice result={typeof ai === "string" ? ai : undefined} /><Workspace accountId={data.claims.sub} email={String(data.claims.email ?? "Your account")} name={profile.display_name ?? undefined} avatarUrl={avatar} profileAvatar={isAvatar(profile.avatar) ? profile.avatar : undefined} interests={profile.interests ?? []} identity={accountIdentity(data.claims)} signOutAction={signOut} library={library} /></>;
 }
 
-async function loadLibrary(supabase: Awaited<ReturnType<typeof createClient>>, sharedUrl: string | undefined, notAsked: boolean) {
+async function loadLibrary(supabase: Awaited<ReturnType<typeof createClient>>, sharedUrl: string | undefined) {
   const [tags, rows, links] = await Promise.all([
     readExportRows((from,to)=>supabase.from("tags").select("path,color").order("path").range(from,to)),
     // Reads include grandfathered libraries; cluster rendering if large legacy graphs need it.
@@ -70,7 +70,5 @@ async function loadLibrary(supabase: Awaited<ReturnType<typeof createClient>>, s
     items,
     links: (links ?? []).map((l) => ({ source: l.source_id, target: l.target_id })),
     sharedUrl,
-    // D-213: once the library reaches 5 links, ask once to share Pandora.
-    askToShare: items.length >= 5 && notAsked,
   };
 }

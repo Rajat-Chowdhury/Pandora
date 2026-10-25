@@ -223,7 +223,7 @@ test.describe("touch landing layouts", () => {
     await bento.scrollIntoViewIfNeeded();
     await expect(page.locator(".landing-tile").last()).toHaveCSS("opacity", "1");
     const columns = await bento.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length);
-    expect(columns).toBe(width <= 600 ? 1 : 2);
+    expect(columns).toBe(2);
     const tiles = await bento.locator(":scope > *").evaluateAll(tiles => tiles.map(tile => tile.getBoundingClientRect().width));
     expect(Math.min(...tiles)).toBeGreaterThan(130);
     await bento.screenshot({ path: `test-results/landing-touch-${width}.png` });

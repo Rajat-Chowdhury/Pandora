@@ -3,7 +3,6 @@ import { LandingNavigation } from "@/components/landing-navigation";
 import { Button } from "@/components/ui/button";
 import { Instrument_Serif, Manrope } from "next/font/google";
 import Link from "next/link";
-import { siArc, siFirefoxbrowser, siGooglechrome, siSafari } from "simple-icons";
 import { Download, Heart, Network, Share2, Sparkles } from "lucide-react";
 import { LandingDemo } from "@/components/landing-demo";
 import { LandingAurora } from "@/components/landing-aurora";
@@ -27,7 +26,6 @@ export const metadata = {
 };
 
 const sample = toPopular(seed);
-const BROWSERS = [siGooglechrome, siSafari, siFirefoxbrowser, siArc];
 // The hero type from rajatchowdhury.vercel.app (D-201): Manrope headline, Instrument Serif italic accent words.
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-hero", display: "swap" });
 const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: "italic", variable: "--font-hero-serif", display: "swap" });
@@ -92,7 +90,6 @@ export default function Home() {
           </article>
           <article className="card-glow landing-tile landing-tile-utility"><Network aria-hidden className="landing-tile-icon" /><h3>Connected ideas</h3><p>AI connects tags.</p></article>
           <article className="card-glow landing-tile landing-tile-utility"><Share2 aria-hidden className="landing-tile-icon" /><h3>Share to Pandora</h3><p>From your phone.</p></article>
-          <article className="card-glow landing-tile landing-tile-utility"><ul className="landing-tile-logos" aria-label="Browsers">{BROWSERS.map(icon => <li key={icon.slug}><svg viewBox="0 0 24 24" role="img" aria-label={icon.title}><path d={icon.path} /></svg></li>)}</ul><h3>Import</h3><p>Browser or CSV.</p></article>
           <article className="card-glow landing-tile landing-tile-utility landing-tile-export"><Download aria-hidden className="landing-tile-icon" /><h3>Export anytime</h3><p>JSON, CSV, MD.</p></article>
         </div>
       </section>
@@ -124,6 +121,7 @@ export default function Home() {
           </div>
           <p className="landing-footer-small">© 2026 Pandora</p>
           <div className="landing-footer-socials" role="group" aria-label="Find Rajat online">
+            <span className="landing-footer-social-label">Find me on</span>
             <Button asChild variant="brand-outline" size="icon" className="landing-social-link" title="LinkedIn"><a href="https://www.linkedin.com/in/rajat-chowdhury-b75755170/" aria-label="LinkedIn (opens in a new tab)" target="_blank" rel="noopener noreferrer">{linkedInIcon}</a></Button>
             <Button asChild variant="brand-outline" size="icon" className="landing-social-link" title="Portfolio"><a href="https://rajatchowdhury.vercel.app/" aria-label="Portfolio (opens in a new tab)" target="_blank" rel="noopener noreferrer">{portfolioIcon}</a></Button>
           </div>

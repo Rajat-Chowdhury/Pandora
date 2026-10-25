@@ -652,7 +652,8 @@
 .workspace-notice[role="status"] button[aria-label^="Dismiss"] svg { width: 16px; height: 16px; }
 /* Sonner owns the toast's ::after for its hover bridge; draw the timer on its content instead. */
 [data-sonner-toast].undo-toast [data-content]::after { content: ""; position: absolute; inset: auto 12px 0; height: 3px; border-radius: var(--radius); background: var(--brand-gradient); pointer-events: none; transform-origin: left; animation: undo-countdown var(--undo-duration) linear forwards; }
-.undo-toast:not(.undo-toast-fixed):is([data-expanded="true"], [data-swiping="true"]) [data-content]::after,
+.toaster:hover .undo-toast:not(.undo-toast-fixed) [data-content]::after,
+.undo-toast:not(.undo-toast-fixed)[data-swiping="true"] [data-content]::after,
 html[data-toast-hidden] .undo-toast:not(.undo-toast-fixed) [data-content]::after { animation-play-state: paused; }
 @keyframes undo-countdown { to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { [data-sonner-toast].undo-toast [data-content]::after { animation-timing-function: steps(10, end); } }

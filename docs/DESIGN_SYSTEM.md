@@ -383,3 +383,11 @@ Google appears above credentials at 768px and wider, below them on phones. Passw
 **Unified stack (D-402):** use one bottom-center Sonner toaster with up to five visible entries and 8px gaps. OfflineSync's persistent status updates in place under offline-sync rather than rendering a top banner. Preserve hover/expiry behavior.
 
 **Countdown colour (D-403):** use --brand-gradient on the shared Undo countdown instead of a solid blue. Existing timing and motion behavior remain unchanged.
+
+**Delayed toolbar hints (D-407):** AI online status reads AI is online. Use the same cream TooltipContent and 1000ms delay for Tag, Stop, Filters, Fit view, Close and backwards result/review navigation. Button accepts an explicit tooltipDelay for these ghost-control exceptions, consumes title without rendering a native title, and provider skip-delay is zero so every new hover waits. Preserve quiet favourites, provider removal and Add controls, plus keyboard labels and reduced-motion styling.
+
+**Phone feature composition (D-409):** at 600px and below, use two columns and 12px gaps. The graph, nested-tags, search and shorter Export cards span both columns. Pair No twin tags with AI and Connected ideas with Share. Compact cards use 18px padding, natural text wrapping and varied minimum heights; keep desktop/tablet rules unchanged.
+
+**Workspace suggestions (D-410):** use the reviewed 360px glass card, 16px corners, 20px padding, 32px brand mark, 18px title and 13px body. Neutral outlined Maybe later/Not now and pastel primary pill actions are 38px tall. Position 12px above the dock; no timers or automatic timeout. Respect reduced transparency/motion and keep focus in the canvas until the user chooses a card action. Install instructions use the existing accessible dialog. Find me on labels the existing footer social group (D-411).
+
+Toast stacks automatically expand while a countdown/Undo action is present (D-414). Ordinary notifications remain collapsed until hovered; presentation expansion alone must not pause countdowns.

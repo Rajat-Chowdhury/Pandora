@@ -59,7 +59,7 @@ function PanelSurface({ title, description, children, footer, className, onClose
       </div>
       <PopupBody className="px-4">{children}</PopupBody>
       {footer && <div data-popup-footer className="shrink-0 px-4 pt-2 pb-4">{footer}</div>}
-      <Popover.Close asChild><Button variant="ghost" size="icon-sm" className="absolute right-3 top-3" aria-label="Close"><X aria-hidden="true" /></Button></Popover.Close>
+      <Popover.Close asChild><Button variant="ghost" size="icon-sm" className="absolute right-3 top-3" aria-label="Close" title="Close" tooltipDelay={1000}><X aria-hidden="true" /></Button></Popover.Close>
     </Popover.Content>
   );
 }

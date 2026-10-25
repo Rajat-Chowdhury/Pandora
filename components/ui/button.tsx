@@ -51,10 +51,12 @@ function Button({
   size = "default",
   asChild = false,
   title,
+  tooltipDelay,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
+    tooltipDelay?: number
   }) {
   const Comp = asChild ? Slot.Root : "button"
 
@@ -67,7 +69,7 @@ function Button({
       {...props}
     />
   )
-  return title && variant !== "ghost" ? <TooltipHint content={title}>{control}</TooltipHint> : control
+  return title && (variant !== "ghost" || tooltipDelay !== undefined) ? <TooltipHint content={title} delayDuration={tooltipDelay}>{control}</TooltipHint> : control
 }
 
 export { Button, buttonVariants }

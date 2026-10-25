@@ -720,7 +720,7 @@ export default function GraphCanvas({
           headerActions={<>
             {review && reviewAt >= 0 && (
               <nav aria-label="Links you just added" className="flex shrink-0 items-center text-xs tabular-nums text-muted-foreground">
-                <Button variant="ghost" size="icon" className="size-7" aria-label="Previous added link" disabled={reviewAt === 0} onClick={() => onReview?.(reviewAt - 1)}>
+                <Button variant="ghost" size="icon" className="size-7" aria-label="Previous added link" title="Go back" tooltipDelay={1000} disabled={reviewAt === 0} onClick={() => onReview?.(reviewAt - 1)}>
                   <ChevronLeft aria-hidden className="size-4" />
                 </Button>
                 <span aria-live="polite">

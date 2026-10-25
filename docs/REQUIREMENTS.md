@@ -241,3 +241,15 @@ D-403: timed toast countdowns use the shared brand gradient.
 Landing demo isolation (D-405): `/` always shows the checked-in sample graph for signed-in and signed-out visitors. Account edits, deletes, offline queues and synchronization never provide its nodes; sample changes require a manual source edit. Authentication remains required for `/app`.
 
 Processing review (D-406): `/tokens/glow` uses the shared graph and composers to demonstrate pending Add/search and their completed results without account mutations or AI usage. Recovered pending operations retain the same dock glow as newly started operations.
+
+D-407: Online AI hover text is AI is online. Tag, Stop, Filter, Fit view, Close and backward result/review controls use the shared tooltip after a full second on each hover. Keep native titles suppressed and existing action/accessibility behavior. Add, favourites and provider-removal ghost buttons retain their prior quiet behavior.
+
+D-408: Landing must not advertise browser bookmark or CSV file import while no upload entry point exists. Retain supported bulk pasting and export functionality.
+
+D-409: The phone landing feature grid uses a varied two-column composition with wide graph, tag, search and export cards and paired compact feature cards; desktop styling remains unchanged.
+
+D-410: Install/Share suggestion cards use the approved eligibility thresholds, one-per-visit rule, 14-day separation across kinds, 15 seconds of idleness and 30/60-day snoozes. Account preferences persist separately from analytics, installation preferences stay per browser/device, and unavailable persistence suppresses cards. Opening Share stops future share prompts; standalone/appinstalled suppresses Install. Retire the old five-link prompt. Apply the new workspace_messages migration before activation.
+
+D-411: Footer socials are introduced by Find me on; preserve icon links, tooltip names and responsive alignment.
+
+D-412/D-414: Pending capture uses the dock aura without visible reading/tagging text or a duplicate progress bar, retaining screen-reader status. Bottom toast stacks expand whenever a countdown/Undo toast is present, then return to collapsed mode after the last timed action leaves; presentation alone must not pause countdowns.
