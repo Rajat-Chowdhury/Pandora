@@ -1,597 +1,866 @@
 [
- {
-  "url": "https://collectui.com/designs/motion-ui-design-inspiration/97a84bbd-a452-419f-a9b8-37ac58f3c5c6",
-  "title": "Working on a new site showreel for @designme 👀",
-  "description": "Working on a new site showreel for @designme 👀",
-  "note": "by Adrian (@adriankuleszo) · https://x.com/adriankuleszo/status/2110104274097316181 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2110104091565162496/vid/avc1/1920x1080/lqaRH-_smhUB5Et4-optimized-thumbnail.mp4",
-  "tags": [
-   "motion"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/motion-ui-design-inspiration/01f0eb26-1487-45c4-8d72-c8b416a5d78f",
-  "title": "Motion by Saivion",
-  "description": "Introducing SwiftPieces Playground 🛝 Browse screens from your favorite App Store apps. Pick one and make it yours: rearrange it, swap or add pieces, restyle it, then open it straight in Xcode.",
-  "note": "by Saivion (@saivion) · https://x.com/saivion/status/2107158999267504298 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2107158689396228096/vid/avc1/1440x1440/LRkDpItlSRAtpprZ-optimized-thumbnail.mp4",
-  "tags": [
-   "motion"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/motion-ui-design-inspiration/4c784dff-9a64-4a66-b55d-2dfaac128ecc",
-  "title": "Motion by Pedro Lopes",
-  "description": "After months of work, I can proudly say that Grids is going to release this month! 🤩",
-  "note": "by Pedro Lopes (@designbypepo) · https://x.com/designbypepo/status/2106715917078143201 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2106715850120048640/vid/avc1/1440x1920/t6UE9wo12rQLI7YP-optimized-thumbnail.mp4",
-  "tags": [
-   "motion",
-   "pages/product-tour",
-   "platform/mobile"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/ui-interaction-ui-design-inspiration/3d188e4b-059d-4b50-b333-7def2428b669",
-  "title": "Metal Image hover for @framer Inspired from week.wild.plus/athens-26",
-  "description": "Metal Image hover for @framer Inspired from week.wild.plus/athens-26",
-  "note": "by David Bagdasaryan (@dtawuxui) · https://x.com/dtawuxui/status/2110370041371693365 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2110340965361721344/vid/avc1/1206x904/xlBkGzBVJC1Dx48Z-optimized-thumbnail.mp4",
-  "tags": [
-   "motion/interaction",
-   "tools/framer",
-   "visual/liquid-metal"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/ui-interaction-ui-design-inspiration/ec82d052-ac6d-454f-a40e-4fa34b4386f8",
-  "title": "Design engineering tip: don’t forget to respect user preferences",
-  "description": "Design engineering tip: don’t forget to respect user preferences. Some people turn motion off, so give them a simple version. For everyone else, double down on details and connected transitions.",
-  "note": "by Edo (@edo_lunardi) · https://x.com/edo_lunardi/status/2110671995679760810 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2110671920635031552/vid/avc1/3840x2160/OoIPoiaXTdUe8spV-optimized-thumbnail.mp4",
-  "tags": [
-   "motion/interaction",
-   "visual/dark-mode"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/ui-interaction-ui-design-inspiration/2d0cabe9-55d3-4531-9126-b9fdcc9f47d2",
-  "title": "Stretchy button",
-  "description": "Stretchy button",
-  "note": "by Adi (@AdityaSur11) · https://x.com/AdityaSur11/status/2110584922146816186 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2105733913671077888/vid/avc1/2160x2160/VgGunzJArratU55a-optimized-thumbnail.mp4",
-  "tags": [
-   "motion/interaction",
-   "components/button"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/landing-page-ui-design-inspiration/ec5ca358-cbe3-4ebc-96a4-eb75494862c9",
-  "title": "Landing page by Daksh Aswall",
-  "description": "slop",
-  "note": "by Daksh Aswall (@dakshpixelup) · https://x.com/dakshpixelup/status/2110700439645913250 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2110700385904263168/vid/avc1/1824x1080/KE5hAPo4fxrYbRcp-optimized-thumbnail.mp4",
-  "tags": [
-   "pages/landing",
-   "industry/crypto",
-   "sections/hero"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/landing-page-ui-design-inspiration/1d3b0501-8f0e-4b29-860a-9d4579e16630",
-  "title": "My first major project since joining @mobbin is live",
-  "description": "My first major project since joining @mobbin is live. Fresh coat of paint for mobbin.com",
-  "note": "by cleon (@cleondesigns) · https://x.com/cleondesigns/status/2107812434773778695 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2107796915303878656/vid/avc1/2866x1792/8AAA6WYleP8hxsei-optimized-thumbnail.mp4",
-  "tags": [
-   "pages/landing"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/landing-page-ui-design-inspiration/fdd4baf8-43a5-4986-b3bc-1aad404e3aee",
-  "title": "Landing page by James McDonald",
-  "description": "🍭",
-  "note": "by James McDonald (@jamesm) · https://x.com/jamesm/status/2105339849054322723 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2105339834810466304/vid/avc1/1852x1080/2L8dC1CemjWxp3Ja-optimized-thumbnail.mp4",
-  "tags": [
-   "pages/landing"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/hero-section-ui-design-inspiration/d7e9920c-1d3f-4e74-912c-5b152669618f",
-  "title": "If you want to learn design with AI Bookmark the article below",
-  "description": "If you want to learn design with AI Bookmark the article below",
-  "note": "by damien (@damienghader) · https://x.com/damienghader/status/2110129882009419869 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2110129860509384704/vid/avc1/1280x720/ozZ0gfna0c5XaHil-optimized-thumbnail.mp4",
-  "tags": [
-   "sections/hero"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/hero-section-ui-design-inspiration/7b6083a4-cccf-4b59-920e-05d9192784d1",
-  "title": "The bigger an animated element is, the slower it should move",
-  "description": "The bigger an animated element is, the slower it should move. Notice how the hand on the right moves much slower than the cursors on the left.",
-  "note": "by Emil Kowalski (@emilkowalski) · https://x.com/emilkowalski/status/2108531407786242389 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2108520770905296896/vid/avc1/1894x1080/1eyd8l0wNMP94_nt-optimized-thumbnail.mp4",
-  "tags": [
-   "sections/hero"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/bento-ui-design-inspiration/c300aa8f-0b71-4b91-bc5a-24b017e84523",
-  "title": "Bento by AB",
-  "description": "Inspired by @johnbai's Mac notch concept, we expanded Grok Bot across the entire OS. Now you can take a peek at your Grok bot without opening the app.",
-  "note": "by AB (@ab_workss) · https://x.com/ab_workss/status/2104994227759219164 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2104986865040322560/vid/avc1/2160x1922/liaWEnZxf_B8gnHv-optimized-thumbnail.mp4",
-  "tags": [
-   "sections/bento",
-   "ai",
-   "platform/mac"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/bento-ui-design-inspiration/961b046d-539f-4313-887b-65b0e29f2103",
-  "title": "A bro told me Flit looks vibe coded, not premium",
-  "description": "a bro told me Flit looks vibe coded, not premium. the worst part is he was right. giving it the premium treatment now.",
-  "note": "by Atta (@attacomsian) · https://x.com/attacomsian/status/2101747455973081443 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/media/HSrmVjDaQAAdpO9.avif",
-  "tags": [
-   "sections/bento"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/bento-ui-design-inspiration/d85064bf-b718-4886-ac79-a6216913fbe9",
-  "title": "Bento by Wednesday Studio",
-  "description": "",
-  "note": "by Wednesday Studio (@wwwwednesday) · https://x.com/wwwwednesday/status/2101672736418594919 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/1937207291779993600/vid/avc1/1080x1080/ZMnmYbu_tKNRLKKn-optimized-thumbnail.mp4",
-  "tags": [
-   "sections/bento",
-   "visual/branding"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/dashboard-ui-design-inspiration/d31bb143-653b-4d8a-b406-09f42704149c",
-  "title": "Dashboard by Pankaj",
-  "description": "opus 5.5 just one-shotted this entire bookmarking + task web app in under an hour and the ui is actually minimal and clean.",
-  "note": "by Pankaj (@pankajstwt) · https://x.com/pankajstwt/status/2104134991429226998 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2104134576142725121/vid/avc1/1920x1080/xgUbI-ffyR1kvxCJ-optimized-thumbnail.mp4",
-  "tags": [
-   "pages/dashboard",
-   "pages/product-tour",
-   "components/sidebar"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/dashboard-ui-design-inspiration/60833626-883f-4cc7-8d59-8f8ee99d1189",
-  "title": "One of my favorite components from Arc",
-  "description": "One of my favorite components from Arc",
-  "note": "by Elia (@eliakuratli) · https://x.com/eliakuratli/status/2103119544000954866 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2103119514024173568/vid/avc1/1904x1080/Gu4PFbmpdKeVD8E9-optimized-thumbnail.mp4",
-  "tags": [
-   "pages/dashboard",
-   "visual/data-viz"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/dashboard-ui-design-inspiration/c9916838-e613-488e-8faa-b0b342133cf2",
-  "title": "AI Support Agent Dashboard UI",
-  "description": "AI Support Agent Dashboard UI",
-  "note": "by Yuri Gokoryan (@yurygok) · https://x.com/yurygok/status/2100843251477397905 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/media/HSexuGLWAAACpyz.avif",
-  "tags": [
-   "pages/dashboard",
-   "components/card",
-   "visual/dark-mode"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/onboarding-ui-design-inspiration/6b74b564-8898-43bf-80d3-847f61a9b6b5",
-  "title": "Finance App Onboarding UI with Nature Motifs",
-  "description": "Finance App Onboarding UI with Nature Motifs",
-  "note": "by Moiz Arshi (@MoizArshi29) · https://x.com/MoizArshi29/status/2100228031113793717 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2100227046664441856/vid/avc1/3136x2080/BIiE2Gq6gnyfb-UQ-optimized-thumbnail.mp4",
-  "tags": [
-   "pages/onboarding",
-   "industry/fintech"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/onboarding-ui-design-inspiration/601cdf5a-6553-4df0-a2df-34fc6e56660b",
-  "title": "New onboarding flow / @fusewallet",
-  "description": "new onboarding flow / @fusewallet",
-  "note": "by Nick Pyl (@nickpylll) · https://x.com/nickpylll/status/1949745464338784725 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/1949744754398228480/vid/avc1/1080x1080/xDiSl1taRPX9QeUh-optimized-thumbnail.mp4",
-  "tags": [
-   "pages/onboarding",
-   "industry/fintech"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/onboarding-ui-design-inspiration/8bea1406-21b9-4a79-9313-a0dbee77eb93",
-  "title": "This is what happens when you trust me with your app’s onboarding",
-  "description": "This is what happens when you trust me with your app’s onboarding. 👀",
-  "note": "by Farzad Godarz (@FarzadGodarz) · https://x.com/FarzadGodarz/status/2096601915807187433 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2096601315623550976/vid/avc1/1080x1350/hkfc4xM_w5dFvZ1Q-optimized-thumbnail.mp4",
-  "tags": [
-   "pages/onboarding",
-   "platform/mobile"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/liquid-glass-ui-design-inspiration/6b5ae2c4-7ea3-432a-a9e9-2bae435d4125",
-  "title": "Splitting actions interactions",
-  "description": "splitting actions interactions",
-  "note": "by Nitish Khagwal (@nitishkmrk) · https://x.com/nitishkmrk/status/2104845688052031566 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2104845613175283713/vid/avc1/960x960/qSA3JfArQorehaBb-optimized-thumbnail.mp4",
-  "tags": [
-   "visual/liquid-glass",
-   "components/button"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/liquid-glass-ui-design-inspiration/5ecfb9d1-1ce3-4b9c-8734-9ce121a33d17",
-  "title": "What if a button morphed into contextual actions?",
-  "description": "what if a button morphed into contextual actions?",
-  "note": "by withAnimation (@withAnimationUI) · https://x.com/withAnimationUI/status/2104097706881032444 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2104086672778661888/vid/avc1/960x960/00W0J30anoMIG3VA-optimized-thumbnail.mp4",
-  "tags": [
-   "visual/liquid-glass",
-   "motion/interaction",
-   "components/button"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/liquid-glass-ui-design-inspiration/bc68ad8a-d5ca-40de-aeb0-89574c13b35b",
-  "title": "Opus 5.5, extra effort",
-  "description": "Opus 5.5, extra effort. We are done. This time for real",
-  "note": "by vlad // launch videos (@motion_conquest) · https://x.com/motion_conquest/status/2103510103622308152 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2103509946549862400/vid/avc1/1440x1440/S4ExV5YQo4oJB7UU-optimized-thumbnail.mp4",
-  "tags": [
-   "visual/liquid-glass",
-   "motion"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/3d-ui-design-inspiration/8644aea7-e410-4103-a265-a32bedbd1068",
-  "title": "3D by Noman",
-  "description": "I’d never given my personal site more than a weekend so last month I finally did and built my corner of the internet. It has an F1, an arcade, a gym, a flamethrower…",
-  "note": "by Noman (@Nomandsign) · https://x.com/Nomandsign/status/2110448554976358466 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2110446635641946112/vid/avc1/3544x2160/MRMOkhRHvuyVGWmv-optimized-thumbnail.mp4",
-  "tags": [
-   "visual/3d",
-   "pages/portfolio",
-   "motion/interaction"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/3d-ui-design-inspiration/7557658c-28b1-4e93-afde-ecaa64bd0b79",
-  "title": "ISO-GLOW does 3D now",
-  "description": "ISO-GLOW does 3D now. Same Claude skill now with Three.js: orbit, true-isometric snap, working buttons. You can also hand it your own 3d model in .glb.",
-  "note": "by April (@Aprilzz423) · https://x.com/Aprilzz423/status/2109294655489868227 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2109293307146981376/vid/avc1/1080x1080/c2XO9jxxOzJPY4sz-optimized-thumbnail.mp4",
-  "tags": [
-   "visual/3d",
-   "tools/three-js"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/3d-ui-design-inspiration/dbefae21-9274-48b9-8b06-b62e6a3eaf20",
-  "title": "Reminder: you can use css mix-blend-mode to create knockout text",
-  "description": "reminder: you can use css mix-blend-mode to create knockout text",
-  "note": "by jhey (@jh3yy) · https://x.com/jh3yy/status/2108593170569175495 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2108590602988265472/vid/avc1/2160x2160/NUIy7X_vLDCceRQP-optimized-thumbnail.mp4",
-  "tags": [
-   "visual/3d",
-   "tools/css",
-   "components/card"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/shader-ui-design-inspiration/d194b6b9-fc2f-454d-8c99-93f6a2dbfc18",
-  "title": "Another experiment with fluid particles and weird shapes",
-  "description": "Another experiment with fluid particles and weird shapes.",
-  "note": "by Martin Strba (@m_strba) · https://x.com/m_strba/status/2109620850219700473 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2105231509292568576/vid/avc1/1440x1440/UqMLpqp7hPimh7X4-optimized-thumbnail.mp4",
-  "tags": [
-   "visual/shader"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/shader-ui-design-inspiration/33641d9d-fe03-41ba-a74a-e9ab3db71ffa",
-  "title": "You should be able to draw with mesh gradients!",
-  "description": "you should be able to draw with mesh gradients! super excited to release v1 of this tool sometime next week.",
-  "note": "by Isaiah (@eyexayuh) · https://x.com/eyexayuh/status/2107517313943564771 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2107516402580013056/vid/avc1/810x648/J52mZ8AVNTR0izQi-optimized-thumbnail.mp4",
-  "tags": [
-   "visual/shader"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/shader-ui-design-inspiration/bdd83c8d-bde7-4bb6-8a7a-7c5cd8c2ab79",
-  "title": "We ship 7 days a week",
-  "description": "We ship 7 days a week. The @octolane brand page is still the best thing we've put out this month. Live at: octolane.com/brand",
-  "note": "by Octolane (@octolane) · https://x.com/octolane/status/2102135298402759091 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2102135207898005504/vid/avc1/2992x2148/xvneSNqDv1PUyjtN-optimized-thumbnail.mp4",
-  "tags": [
-   "visual/shader",
-   "pages/landing"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/terminal-aesthetic-ui-design-inspiration/6e8fc874-ee15-4f38-bd6e-11da737fb29b",
-  "title": "Modern Postgres Terminal 2.0 🐘 Built in Rust",
-  "description": "Modern Postgres Terminal 2.0 🐘 Built in Rust. Available on Linux + macOS. pgterm.dev",
-  "note": "by alex shapalov (@alxshp) · https://x.com/alxshp/status/2106068877717496313 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2106067497271394304/vid/avc1/3058x2160/hAlKMa3lwtdtRpMZ-optimized-thumbnail.mp4",
-  "tags": [
-   "visual/terminal"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/terminal-aesthetic-ui-design-inspiration/96519feb-3b1d-4062-a57f-5783d6593080",
-  "title": "Terminal UI by MEK.txt",
-  "description": "/refuge",
-  "note": "by MEK.txt (@michaelmicasso) · https://x.com/michaelmicasso/status/2103103618476032420 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2103103583994654720/vid/avc1/1600x1054/YKdyDO_glFBgwPSC-optimized-thumbnail.mp4",
-  "tags": [
-   "visual/terminal"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/terminal-aesthetic-ui-design-inspiration/8c38941b-8735-4bc7-9bbf-7cce6fb2c766",
-  "title": "Should I stop sharing this stuff?",
-  "description": "Should I stop sharing this stuff? More Dynamic Island fun for my agent.",
-  "note": "by Kris Puckett (@krispuckett) · https://x.com/krispuckett/status/2103342411581882811 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2103341431180099584/vid/avc1/1206x600/QY2Fzq06ruz7eH4t-optimized-thumbnail.mp4",
-  "tags": [
-   "visual/terminal",
-   "components/dynamic-island"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/text-effect-ui-design-inspiration/41de7b0f-ea16-4a41-8126-a44d41a24155",
-  "title": "Meet text-grows.vercel.app: type a word, watch it come alive and go",
-  "description": "meet text-grows.vercel.app: type a word, watch it come alive and go. Petals fall, leaves blow away, trees sink back into the soil, bubbles pop.",
-  "note": "by yuxuan.o-o (@yuxuan_o_o) · https://x.com/yuxuan_o_o/status/2110546282842595386 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2110545381536980992/vid/avc1/3838x2160/BgSqrJyOKk6c3U5R-optimized-thumbnail.mp4",
-  "tags": [
-   "motion/text-effect"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/text-effect-ui-design-inspiration/e3d33b27-f4ac-49eb-abdc-0c95d6557bb8",
-  "title": "Hey Apple, why can't I color text in Notes like this?",
-  "description": "Hey Apple, why can't I color text in Notes like this? 🎨",
-  "note": "by Damir Sokolovsky (@heydamir) · https://x.com/heydamir/status/2106779932659470606 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2106779834600849410/vid/avc1/1800x2160/Fw_mY0TIvWoodX5Q-optimized-thumbnail.mp4",
-  "tags": [
-   "motion/text-effect",
-   "motion/interaction"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/text-effect-ui-design-inspiration/c215d73b-8f12-47da-8cce-7c7cacd32400",
-  "title": "Wow, this typography sense is so good too",
-  "description": "Wow, this typography sense is so good too. The transitions are natural every time the alphabet changes, and adding noise makes it look so much denser.",
-  "note": "by manwonman (@manwon_man) · https://x.com/manwon_man/status/2106637296837771690 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2106637279896965120/vid/avc1/720x900/J9L3wyXkwS1q7qwl-optimized-thumbnail.mp4",
-  "tags": [
-   "motion/text-effect"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/scroll-animation-ui-design-inspiration/357a7a0d-9841-4979-87f7-243786d16f36",
-  "title": "Scroll slider for blink",
-  "description": "Scroll slider for blink. Vertical scroll moves the cards sideways on a slight arc. Graphics made with Rive, one scroll value drives the motion.",
-  "note": "by Edo (@edo_lunardi) · https://x.com/edo_lunardi/status/2109639533339820261 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2109639488792150017/vid/avc1/3840x2160/7-qqlzVq2coXOX38-optimized-thumbnail.mp4",
-  "tags": [
-   "motion/scroll",
-   "tools/rive"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/scroll-animation-ui-design-inspiration/2d69fd0f-0a73-498c-8a97-b2adffe88370",
-  "title": "Scroll animation for #Peak website",
-  "description": "Scroll animation for #Peak website.",
-  "note": "by Olamide (@olatheuiuxguy) · https://x.com/olatheuiuxguy/status/2107444711690825984 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2107444588356960256/vid/avc1/1884x1080/7wjLrtymgZOr29_a-optimized-thumbnail.mp4",
-  "tags": [
-   "motion/scroll"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/scroll-animation-ui-design-inspiration/2cc6ce5e-d520-4b6f-a92e-9f4b931029f1",
-  "title": "Scroll animation by Bogdan • QClay",
-  "description": "There are plenty of projects similar to ours, but I still haven’t seen anyone come close to the level of design quality we achieve through prompts.",
-  "note": "by Bogdan • QClay (@bogdan_qclay) · https://x.com/bogdan_qclay/status/2105222545356313026 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2105222472349986816/vid/avc1/1600x1200/HcvXeTkAbm9woEPp-optimized-thumbnail.mp4",
-  "tags": [
-   "motion/scroll",
-   "pages/landing",
-   "sections/hero",
-   "motion/interaction"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/mobile-app-ui-design-inspiration/10bd9c7a-a624-4707-87ce-4d678156dda8",
-  "title": "Hand drawn selection ✏️ @SwatchThisApp Made using Metal",
-  "description": "Hand drawn selection ✏️ @SwatchThisApp Made using Metal.",
-  "note": "by A. Hassan (@azhassan_) · https://x.com/azhassan_/status/2110388911935758376 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2110315161798000640/vid/avc1/2160x2160/HpJD4rG1CqqekOUo-optimized-thumbnail.mp4",
-  "tags": [
-   "platform/mobile",
-   "components/tabs"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/mobile-app-ui-design-inspiration/8384728d-323b-4b84-a3bf-9e91db44ea5e",
-  "title": "Design like this minimal should be normalised",
-  "description": "Design like this minimal should be normalised.",
-  "note": "by Basit A. Khan (@basit_designs) · https://x.com/basit_designs/status/2108867100395843811 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2108866934343385088/vid/avc1/2452x1802/AtKrgDXjKUHrVTND-optimized-thumbnail.mp4",
-  "tags": [
-   "platform/mobile",
-   "components/button"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/mobile-app-ui-design-inspiration/34c544c8-188e-42f9-a73d-91800a6b9c3b",
-  "title": "Collect ur sunsets ☁🍭",
-  "description": "collect ur sunsets ☁🍭",
-  "note": "by Sasha (@aleksksaa) · https://x.com/aleksksaa/status/2107470156444422261 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2107469891997454336/vid/avc1/2138x1224/kbDzCDfYa92f0oEU-optimized-thumbnail.mp4",
-  "tags": [
-   "platform/mobile",
-   "motion/interaction"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/pricing-ui-design-inspiration/b9c1d044-39fd-441c-856f-b7bf6717bc96",
-  "title": "Designed + Animated this from scratch in @rive_app",
-  "description": "Designed + Animated this from scratch in @rive_app. Interactive, lightweight, and fully parametric.",
-  "note": "by Praveen Kumar (@praveenisomer) · https://x.com/piyushkacha75/status/1953676339292029231 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/1953675448925192193/vid/avc1/3304x2160/x6PYTPK3cjwInp2k-optimized-thumbnail.mp4",
-  "tags": [
-   "sections/pricing",
-   "motion/interaction",
-   "tools/rive"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/pricing-ui-design-inspiration/5bcdb3b8-0931-4467-a4ff-9d96bb944fb1",
-  "title": "New FREE section just dropped on annnimate.com/animations",
-  "description": "New FREE section just dropped on annnimate.com/animations. A stable for all saas marketing sites out there, filled with lots of tiny details.",
-  "note": "by Julian Fella (@juli_fella) · https://x.com/juli_fella/status/2094764842267680862 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2094764533881487360/vid/avc1/1720x1080/4xWYLw610W5h7LmS-optimized-thumbnail.mp4",
-  "tags": [
-   "sections/pricing"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/pricing-ui-design-inspiration/80ceecb2-a519-45d0-86c9-f3343332c307",
-  "title": "Pricing plans",
-  "description": "Pricing plans",
-  "note": "by Adrian (@adriankuleszo) · https://x.com/adriankuleszo/status/2090910572233851346 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/media/HQRoFWlbwAAYaEc.avif",
-  "tags": [
-   "sections/pricing"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/ai-agents-ui-design-inspiration/b7662399-f199-412e-b8ea-3a623d8cccdd",
-  "title": "AI agent UI by Jessy Barret",
-  "description": "You can delegate your to-dos to multiple agents at once in @calesto_app ⚡️ They get things done while you enjoy a cup of coffee.",
-  "note": "by Jessy Barret (@barret_jessy) · https://x.com/barret_jessy/status/2110037849676656660 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2109948360924758016/vid/avc1/1500x1800/0bdvgL-TYqYEXgA--optimized-thumbnail.mp4",
-  "tags": [
-   "ai/agents",
-   "components/widget"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/ai-agents-ui-design-inspiration/3468389b-b5a4-4a6d-82a2-235a00f30fb2",
-  "title": "AI Agent Ops Dashboard Cards",
-  "description": "AI Agent Ops Dashboard Cards",
-  "note": "by Yuri Gokoryan (@yurygok) · https://x.com/yurygok/status/2097246659461677484 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/media/HRrqrL4W8AA98Mg.avif",
-  "tags": [
-   "ai/agents",
-   "components/card",
-   "visual/dark-mode"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/ai-agents-ui-design-inspiration/1055bb01-0cd6-4446-a033-fab7111e4b5a",
-  "title": "Cursor-Style Sidebar Plugin for BB IDE",
-  "description": "Cursor-Style Sidebar Plugin for BB IDE",
-  "note": "by bb (@get_bb_app) · https://x.com/get_bb_app/status/2101058455780143147 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2101057806145327104/vid/avc1/1000x564/oUxF2f0BeShH6f0X-optimized-thumbnail.mp4",
-  "tags": [
-   "ai/agents",
-   "components/sidebar"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/navigation-ui-design-inspiration/aac7c239-6b1e-4e00-b81c-14b9350c902c",
-  "title": "A few lil big details for @withgraphical",
-  "description": "A few lil big details for @withgraphical",
-  "note": "by joshpuckett (@joshpuckett) · https://x.com/joshpuckett/status/2110133916984340954 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2110133711102767104/vid/avc1/1660x1124/hCzUY4GQBEK7a1i9-optimized-thumbnail.mp4",
-  "tags": [
-   "components/navigation"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/navigation-ui-design-inspiration/f63b81f4-592f-432d-921a-12d7d8d12e5b",
-  "title": "Super happy with our new navigation",
-  "description": "Super happy with our new navigation. But the trickiest part of this was Search: global search, and nested content search inside each list view.",
-  "note": "by Jordan Amblin (@JordanAmblin) · https://x.com/JordanAmblin/status/2106015516682813570 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/amplify_video/2106015113761148928/vid/avc1/2560x1440/GgCC6xr4KNEbo56B-optimized-thumbnail.mp4",
-  "tags": [
-   "components/navigation"
-  ]
- },
- {
-  "url": "https://collectui.com/designs/navigation-ui-design-inspiration/52da44a5-07bc-4590-b80f-8b6a66d3a8e4",
-  "title": "One of the smoothest navigations I ever made",
-  "description": "one of the smoothest navigations I ever made.",
-  "note": "by Kopp (@koppkev) · https://x.com/koppkev/status/2102013363484016814 · found on CollectUI [seed:collectui]",
-  "siteName": "Collect UI",
-  "image": "https://cdn.collectui.com/ext_tw_video/2102013343338737664/pu/vid/avc1/1152x720/cCQYvgOuF4hC-9bO-optimized-thumbnail.mp4",
-  "tags": [
-   "components/navigation",
-   "pages/landing"
-  ]
- }
+  {
+    "url": "https://collectui.com/designs/motion-ui-design-inspiration/97a84bbd-a452-419f-a9b8-37ac58f3c5c6",
+    "title": "Working on a new site showreel for @designme 👀",
+    "description": "Working on a new site showreel for @designme 👀",
+    "note": "by Adrian (@adriankuleszo) · https://x.com/adriankuleszo/status/2110104274097316181 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2110104091565162496/vid/avc1/1920x1080/lqaRH-_smhUB5Et4-optimized-thumbnail.mp4",
+    "tags": [
+      "motion"
+    ],
+    "visual": "A dark monochrome motion study centers a faceted white geometric mark inside a dotted orbital ring.",
+    "colors": [
+      "#0f0f0f"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/motion-ui-design-inspiration/01f0eb26-1487-45c4-8d72-c8b416a5d78f",
+    "title": "Motion by Saivion",
+    "description": "Introducing SwiftPieces Playground 🛝 Browse screens from your favorite App Store apps. Pick one and make it yours: rearrange it, swap or add pieces, restyle it, then open it straight in Xcode.",
+    "note": "by Saivion (@saivion) · https://x.com/saivion/status/2107158999267504298 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2107158689396228096/vid/avc1/1440x1440/LRkDpItlSRAtpprZ-optimized-thumbnail.mp4",
+    "tags": [
+      "motion"
+    ],
+    "visual": "A bright white identity card centers a vivid red square logo built from small rounded blocks.",
+    "colors": [
+      "#eae7e2",
+      "#fc0202"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/motion-ui-design-inspiration/4c784dff-9a64-4a66-b55d-2dfaac128ecc",
+    "title": "Motion by Pedro Lopes",
+    "description": "After months of work, I can proudly say that Grids is going to release this month! 🤩",
+    "note": "by Pedro Lopes (@designbypepo) · https://x.com/designbypepo/status/2106715917078143201 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2106715850120048640/vid/avc1/1440x1920/t6UE9wo12rQLI7YP-optimized-thumbnail.mp4",
+    "tags": [
+      "motion",
+      "pages/product-tour",
+      "platform/mobile"
+    ],
+    "visual": "A tilted phone mockup shows a pale audio player with layered controls and a coral waveform.",
+    "colors": [
+      "#b7b4af",
+      "#6d6864"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/ui-interaction-ui-design-inspiration/3d188e4b-059d-4b50-b333-7def2428b669",
+    "title": "Metal Image hover for @framer Inspired from week.wild.plus/athens-26",
+    "description": "Metal Image hover for @framer Inspired from week.wild.plus/athens-26",
+    "note": "by David Bagdasaryan (@dtawuxui) · https://x.com/dtawuxui/status/2110370041371693365 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2110340965361721344/vid/avc1/1206x904/xlBkGzBVJC1Dx48Z-optimized-thumbnail.mp4",
+    "tags": [
+      "motion/interaction",
+      "tools/framer",
+      "visual/liquid-metal"
+    ],
+    "visual": "A pale, nearly monochrome 3D portrait emerges on a white field with sculptural highlights.",
+    "colors": [
+      "#ebebeb"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/ui-interaction-ui-design-inspiration/ec82d052-ac6d-454f-a40e-4fa34b4386f8",
+    "title": "Design engineering tip: don’t forget to respect user preferences",
+    "description": "Design engineering tip: don’t forget to respect user preferences. Some people turn motion off, so give them a simple version. For everyone else, double down on details and connected transitions.",
+    "note": "by Edo (@edo_lunardi) · https://x.com/edo_lunardi/status/2110671995679760810 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2110671920635031552/vid/avc1/3840x2160/OoIPoiaXTdUe8spV-optimized-thumbnail.mp4",
+    "tags": [
+      "motion/interaction",
+      "visual/dark-mode"
+    ],
+    "visual": "A sparse black editorial page pairs oversized white type with small supporting copy.",
+    "colors": [
+      "#0e0f13"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/ui-interaction-ui-design-inspiration/2d0cabe9-55d3-4531-9126-b9fdcc9f47d2",
+    "title": "Stretchy button",
+    "description": "Stretchy button",
+    "note": "by Adi (@AdityaSur11) · https://x.com/AdityaSur11/status/2110584922146816186 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2105733913671077888/vid/avc1/2160x2160/VgGunzJArratU55a-optimized-thumbnail.mp4",
+    "tags": [
+      "motion/interaction",
+      "components/button"
+    ],
+    "visual": "A solitary blue pill button sits on a white canvas, shown mid elastic stretch.",
+    "colors": [
+      "#fefefe"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/landing-page-ui-design-inspiration/ec5ca358-cbe3-4ebc-96a4-eb75494862c9",
+    "title": "Landing page by Daksh Aswall",
+    "description": "slop",
+    "note": "by Daksh Aswall (@dakshpixelup) · https://x.com/dakshpixelup/status/2110700439645913250 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2110700385904263168/vid/avc1/1824x1080/KE5hAPo4fxrYbRcp-optimized-thumbnail.mp4",
+    "tags": [
+      "pages/landing",
+      "industry/crypto",
+      "sections/hero"
+    ],
+    "visual": "A minimalist black hero stays almost empty apart from a tiny coral loading motif.",
+    "colors": [
+      "#010101",
+      "#f5f5f5",
+      "#868686",
+      "#403f3f"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/landing-page-ui-design-inspiration/1d3b0501-8f0e-4b29-860a-9d4579e16630",
+    "title": "My first major project since joining @mobbin is live",
+    "description": "My first major project since joining @mobbin is live. Fresh coat of paint for mobbin.com",
+    "note": "by cleon (@cleondesigns) · https://x.com/cleondesigns/status/2107812434773778695 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2107796915303878656/vid/avc1/2866x1792/8AAA6WYleP8hxsei-optimized-thumbnail.mp4",
+    "tags": [
+      "pages/landing"
+    ],
+    "visual": "A spacious white landing hero uses centered black typography and a compact call to action.",
+    "colors": [
+      "#fdfdfd"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/landing-page-ui-design-inspiration/fdd4baf8-43a5-4986-b3bc-1aad404e3aee",
+    "title": "Landing page by James McDonald",
+    "description": "🍭",
+    "note": "by James McDonald (@jamesm) · https://x.com/jamesm/status/2105339849054322723 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2105339834810466304/vid/avc1/1852x1080/2L8dC1CemjWxp3Ja-optimized-thumbnail.mp4",
+    "tags": [
+      "pages/landing"
+    ],
+    "visual": "A light fintech landing page pairs a blue wallet card in a phone mockup with compact statistics.",
+    "colors": [
+      "#f8f8f9",
+      "#cdcdce"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/hero-section-ui-design-inspiration/d7e9920c-1d3f-4e74-912c-5b152669618f",
+    "title": "If you want to learn design with AI Bookmark the article below",
+    "description": "If you want to learn design with AI Bookmark the article below",
+    "note": "by damien (@damienghader) · https://x.com/damienghader/status/2110129882009419869 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2110129860509384704/vid/avc1/1280x720/ozZ0gfna0c5XaHil-optimized-thumbnail.mp4",
+    "tags": [
+      "sections/hero"
+    ],
+    "visual": "An oversized white headline fills a black hero layered over a geometric radial pattern.",
+    "colors": [
+      "#0b0b0b",
+      "#fbfbfb",
+      "#393939",
+      "#b5b5b5",
+      "#838484"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/hero-section-ui-design-inspiration/7b6083a4-cccf-4b59-920e-05d9192784d1",
+    "title": "The bigger an animated element is, the slower it should move",
+    "description": "The bigger an animated element is, the slower it should move. Notice how the hand on the right moves much slower than the cursors on the left.",
+    "note": "by Emil Kowalski (@emilkowalski) · https://x.com/emilkowalski/status/2108531407786242389 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2108520770905296896/vid/avc1/1894x1080/1eyd8l0wNMP94_nt-optimized-thumbnail.mp4",
+    "tags": [
+      "sections/hero"
+    ],
+    "visual": "A dark portfolio hero balances a small centered serif headline with faint atmospheric imagery.",
+    "colors": [
+      "#08090a"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/bento-ui-design-inspiration/c300aa8f-0b71-4b91-bc5a-24b017e84523",
+    "title": "Bento by AB",
+    "description": "Inspired by @johnbai's Mac notch concept, we expanded Grok Bot across the entire OS. Now you can take a peek at your Grok bot without opening the app.",
+    "note": "by AB (@ab_workss) · https://x.com/ab_workss/status/2104994227759219164 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2104986865040322560/vid/avc1/2160x1922/liaWEnZxf_B8gnHv-optimized-thumbnail.mp4",
+    "tags": [
+      "sections/bento",
+      "ai",
+      "platform/mac"
+    ],
+    "visual": "A dark mobile interface frames a friendly bot icon in bright red and orange panels.",
+    "colors": [
+      "#080808",
+      "#fefefe",
+      "#aeacad",
+      "#e2e0e1",
+      "#820605"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/bento-ui-design-inspiration/961b046d-539f-4313-887b-65b0e29f2103",
+    "title": "A bro told me Flit looks vibe coded, not premium",
+    "description": "a bro told me Flit looks vibe coded, not premium. the worst part is he was right. giving it the premium treatment now.",
+    "note": "by Atta (@attacomsian) · https://x.com/attacomsian/status/2101747455973081443 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/media/HSrmVjDaQAAdpO9.avif",
+    "tags": [
+      "sections/bento"
+    ],
+    "visual": "A light writing analytics dashboard shows daily word counts, blue line charts, destination breakdowns, and a green activity heatmap in soft gray cards.",
+    "colors": [
+      "#f6f6f6"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/bento-ui-design-inspiration/d85064bf-b718-4886-ac79-a6216913fbe9",
+    "title": "Bento by Wednesday Studio",
+    "description": "",
+    "note": "by Wednesday Studio (@wwwwednesday) · https://x.com/wwwwednesday/status/2101672736418594919 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/1937207291779993600/vid/avc1/1080x1080/ZMnmYbu_tKNRLKKn-optimized-thumbnail.mp4",
+    "tags": [
+      "sections/bento",
+      "visual/branding"
+    ],
+    "visual": "A dark editorial bento layout combines cobalt blue blocks, cosmic imagery and oversized white type.",
+    "colors": [
+      "#010102",
+      "#0968c3",
+      "#3c3c3d",
+      "#69696a",
+      "#9a9b9c"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/dashboard-ui-design-inspiration/d31bb143-653b-4d8a-b406-09f42704149c",
+    "title": "Dashboard by Pankaj",
+    "description": "opus 5.5 just one-shotted this entire bookmarking + task web app in under an hour and the ui is actually minimal and clean.",
+    "note": "by Pankaj (@pankajstwt) · https://x.com/pankajstwt/status/2104134991429226998 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2104134576142725121/vid/avc1/1920x1080/xgUbI-ffyR1kvxCJ-optimized-thumbnail.mp4",
+    "tags": [
+      "pages/dashboard",
+      "pages/product-tour",
+      "components/sidebar"
+    ],
+    "visual": "A bright collage-style workspace shows a dense grid of reference cards, notes and project screenshots.",
+    "colors": [
+      "#e6e5e1",
+      "#b5b4b3",
+      "#848484"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/dashboard-ui-design-inspiration/60833626-883f-4cc7-8d59-8f8ee99d1189",
+    "title": "One of my favorite components from Arc",
+    "description": "One of my favorite components from Arc",
+    "note": "by Elia (@eliakuratli) · https://x.com/eliakuratli/status/2103119544000954866 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2103119514024173568/vid/avc1/1904x1080/Gu4PFbmpdKeVD8E9-optimized-thumbnail.mp4",
+    "tags": [
+      "pages/dashboard",
+      "visual/data-viz"
+    ],
+    "visual": "A clean white analytics dashboard centers a circular data visualization among side panels and controls.",
+    "colors": [
+      "#fbfbfb",
+      "#b4b5b0"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/dashboard-ui-design-inspiration/c9916838-e613-488e-8faa-b0b342133cf2",
+    "title": "AI Support Agent Dashboard UI",
+    "description": "AI Support Agent Dashboard UI",
+    "note": "by Yuri Gokoryan (@yurygok) · https://x.com/yurygok/status/2100843251477397905 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/media/HSexuGLWAAACpyz.avif",
+    "tags": [
+      "pages/dashboard",
+      "components/card",
+      "visual/dark-mode"
+    ],
+    "visual": "A dark support dashboard pairs a dense sidebar with a blue-toned performance graph.",
+    "colors": [
+      "#111111"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/onboarding-ui-design-inspiration/6b74b564-8898-43bf-80d3-847f61a9b6b5",
+    "title": "Finance App Onboarding UI with Nature Motifs",
+    "description": "Finance App Onboarding UI with Nature Motifs",
+    "note": "by Moiz Arshi (@MoizArshi29) · https://x.com/MoizArshi29/status/2100228031113793717 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2100227046664441856/vid/avc1/3136x2080/BIiE2Gq6gnyfb-UQ-optimized-thumbnail.mp4",
+    "tags": [
+      "pages/onboarding",
+      "industry/fintech"
+    ],
+    "visual": "A slim mobile onboarding screen layers a nature photograph and small centered type on a pale backdrop.",
+    "colors": [
+      "#ffffff"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/onboarding-ui-design-inspiration/601cdf5a-6553-4df0-a2df-34fc6e56660b",
+    "title": "New onboarding flow / @fusewallet",
+    "description": "new onboarding flow / @fusewallet",
+    "note": "by Nick Pyl (@nickpylll) · https://x.com/nickpylll/status/1949745464338784725 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/1949744754398228480/vid/avc1/1080x1080/xDiSl1taRPX9QeUh-optimized-thumbnail.mp4",
+    "tags": [
+      "pages/onboarding",
+      "industry/fintech"
+    ],
+    "visual": "A tall, light-blue wallet onboarding screen uses gradient color, compact icons and bold copy.",
+    "colors": [
+      "#f8f8f8",
+      "#11ddfb",
+      "#c9c8c8"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/onboarding-ui-design-inspiration/8bea1406-21b9-4a79-9313-a0dbee77eb93",
+    "title": "This is what happens when you trust me with your app’s onboarding",
+    "description": "This is what happens when you trust me with your app’s onboarding. 👀",
+    "note": "by Farzad Godarz (@FarzadGodarz) · https://x.com/FarzadGodarz/status/2096601915807187433 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2096601315623550976/vid/avc1/1080x1350/hkfc4xM_w5dFvZ1Q-optimized-thumbnail.mp4",
+    "tags": [
+      "pages/onboarding",
+      "platform/mobile"
+    ],
+    "visual": "A cream onboarding screen illustrates learning with overlapping sports badges and playful black type.",
+    "colors": [
+      "#fefefe",
+      "#fbeacc",
+      "#b3b4b4",
+      "#848688"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/liquid-glass-ui-design-inspiration/6b5ae2c4-7ea3-432a-a9e9-2bae435d4125",
+    "title": "Splitting actions interactions",
+    "description": "splitting actions interactions",
+    "note": "by Nitish Khagwal (@nitishkmrk) · https://x.com/nitishkmrk/status/2104845688052031566 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2104845613175283713/vid/avc1/960x960/qSA3JfArQorehaBb-optimized-thumbnail.mp4",
+    "tags": [
+      "visual/liquid-glass",
+      "components/button"
+    ],
+    "visual": "Oversized white floating action buttons with contact, QR and close icons sit on a light gray canvas.",
+    "colors": [
+      "#f2f2f2"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/liquid-glass-ui-design-inspiration/5ecfb9d1-1ce3-4b9c-8734-9ce121a33d17",
+    "title": "What if a button morphed into contextual actions?",
+    "description": "what if a button morphed into contextual actions?",
+    "note": "by withAnimation (@withAnimationUI) · https://x.com/withAnimationUI/status/2104097706881032444 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2104086672778661888/vid/avc1/960x960/00W0J30anoMIG3VA-optimized-thumbnail.mp4",
+    "tags": [
+      "visual/liquid-glass",
+      "motion/interaction",
+      "components/button"
+    ],
+    "visual": "Two large rounded confirmation and cancellation buttons sit side by side on a white field.",
+    "colors": [
+      "#f7f7f7"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/liquid-glass-ui-design-inspiration/bc68ad8a-d5ca-40de-aeb0-89574c13b35b",
+    "title": "Opus 5.5, extra effort",
+    "description": "Opus 5.5, extra effort. We are done. This time for real",
+    "note": "by vlad // launch videos (@motion_conquest) · https://x.com/motion_conquest/status/2103510103622308152 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2103509946549862400/vid/avc1/1440x1440/S4ExV5YQo4oJB7UU-optimized-thumbnail.mp4",
+    "tags": [
+      "visual/liquid-glass",
+      "motion"
+    ],
+    "visual": "Three floating media, favorite and share controls sit on a soft lilac-pink background.",
+    "colors": [
+      "#cecce5",
+      "#9dc5dd"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/3d-ui-design-inspiration/8644aea7-e410-4103-a265-a32bedbd1068",
+    "title": "3D by Noman",
+    "description": "I’d never given my personal site more than a weekend so last month I finally did and built my corner of the internet. It has an F1, an arcade, a gym, a flamethrower…",
+    "note": "by Noman (@Nomandsign) · https://x.com/Nomandsign/status/2110448554976358466 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2110446635641946112/vid/avc1/3544x2160/MRMOkhRHvuyVGWmv-optimized-thumbnail.mp4",
+    "tags": [
+      "visual/3d",
+      "pages/portfolio",
+      "motion/interaction"
+    ],
+    "visual": "A collage of design references mixes pale editorial notes with black display cards and small artwork.",
+    "colors": [
+      "#fdfdfc",
+      "#030304",
+      "#868687",
+      "#545454"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/3d-ui-design-inspiration/7557658c-28b1-4e93-afde-ecaa64bd0b79",
+    "title": "ISO-GLOW does 3D now",
+    "description": "ISO-GLOW does 3D now. Same Claude skill now with Three.js: orbit, true-isometric snap, working buttons. You can also hand it your own 3d model in .glb.",
+    "note": "by April (@Aprilzz423) · https://x.com/Aprilzz423/status/2109294655489868227 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2109293307146981376/vid/avc1/1080x1080/c2XO9jxxOzJPY4sz-optimized-thumbnail.mp4",
+    "tags": [
+      "visual/3d",
+      "tools/three-js"
+    ],
+    "visual": "A low-lit isometric 3D control panel glows with amber details against a deep charcoal scene.",
+    "colors": [
+      "#121315"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/3d-ui-design-inspiration/dbefae21-9274-48b9-8b06-b62e6a3eaf20",
+    "title": "Reminder: you can use css mix-blend-mode to create knockout text",
+    "description": "reminder: you can use css mix-blend-mode to create knockout text",
+    "note": "by jhey (@jh3yy) · https://x.com/jh3yy/status/2108593170569175495 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2108590602988265472/vid/avc1/2160x2160/NUIy7X_vLDCceRQP-optimized-thumbnail.mp4",
+    "tags": [
+      "visual/3d",
+      "tools/css",
+      "components/card"
+    ],
+    "visual": "A black poster pairs fiery orange display lettering with compact white credits and a barcode motif.",
+    "colors": [
+      "#313133",
+      "#060606"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/shader-ui-design-inspiration/d194b6b9-fc2f-454d-8c99-93f6a2dbfc18",
+    "title": "Another experiment with fluid particles and weird shapes",
+    "description": "Another experiment with fluid particles and weird shapes.",
+    "note": "by Martin Strba (@m_strba) · https://x.com/m_strba/status/2109620850219700473 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2105231509292568576/vid/avc1/1440x1440/UqMLpqp7hPimh7X4-optimized-thumbnail.mp4",
+    "tags": [
+      "visual/shader"
+    ],
+    "visual": "A soft sculptural blob blends deep teal, pale yellow and mint on warm cream.",
+    "colors": [
+      "#faf9e4",
+      "#033670",
+      "#0d6c9a"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/shader-ui-design-inspiration/33641d9d-fe03-41ba-a74a-e9ab3db71ffa",
+    "title": "You should be able to draw with mesh gradients!",
+    "description": "you should be able to draw with mesh gradients! super excited to release v1 of this tool sometime next week.",
+    "note": "by Isaiah (@eyexayuh) · https://x.com/eyexayuh/status/2107517313943564771 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2107516402580013056/vid/avc1/810x648/J52mZ8AVNTR0izQi-optimized-thumbnail.mp4",
+    "tags": [
+      "visual/shader"
+    ],
+    "visual": "A saturated blue gradient canvas shows a mesh-gradient editor with a few small control points.",
+    "colors": [
+      "#094ff7",
+      "#cee2e6",
+      "#0d83f8",
+      "#25c7f6"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/shader-ui-design-inspiration/bdd83c8d-bde7-4bb6-8a7a-7c5cd8c2ab79",
+    "title": "We ship 7 days a week",
+    "description": "We ship 7 days a week. The @octolane brand page is still the best thing we've put out this month. Live at: octolane.com/brand",
+    "note": "by Octolane (@octolane) · https://x.com/octolane/status/2102135298402759091 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2102135207898005504/vid/avc1/2992x2148/xvneSNqDv1PUyjtN-optimized-thumbnail.mp4",
+    "tags": [
+      "visual/shader",
+      "pages/landing"
+    ],
+    "visual": "A restrained brand page overlays a small dark logo and centered copy on flowing pastel waves.",
+    "colors": [
+      "#fefefe",
+      "#dddde0"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/terminal-aesthetic-ui-design-inspiration/6e8fc874-ee15-4f38-bd6e-11da737fb29b",
+    "title": "Modern Postgres Terminal 2.0 🐘 Built in Rust",
+    "description": "Modern Postgres Terminal 2.0 🐘 Built in Rust. Available on Linux + macOS. pgterm.dev",
+    "note": "by alex shapalov (@alxshp) · https://x.com/alxshp/status/2106068877717496313 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2106067497271394304/vid/avc1/3058x2160/hAlKMa3lwtdtRpMZ-optimized-thumbnail.mp4",
+    "tags": [
+      "visual/terminal"
+    ],
+    "visual": "A dark terminal window renders an animal silhouette from dense red-orange text characters.",
+    "colors": [
+      "#080705",
+      "#512924"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/terminal-aesthetic-ui-design-inspiration/96519feb-3b1d-4062-a57f-5783d6593080",
+    "title": "Terminal UI by MEK.txt",
+    "description": "/refuge",
+    "note": "by MEK.txt (@michaelmicasso) · https://x.com/michaelmicasso/status/2103103618476032420 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2103103583994654720/vid/avc1/1600x1054/YKdyDO_glFBgwPSC-optimized-thumbnail.mp4",
+    "tags": [
+      "visual/terminal"
+    ],
+    "visual": "A minimal pale editorial webpage centers small text over a fine-grain landscape image.",
+    "colors": [
+      "#d2d0cb",
+      "#222122",
+      "#999a98",
+      "#696b6a"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/terminal-aesthetic-ui-design-inspiration/8c38941b-8735-4bc7-9bbf-7cce6fb2c766",
+    "title": "Should I stop sharing this stuff?",
+    "description": "Should I stop sharing this stuff? More Dynamic Island fun for my agent.",
+    "note": "by Kris Puckett (@krispuckett) · https://x.com/krispuckett/status/2103342411581882811 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2103341431180099584/vid/avc1/1206x600/QY2Fzq06ruz7eH4t-optimized-thumbnail.mp4",
+    "tags": [
+      "visual/terminal",
+      "components/dynamic-island"
+    ],
+    "visual": "A light article layout features a black Dynamic Island with a pixel-like activity scene.",
+    "colors": [
+      "#f6f4e6",
+      "#020202",
+      "#c7c6b9",
+      "#272626",
+      "#a1a196"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/text-effect-ui-design-inspiration/41de7b0f-ea16-4a41-8126-a44d41a24155",
+    "title": "Meet text-grows.vercel.app: type a word, watch it come alive and go",
+    "description": "meet text-grows.vercel.app: type a word, watch it come alive and go. Petals fall, leaves blow away, trees sink back into the soil, bubbles pop.",
+    "note": "by yuxuan.o-o (@yuxuan_o_o) · https://x.com/yuxuan_o_o/status/2110546282842595386 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2110545381536980992/vid/avc1/3838x2160/BgSqrJyOKk6c3U5R-optimized-thumbnail.mp4",
+    "tags": [
+      "motion/text-effect"
+    ],
+    "visual": "A white text animation spells a large black word, with pink floral particles replacing its first letters.",
+    "colors": [
+      "#ffffff"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/text-effect-ui-design-inspiration/e3d33b27-f4ac-49eb-abdc-0c95d6557bb8",
+    "title": "Hey Apple, why can't I color text in Notes like this?",
+    "description": "Hey Apple, why can't I color text in Notes like this? 🎨",
+    "note": "by Damir Sokolovsky (@heydamir) · https://x.com/heydamir/status/2106779932659470606 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2106779834600849410/vid/avc1/1800x2160/Fw_mY0TIvWoodX5Q-optimized-thumbnail.mp4",
+    "tags": [
+      "motion/text-effect",
+      "motion/interaction"
+    ],
+    "visual": "A narrow dark reading layout pairs small white editorial copy with generous black negative space.",
+    "colors": [
+      "#0f0f10",
+      "#535456"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/text-effect-ui-design-inspiration/c215d73b-8f12-47da-8cce-7c7cacd32400",
+    "title": "Wow, this typography sense is so good too",
+    "description": "Wow, this typography sense is so good too. The transitions are natural every time the alphabet changes, and adding noise makes it look so much denser.",
+    "note": "by manwonman (@manwon_man) · https://x.com/manwon_man/status/2106637296837771690 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2106637279896965120/vid/avc1/720x900/J9L3wyXkwS1q7qwl-optimized-thumbnail.mp4",
+    "tags": [
+      "motion/text-effect"
+    ],
+    "visual": "A high-contrast monochrome close-up of a textured letter A fills the frame.",
+    "colors": [
+      "#010101",
+      "#eaeaea",
+      "#6b6b6b",
+      "#b4b4b4",
+      "#3b3b3b"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/scroll-animation-ui-design-inspiration/357a7a0d-9841-4979-87f7-243786d16f36",
+    "title": "Scroll slider for blink",
+    "description": "Scroll slider for blink. Vertical scroll moves the cards sideways on a slight arc. Graphics made with Rive, one scroll value drives the motion.",
+    "note": "by Edo (@edo_lunardi) · https://x.com/edo_lunardi/status/2109639533339820261 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2109639488792150017/vid/avc1/3840x2160/7-qqlzVq2coXOX38-optimized-thumbnail.mp4",
+    "tags": [
+      "motion/scroll",
+      "tools/rive"
+    ],
+    "visual": "An airy white scroll-animation layout uses sparse geometric forms and tiny editorial labels.",
+    "colors": [
+      "#d2d0d1",
+      "#b0b69a"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/scroll-animation-ui-design-inspiration/2d69fd0f-0a73-498c-8a97-b2adffe88370",
+    "title": "Scroll animation for #Peak website",
+    "description": "Scroll animation for #Peak website.",
+    "note": "by Olamide (@olatheuiuxguy) · https://x.com/olatheuiuxguy/status/2107444711690825984 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2107444588356960256/vid/avc1/1884x1080/7wjLrtymgZOr29_a-optimized-thumbnail.mp4",
+    "tags": [
+      "motion/scroll"
+    ],
+    "visual": "A bright fintech landing page frames a bold headline between angled smartphone mockups.",
+    "colors": [
+      "#fefefe",
+      "#cdcdcd",
+      "#838484"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/scroll-animation-ui-design-inspiration/2cc6ce5e-d520-4b6f-a92e-9f4b931029f1",
+    "title": "Scroll animation by Bogdan • QClay",
+    "description": "There are plenty of projects similar to ours, but I still haven’t seen anyone come close to the level of design quality we achieve through prompts.",
+    "note": "by Bogdan • QClay (@bogdan_qclay) · https://x.com/bogdan_qclay/status/2105222545356313026 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2105222472349986816/vid/avc1/1600x1200/HcvXeTkAbm9woEPp-optimized-thumbnail.mp4",
+    "tags": [
+      "motion/scroll",
+      "pages/landing",
+      "sections/hero",
+      "motion/interaction"
+    ],
+    "visual": "A dark orange-brown dashboard hero highlights a financial metric above a table-like data panel.",
+    "colors": [
+      "#fafafa",
+      "#0c0a0d",
+      "#3b221e",
+      "#823d2b"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/mobile-app-ui-design-inspiration/10bd9c7a-a624-4707-87ce-4d678156dda8",
+    "title": "Hand drawn selection ✏️ @SwatchThisApp Made using Metal",
+    "description": "Hand drawn selection ✏️ @SwatchThisApp Made using Metal.",
+    "note": "by A. Hassan (@azhassan_) · https://x.com/azhassan_/status/2110388911935758376 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2110315161798000640/vid/avc1/2160x2160/HpJD4rG1CqqekOUo-optimized-thumbnail.mp4",
+    "tags": [
+      "platform/mobile",
+      "components/tabs"
+    ],
+    "visual": "A pale photo collection interface uses subtle text, tabs and a quiet monochrome palette.",
+    "colors": [
+      "#d5d1d0",
+      "#f9f9f9",
+      "#b4b0af"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/mobile-app-ui-design-inspiration/8384728d-323b-4b84-a3bf-9e91db44ea5e",
+    "title": "Design like this minimal should be normalised",
+    "description": "Design like this minimal should be normalised.",
+    "note": "by Basit A. Khan (@basit_designs) · https://x.com/basit_designs/status/2108867100395843811 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2108866934343385088/vid/avc1/2452x1802/AtKrgDXjKUHrVTND-optimized-thumbnail.mp4",
+    "tags": [
+      "platform/mobile",
+      "components/button"
+    ],
+    "visual": "A bright minimal design collage pairs white cards with portraits, landscapes and colorful artwork.",
+    "colors": [
+      "#fdfdfc",
+      "#b5b2b0"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/mobile-app-ui-design-inspiration/34c544c8-188e-42f9-a73d-91800a6b9c3b",
+    "title": "Collect ur sunsets ☁🍭",
+    "description": "collect ur sunsets ☁🍭",
+    "note": "by Sasha (@aleksksaa) · https://x.com/aleksksaa/status/2107470156444422261 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2107469891997454336/vid/avc1/2138x1224/kbDzCDfYa92f0oEU-optimized-thumbnail.mp4",
+    "tags": [
+      "platform/mobile",
+      "motion/interaction"
+    ],
+    "visual": "A pastel pink phone onboarding screen centers a small collection illustration and a simple CTA.",
+    "colors": [
+      "#f2ddde",
+      "#9c8c8d"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/pricing-ui-design-inspiration/b9c1d044-39fd-441c-856f-b7bf6717bc96",
+    "title": "Designed + Animated this from scratch in @rive_app",
+    "description": "Designed + Animated this from scratch in @rive_app. Interactive, lightweight, and fully parametric.",
+    "note": "by Praveen Kumar (@praveenisomer) · https://x.com/piyushkacha75/status/1953676339292029231 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/1953675448925192193/vid/avc1/3304x2160/x6PYTPK3cjwInp2k-optimized-thumbnail.mp4",
+    "tags": [
+      "sections/pricing",
+      "motion/interaction",
+      "tools/rive"
+    ],
+    "visual": "A dark Rive editor shows a central UI preview surrounded by dense configuration panels.",
+    "colors": [
+      "#1f1f1f"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/pricing-ui-design-inspiration/5bcdb3b8-0931-4467-a4ff-9d96bb944fb1",
+    "title": "New FREE section just dropped on annnimate.com/animations",
+    "description": "New FREE section just dropped on annnimate.com/animations. A stable for all saas marketing sites out there, filled with lots of tiny details.",
+    "note": "by Julian Fella (@juli_fella) · https://x.com/juli_fella/status/2094764842267680862 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2094764533881487360/vid/avc1/1720x1080/4xWYLw610W5h7LmS-optimized-thumbnail.mp4",
+    "tags": [
+      "sections/pricing"
+    ],
+    "visual": "A black pricing page uses three compact plan columns and restrained white typography.",
+    "colors": [
+      "#090909"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/pricing-ui-design-inspiration/80ceecb2-a519-45d0-86c9-f3343332c307",
+    "title": "Pricing plans",
+    "description": "Pricing plans",
+    "note": "by Adrian (@adriankuleszo) · https://x.com/adriankuleszo/status/2090910572233851346 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/media/HQRoFWlbwAAYaEc.avif",
+    "tags": [
+      "sections/pricing"
+    ],
+    "visual": "A deep navy pricing comparison highlights its central plan with saturated violet gradients.",
+    "colors": [
+      "#070a1e",
+      "#262353"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/ai-agents-ui-design-inspiration/b7662399-f199-412e-b8ea-3a623d8cccdd",
+    "title": "AI agent UI by Jessy Barret",
+    "description": "You can delegate your to-dos to multiple agents at once in @calesto_app ⚡️ They get things done while you enjoy a cup of coffee.",
+    "note": "by Jessy Barret (@barret_jessy) · https://x.com/barret_jessy/status/2110037849676656660 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2109948360924758016/vid/avc1/1500x1800/0bdvgL-TYqYEXgA--optimized-thumbnail.mp4",
+    "tags": [
+      "ai/agents",
+      "components/widget"
+    ],
+    "visual": "A dark checklist widget uses warm blurred glass, compact task rows and colored date chips.",
+    "colors": [
+      "#23211d",
+      "#59544f",
+      "#9d8669"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/ai-agents-ui-design-inspiration/3468389b-b5a4-4a6d-82a2-235a00f30fb2",
+    "title": "AI Agent Ops Dashboard Cards",
+    "description": "AI Agent Ops Dashboard Cards",
+    "note": "by Yuri Gokoryan (@yurygok) · https://x.com/yurygok/status/2097246659461677484 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/media/HRrqrL4W8AA98Mg.avif",
+    "tags": [
+      "ai/agents",
+      "components/card",
+      "visual/dark-mode"
+    ],
+    "visual": "A dark AI product card places a luminous radial particle burst above compact metrics and buttons.",
+    "colors": [
+      "#252525"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/ai-agents-ui-design-inspiration/1055bb01-0cd6-4446-a033-fab7111e4b5a",
+    "title": "Cursor-Style Sidebar Plugin for BB IDE",
+    "description": "Cursor-Style Sidebar Plugin for BB IDE",
+    "note": "by bb (@get_bb_app) · https://x.com/get_bb_app/status/2101058455780143147 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2101057806145327104/vid/avc1/1000x564/oUxF2f0BeShH6f0X-optimized-thumbnail.mp4",
+    "tags": [
+      "ai/agents",
+      "components/sidebar"
+    ],
+    "visual": "A minimal dark IDE sidebar shows project groups and a narrow, dense file list.",
+    "colors": [
+      "#151515",
+      "#363636"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/navigation-ui-design-inspiration/aac7c239-6b1e-4e00-b81c-14b9350c902c",
+    "title": "A few lil big details for @withgraphical",
+    "description": "A few lil big details for @withgraphical",
+    "note": "by joshpuckett (@joshpuckett) · https://x.com/joshpuckett/status/2110133916984340954 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2110133711102767104/vid/avc1/1660x1124/hCzUY4GQBEK7a1i9-optimized-thumbnail.mp4",
+    "tags": [
+      "components/navigation"
+    ],
+    "visual": "A clean white component canvas displays a four-cell grid with a compact dark toolbar.",
+    "colors": [
+      "#fefefe",
+      "#0f0f0f"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/navigation-ui-design-inspiration/f63b81f4-592f-432d-921a-12d7d8d12e5b",
+    "title": "Super happy with our new navigation",
+    "description": "Super happy with our new navigation. But the trickiest part of this was Search: global search, and nested content search inside each list view.",
+    "note": "by Jordan Amblin (@JordanAmblin) · https://x.com/JordanAmblin/status/2106015516682813570 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/amplify_video/2106015113761148928/vid/avc1/2560x1440/GgCC6xr4KNEbo56B-optimized-thumbnail.mp4",
+    "tags": [
+      "components/navigation"
+    ],
+    "visual": "A handheld phone displays a dark search and navigation menu against a warm wooden background.",
+    "colors": [
+      "#1e1f22",
+      "#80563a"
+    ]
+  },
+  {
+    "url": "https://collectui.com/designs/navigation-ui-design-inspiration/52da44a5-07bc-4590-b80f-8b6a66d3a8e4",
+    "title": "One of the smoothest navigations I ever made",
+    "description": "one of the smoothest navigations I ever made.",
+    "note": "by Kopp (@koppkev) · https://x.com/koppkev/status/2102013363484016814 · found on CollectUI [seed:collectui]",
+    "siteName": "Collect UI",
+    "image": "https://cdn.collectui.com/ext_tw_video/2102013343338737664/pu/vid/avc1/1152x720/cCQYvgOuF4hC-9bO-optimized-thumbnail.mp4",
+    "tags": [
+      "components/navigation",
+      "pages/landing"
+    ],
+    "visual": "A red architectural motion study layers curved terraced forms against a pale blue sky.",
+    "colors": [
+      "#100c11",
+      "#52101c",
+      "#6cb2ca",
+      "#cbd2e1"
+    ]
+  }
 ]

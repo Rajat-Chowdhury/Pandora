@@ -8,6 +8,10 @@
     "image": "/landing-thumbnails/01.jpg",
     "tags": [
       "motion"
+    ],
+    "visual": "A dark monochrome motion study centers a faceted white geometric mark inside a dotted orbital ring.",
+    "colors": [
+      "#0f0f0f"
     ]
   },
   {
@@ -19,6 +23,11 @@
     "image": "/landing-thumbnails/02.jpg",
     "tags": [
       "motion"
+    ],
+    "visual": "A bright white identity card centers a vivid red square logo built from small rounded blocks.",
+    "colors": [
+      "#eae7e2",
+      "#fc0202"
     ]
   },
   {
@@ -32,6 +41,11 @@
       "motion",
       "pages/product-tour",
       "platform/mobile"
+    ],
+    "visual": "A tilted phone mockup shows a pale audio player with layered controls and a coral waveform.",
+    "colors": [
+      "#b7b4af",
+      "#6d6864"
     ]
   },
   {
@@ -45,6 +59,10 @@
       "motion/interaction",
       "tools/framer",
       "visual/liquid-metal"
+    ],
+    "visual": "A pale, nearly monochrome 3D portrait emerges on a white field with sculptural highlights.",
+    "colors": [
+      "#ebebeb"
     ]
   },
   {
@@ -57,6 +75,10 @@
     "tags": [
       "motion/interaction",
       "visual/dark-mode"
+    ],
+    "visual": "A sparse black editorial page pairs oversized white type with small supporting copy.",
+    "colors": [
+      "#0e0f13"
     ]
   },
   {
@@ -69,6 +91,10 @@
     "tags": [
       "motion/interaction",
       "components/button"
+    ],
+    "visual": "A solitary blue pill button sits on a white canvas, shown mid elastic stretch.",
+    "colors": [
+      "#fefefe"
     ]
   },
   {
@@ -82,6 +108,13 @@
       "pages/landing",
       "industry/crypto",
       "sections/hero"
+    ],
+    "visual": "A minimalist black hero stays almost empty apart from a tiny coral loading motif.",
+    "colors": [
+      "#010101",
+      "#f5f5f5",
+      "#868686",
+      "#403f3f"
     ]
   },
   {
@@ -93,6 +126,10 @@
     "image": "/landing-thumbnails/08.jpg",
     "tags": [
       "pages/landing"
+    ],
+    "visual": "A spacious white landing hero uses centered black typography and a compact call to action.",
+    "colors": [
+      "#fdfdfd"
     ]
   },
   {
@@ -104,6 +141,11 @@
     "image": "/landing-thumbnails/09.jpg",
     "tags": [
       "pages/landing"
+    ],
+    "visual": "A light fintech landing page pairs a blue wallet card in a phone mockup with compact statistics.",
+    "colors": [
+      "#f8f8f9",
+      "#cdcdce"
     ]
   },
   {
@@ -115,6 +157,14 @@
     "image": "/landing-thumbnails/10.jpg",
     "tags": [
       "sections/hero"
+    ],
+    "visual": "An oversized white headline fills a black hero layered over a geometric radial pattern.",
+    "colors": [
+      "#0b0b0b",
+      "#fbfbfb",
+      "#393939",
+      "#b5b5b5",
+      "#838484"
     ]
   },
   {
@@ -126,6 +176,10 @@
     "image": "/landing-thumbnails/11.jpg",
     "tags": [
       "sections/hero"
+    ],
+    "visual": "A dark portfolio hero balances a small centered serif headline with faint atmospheric imagery.",
+    "colors": [
+      "#08090a"
     ]
   },
   {
@@ -139,6 +193,14 @@
       "sections/bento",
       "ai",
       "platform/mac"
+    ],
+    "visual": "A dark mobile interface frames a friendly bot icon in bright red and orange panels.",
+    "colors": [
+      "#080808",
+      "#fefefe",
+      "#aeacad",
+      "#e2e0e1",
+      "#820605"
     ]
   },
   {
@@ -147,9 +209,13 @@
     "description": "a bro told me Flit looks vibe coded, not premium. the worst part is he was right. giving it the premium treatment now.",
     "note": "by Atta (@attacomsian) · https://x.com/attacomsian/status/2101747455973081443 · found on CollectUI [seed:collectui]",
     "siteName": "Collect UI",
-    "image": "/landing-thumbnails/13.jpg",
+    "image": "https://cdn.collectui.com/media/HSrmVjDaQAAdpO9.avif",
     "tags": [
       "sections/bento"
+    ],
+    "visual": "A light writing analytics dashboard shows daily word counts, blue line charts, destination breakdowns, and a green activity heatmap in soft gray cards.",
+    "colors": [
+      "#f6f6f6"
     ]
   },
   {
@@ -162,6 +228,14 @@
     "tags": [
       "sections/bento",
       "visual/branding"
+    ],
+    "visual": "A dark editorial bento layout combines cobalt blue blocks, cosmic imagery and oversized white type.",
+    "colors": [
+      "#010102",
+      "#0968c3",
+      "#3c3c3d",
+      "#69696a",
+      "#9a9b9c"
     ]
   },
   {
@@ -175,6 +249,12 @@
       "pages/dashboard",
       "pages/product-tour",
       "components/sidebar"
+    ],
+    "visual": "A bright collage-style workspace shows a dense grid of reference cards, notes and project screenshots.",
+    "colors": [
+      "#e6e5e1",
+      "#b5b4b3",
+      "#848484"
     ]
   },
   {
@@ -187,6 +267,11 @@
     "tags": [
       "pages/dashboard",
       "visual/data-viz"
+    ],
+    "visual": "A clean white analytics dashboard centers a circular data visualization among side panels and controls.",
+    "colors": [
+      "#fbfbfb",
+      "#b4b5b0"
     ]
   },
   {
@@ -200,6 +285,10 @@
       "pages/dashboard",
       "components/card",
       "visual/dark-mode"
+    ],
+    "visual": "A dark support dashboard pairs a dense sidebar with a blue-toned performance graph.",
+    "colors": [
+      "#111111"
     ]
   },
   {
@@ -212,6 +301,10 @@
     "tags": [
       "pages/onboarding",
       "industry/fintech"
+    ],
+    "visual": "A slim mobile onboarding screen layers a nature photograph and small centered type on a pale backdrop.",
+    "colors": [
+      "#ffffff"
     ]
   },
   {
@@ -224,6 +317,12 @@
     "tags": [
       "pages/onboarding",
       "industry/fintech"
+    ],
+    "visual": "A tall, light-blue wallet onboarding screen uses gradient color, compact icons and bold copy.",
+    "colors": [
+      "#f8f8f8",
+      "#11ddfb",
+      "#c9c8c8"
     ]
   },
   {
@@ -236,6 +335,13 @@
     "tags": [
       "pages/onboarding",
       "platform/mobile"
+    ],
+    "visual": "A cream onboarding screen illustrates learning with overlapping sports badges and playful black type.",
+    "colors": [
+      "#fefefe",
+      "#fbeacc",
+      "#b3b4b4",
+      "#848688"
     ]
   },
   {
@@ -248,6 +354,10 @@
     "tags": [
       "visual/liquid-glass",
       "components/button"
+    ],
+    "visual": "Oversized white floating action buttons with contact, QR and close icons sit on a light gray canvas.",
+    "colors": [
+      "#f2f2f2"
     ]
   },
   {
@@ -261,6 +371,10 @@
       "visual/liquid-glass",
       "motion/interaction",
       "components/button"
+    ],
+    "visual": "Two large rounded confirmation and cancellation buttons sit side by side on a white field.",
+    "colors": [
+      "#f7f7f7"
     ]
   },
   {
@@ -273,6 +387,11 @@
     "tags": [
       "visual/liquid-glass",
       "motion"
+    ],
+    "visual": "Three floating media, favorite and share controls sit on a soft lilac-pink background.",
+    "colors": [
+      "#cecce5",
+      "#9dc5dd"
     ]
   },
   {
@@ -286,6 +405,13 @@
       "visual/3d",
       "pages/portfolio",
       "motion/interaction"
+    ],
+    "visual": "A collage of design references mixes pale editorial notes with black display cards and small artwork.",
+    "colors": [
+      "#fdfdfc",
+      "#030304",
+      "#868687",
+      "#545454"
     ]
   },
   {
@@ -298,6 +424,10 @@
     "tags": [
       "visual/3d",
       "tools/three-js"
+    ],
+    "visual": "A low-lit isometric 3D control panel glows with amber details against a deep charcoal scene.",
+    "colors": [
+      "#121315"
     ]
   },
   {
@@ -311,6 +441,11 @@
       "visual/3d",
       "tools/css",
       "components/card"
+    ],
+    "visual": "A black poster pairs fiery orange display lettering with compact white credits and a barcode motif.",
+    "colors": [
+      "#313133",
+      "#060606"
     ]
   },
   {
@@ -322,6 +457,12 @@
     "image": "/landing-thumbnails/27.jpg",
     "tags": [
       "visual/shader"
+    ],
+    "visual": "A soft sculptural blob blends deep teal, pale yellow and mint on warm cream.",
+    "colors": [
+      "#faf9e4",
+      "#033670",
+      "#0d6c9a"
     ]
   },
   {
@@ -333,6 +474,13 @@
     "image": "/landing-thumbnails/28.jpg",
     "tags": [
       "visual/shader"
+    ],
+    "visual": "A saturated blue gradient canvas shows a mesh-gradient editor with a few small control points.",
+    "colors": [
+      "#094ff7",
+      "#cee2e6",
+      "#0d83f8",
+      "#25c7f6"
     ]
   },
   {
@@ -345,6 +493,11 @@
     "tags": [
       "visual/shader",
       "pages/landing"
+    ],
+    "visual": "A restrained brand page overlays a small dark logo and centered copy on flowing pastel waves.",
+    "colors": [
+      "#fefefe",
+      "#dddde0"
     ]
   },
   {
@@ -356,6 +509,11 @@
     "image": "/landing-thumbnails/30.jpg",
     "tags": [
       "visual/terminal"
+    ],
+    "visual": "A dark terminal window renders an animal silhouette from dense red-orange text characters.",
+    "colors": [
+      "#080705",
+      "#512924"
     ]
   },
   {
@@ -367,6 +525,13 @@
     "image": "/landing-thumbnails/31.jpg",
     "tags": [
       "visual/terminal"
+    ],
+    "visual": "A minimal pale editorial webpage centers small text over a fine-grain landscape image.",
+    "colors": [
+      "#d2d0cb",
+      "#222122",
+      "#999a98",
+      "#696b6a"
     ]
   },
   {
@@ -379,6 +544,14 @@
     "tags": [
       "visual/terminal",
       "components/dynamic-island"
+    ],
+    "visual": "A light article layout features a black Dynamic Island with a pixel-like activity scene.",
+    "colors": [
+      "#f6f4e6",
+      "#020202",
+      "#c7c6b9",
+      "#272626",
+      "#a1a196"
     ]
   },
   {
@@ -390,6 +563,10 @@
     "image": "/landing-thumbnails/33.jpg",
     "tags": [
       "motion/text-effect"
+    ],
+    "visual": "A white text animation spells a large black word, with pink floral particles replacing its first letters.",
+    "colors": [
+      "#ffffff"
     ]
   },
   {
@@ -402,6 +579,11 @@
     "tags": [
       "motion/text-effect",
       "motion/interaction"
+    ],
+    "visual": "A narrow dark reading layout pairs small white editorial copy with generous black negative space.",
+    "colors": [
+      "#0f0f10",
+      "#535456"
     ]
   },
   {
@@ -413,6 +595,14 @@
     "image": "/landing-thumbnails/35.jpg",
     "tags": [
       "motion/text-effect"
+    ],
+    "visual": "A high-contrast monochrome close-up of a textured letter A fills the frame.",
+    "colors": [
+      "#010101",
+      "#eaeaea",
+      "#6b6b6b",
+      "#b4b4b4",
+      "#3b3b3b"
     ]
   },
   {
@@ -425,6 +615,11 @@
     "tags": [
       "motion/scroll",
       "tools/rive"
+    ],
+    "visual": "An airy white scroll-animation layout uses sparse geometric forms and tiny editorial labels.",
+    "colors": [
+      "#d2d0d1",
+      "#b0b69a"
     ]
   },
   {
@@ -436,6 +631,12 @@
     "image": "/landing-thumbnails/37.jpg",
     "tags": [
       "motion/scroll"
+    ],
+    "visual": "A bright fintech landing page frames a bold headline between angled smartphone mockups.",
+    "colors": [
+      "#fefefe",
+      "#cdcdcd",
+      "#838484"
     ]
   },
   {
@@ -450,6 +651,13 @@
       "pages/landing",
       "sections/hero",
       "motion/interaction"
+    ],
+    "visual": "A dark orange-brown dashboard hero highlights a financial metric above a table-like data panel.",
+    "colors": [
+      "#fafafa",
+      "#0c0a0d",
+      "#3b221e",
+      "#823d2b"
     ]
   },
   {
@@ -462,6 +670,12 @@
     "tags": [
       "platform/mobile",
       "components/tabs"
+    ],
+    "visual": "A pale photo collection interface uses subtle text, tabs and a quiet monochrome palette.",
+    "colors": [
+      "#d5d1d0",
+      "#f9f9f9",
+      "#b4b0af"
     ]
   },
   {
@@ -474,6 +688,11 @@
     "tags": [
       "platform/mobile",
       "components/button"
+    ],
+    "visual": "A bright minimal design collage pairs white cards with portraits, landscapes and colorful artwork.",
+    "colors": [
+      "#fdfdfc",
+      "#b5b2b0"
     ]
   },
   {
@@ -486,6 +705,11 @@
     "tags": [
       "platform/mobile",
       "motion/interaction"
+    ],
+    "visual": "A pastel pink phone onboarding screen centers a small collection illustration and a simple CTA.",
+    "colors": [
+      "#f2ddde",
+      "#9c8c8d"
     ]
   },
   {
@@ -499,6 +723,10 @@
       "sections/pricing",
       "motion/interaction",
       "tools/rive"
+    ],
+    "visual": "A dark Rive editor shows a central UI preview surrounded by dense configuration panels.",
+    "colors": [
+      "#1f1f1f"
     ]
   },
   {
@@ -510,6 +738,10 @@
     "image": "/landing-thumbnails/43.jpg",
     "tags": [
       "sections/pricing"
+    ],
+    "visual": "A black pricing page uses three compact plan columns and restrained white typography.",
+    "colors": [
+      "#090909"
     ]
   },
   {
@@ -521,6 +753,11 @@
     "image": "/landing-thumbnails/44.jpg",
     "tags": [
       "sections/pricing"
+    ],
+    "visual": "A deep navy pricing comparison highlights its central plan with saturated violet gradients.",
+    "colors": [
+      "#070a1e",
+      "#262353"
     ]
   },
   {
@@ -533,6 +770,12 @@
     "tags": [
       "ai/agents",
       "components/widget"
+    ],
+    "visual": "A dark checklist widget uses warm blurred glass, compact task rows and colored date chips.",
+    "colors": [
+      "#23211d",
+      "#59544f",
+      "#9d8669"
     ]
   },
   {
@@ -546,6 +789,10 @@
       "ai/agents",
       "components/card",
       "visual/dark-mode"
+    ],
+    "visual": "A dark AI product card places a luminous radial particle burst above compact metrics and buttons.",
+    "colors": [
+      "#252525"
     ]
   },
   {
@@ -558,6 +805,11 @@
     "tags": [
       "ai/agents",
       "components/sidebar"
+    ],
+    "visual": "A minimal dark IDE sidebar shows project groups and a narrow, dense file list.",
+    "colors": [
+      "#151515",
+      "#363636"
     ]
   },
   {
@@ -569,6 +821,11 @@
     "image": "/landing-thumbnails/48.jpg",
     "tags": [
       "components/navigation"
+    ],
+    "visual": "A clean white component canvas displays a four-cell grid with a compact dark toolbar.",
+    "colors": [
+      "#fefefe",
+      "#0f0f0f"
     ]
   },
   {
@@ -580,6 +837,11 @@
     "image": "/landing-thumbnails/49.jpg",
     "tags": [
       "components/navigation"
+    ],
+    "visual": "A handheld phone displays a dark search and navigation menu against a warm wooden background.",
+    "colors": [
+      "#1e1f22",
+      "#80563a"
     ]
   },
   {
@@ -592,6 +854,13 @@
     "tags": [
       "components/navigation",
       "pages/landing"
+    ],
+    "visual": "A red architectural motion study layers curved terraced forms against a pale blue sky.",
+    "colors": [
+      "#100c11",
+      "#52101c",
+      "#6cb2ca",
+      "#cbd2e1"
     ]
   }
 ]
