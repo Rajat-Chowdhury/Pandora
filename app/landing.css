@@ -164,10 +164,25 @@
 .landing-footer h2 { margin-top: 24px; font-size: clamp(36px, 5vw, 64px); }
 .landing-footer-inner > p:not([class]) { margin-top: 14px; max-width: 30em; font-size: 16px; line-height: 1.55; color: var(--muted-foreground); }
 .landing-footer-actions { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 32px; }
+.landing-footer-bar { --footer-link-size: 36px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px 24px; width: 100%; margin-top: 56px; text-align: left; }
+.landing-footer-legal { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.landing-footer-socials { display: flex; justify-self: end; gap: 12px; }
+.landing-social-link.landing-btn { width: 44px; height: 44px; padding: 0; }
+.landing-social-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 50%; }
+.landing-social-link svg { width: 20px; height: 20px; }
 .landing-share-status { position: absolute; top: calc(100% + 8px); left: 0; right: 0; font-size: 12px; color: var(--muted-foreground); }
-.landing-footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; margin-top: 56px; font-size: 14px; }
-.landing-footer nav a { color: var(--muted-foreground); text-underline-offset: 4px; } .landing-footer nav a:hover { color: var(--foreground); text-decoration: underline; }
-.landing-footer-small { margin-top: 16px; font-size: 12px; color: var(--muted-foreground); }
+.landing-footer nav { display: flex; flex-wrap: wrap; gap: 4px; font-size: 14px; }
+.landing-footer nav a { display: inline-flex; align-items: center; height: var(--footer-link-size); padding: 8px 12px; border-radius: 999px; color: var(--muted-foreground); transition: color .15s, background-color .15s; }
+.landing-footer nav a:hover, .landing-footer nav a:focus-visible { color: var(--foreground); background: var(--control-hover); }
+.landing-footer nav a:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.landing-footer-small { font-size: 12px; color: var(--muted-foreground); }
+@media (max-width: 767px) {
+  .landing-footer-bar { grid-template-columns: minmax(0, 1fr); gap: 16px; justify-items: center; }
+  .landing-footer-socials { grid-column: 1; grid-row: 1; justify-self: center; }
+  .landing-footer-legal { grid-column: 1; grid-row: 2; }
+  .landing-footer-small { grid-column: 1; grid-row: 3; }
+}
+@media (prefers-reduced-motion: reduce) { .landing-footer nav a { transition: none; } }
 /* Duet-style horizon: a wide soft ellipse rising from the bottom edge, peach at the crest. */
 .landing-arc { position: relative; height: clamp(240px, 34vw, 480px); margin-top: 24px; pointer-events: none;
   background: radial-gradient(ellipse 85% 100% at 50% 100%, var(--workspace-blue) 0%, var(--workspace-blue-soft) 25%, var(--workspace-pink) 42%, var(--workspace-coral) 57%, var(--workspace-orange) 68%, var(--workspace-peach) 80%, transparent 92%); }

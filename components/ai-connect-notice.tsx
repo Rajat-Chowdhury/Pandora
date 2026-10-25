@@ -7,7 +7,7 @@ import { toast } from "sonner";
 const NOTICE = {
   connected: () => toast.success("AI connected. You can change the model in Settings."),
   failed: () => toast.error("Couldn't connect your AI. Try again from Settings."),
-  cancelled: () => toast("AI connection cancelled. Tagging stays manual."),
+  cancelled: () => toast.info("AI connection cancelled. Tagging stays manual."),
 } as const;
 
 /** Shows the result of the OpenRouter round-trip (/ai/callback → /app?ai=…, or /app/welcome?ai=… mid-onboarding) once, then cleans the URL. */

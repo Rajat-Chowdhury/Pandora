@@ -2,8 +2,15 @@
 
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
+import { useEffect } from "react"
 
 const Toaster = ({ ...props }: ToasterProps) => {
+  useEffect(() => {
+    const update = () => document.documentElement.toggleAttribute("data-toast-hidden", document.hidden);
+    update();
+    document.addEventListener("visibilitychange", update);
+    return () => { document.removeEventListener("visibilitychange", update); document.documentElement.removeAttribute("data-toast-hidden"); };
+  }, []);
   return (
     <Sonner
       theme="dark"
@@ -30,7 +37,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-bg": "var(--surface-glass)",
           "--normal-text": "var(--foreground)",
           "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
+          "--border-radius": "var(--notification-radius)",
         } as React.CSSProperties
       }
       toastOptions={{

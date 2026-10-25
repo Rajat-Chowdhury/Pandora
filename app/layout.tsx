@@ -37,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <NuqsAdapter>
           <TooltipProvider>{children}<CardGlow /></TooltipProvider>
         </NuqsAdapter>
-        <Toaster position="bottom-center" offset={{ bottom: 112 }} mobileOffset={{ bottom: 128, left: 16, right: 16 }} />
+        <Toaster position="bottom-center" visibleToasts={5} gap={8} offset={{ bottom: "var(--workspace-toast-offset, 94px)" }} mobileOffset={{ bottom: "var(--workspace-toast-offset, 86px)", left: 16, right: 16 }} />
       </body>
     </html>
   );

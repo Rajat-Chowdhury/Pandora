@@ -1,4 +1,5 @@
 "use client";
+import { TooltipHint } from "@/components/ui/tooltip";
 
 import type { ReactNode, Ref } from "react";
 import { ArrowUp, Link2, Square, Tags, X } from "lucide-react";
@@ -42,11 +43,11 @@ export function AddComposer({ formRef, submitRef, links, onLinksChange, tags, on
         {links.length > 0 && <ul className="flex flex-wrap gap-1.5 pb-1 pt-1" aria-label="Links to add">
           {links.map(href => {
             const url = new URL(href), label = `${url.hostname.replace(/^www\./, "")}${url.pathname.replace(/\/$/, "")}`;
-            return <li key={href} title={href} className="inline-flex max-w-[min(15rem,100%)] items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-xs leading-5">
+            return <TooltipHint content={href} key={href}><li key={href}  className="inline-flex max-w-[min(15rem,100%)] items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-xs leading-5">
               <Link2 aria-hidden className="size-3 shrink-0 text-muted-foreground" />
               <span ref={el => void el?.toggleAttribute("data-clip", el.scrollWidth > el.clientWidth)} className="min-w-0 overflow-hidden whitespace-nowrap data-clip:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]">{label}</span>
               <button type="button" disabled={running} aria-label={`Remove link ${label}`} className="rounded-full p-0.5 text-muted-foreground hover:text-foreground" onClick={() => onLinksChange(links.filter(link => link !== href))}><X aria-hidden className="size-3" /></button>
-            </li>;
+            </li></TooltipHint>;
           })}
         </ul>}
         {input}
@@ -60,11 +61,11 @@ export function AddComposer({ formRef, submitRef, links, onLinksChange, tags, on
       <div className="min-h-0"><CollapsibleContent className="composer-tags-reveal"><ComposerTags disabled={running} value={tags} onChange={onTagsChange} existing={existingTags} rootColors={rootColors} onExit={() => onTagModeChange(false)} /></CollapsibleContent></div>
       {/* Row 3: actions. Close on the left; AI status, tags and Add on the right. */}
       <div className="flex items-center gap-2">
-        {onClose && <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" aria-label="Close" title="Close (Esc)" disabled={running} onClick={onClose}><X aria-hidden /></Button>}
+        {onClose && <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" aria-label="Close"  disabled={running} onClick={onClose}><X aria-hidden /></Button>}
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {status}
-          <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" aria-label="Add a tag" aria-pressed={tagMode} title="Toggle tag mode" disabled={running} onClick={() => onTagModeChange(!tagMode)}><Tags aria-hidden />{tags.length > 0 && <span className="sr-only">{tags.length} selected</span>}</Button>
-          {running ? <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" aria-label={stopping?"Stopping Add":"Stop Add"} title={stopping?"Stopping…":"Stop Add"} disabled={stopping} onClick={onStop}><Square aria-hidden className="size-3.5 fill-current" /></Button>
+          <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" aria-label="Add a tag" aria-pressed={tagMode}  disabled={running} onClick={() => onTagModeChange(!tagMode)}><Tags aria-hidden />{tags.length > 0 && <span className="sr-only">{tags.length} selected</span>}</Button>
+          {running ? <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" aria-label={stopping?"Stopping Add":"Stop Add"}  disabled={stopping} onClick={event => { event.preventDefault(); onStop?.(); }}><Square aria-hidden className="size-3.5 fill-current" /></Button>
             : <Button ref={submitRef} type="submit" size="icon" className="workspace-add size-10 shrink-0 overflow-hidden rounded-full" aria-label="Add" disabled={submitDisabled} onPointerMove={event => {
               const box = event.currentTarget.getBoundingClientRect();
               event.currentTarget.style.setProperty("--pointer-x", `${event.clientX - box.left}px`);

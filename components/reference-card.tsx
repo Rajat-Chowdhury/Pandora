@@ -2,10 +2,11 @@
 import { refreshWorkspace } from "@/lib/tab-sync";
 
 import { useEffect, useRef, useState, useTransition, type ComponentProps, type ReactNode } from "react";
-import { ExternalLink, MoreVertical, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { ExternalLink, MoreVertical, Pencil, Plus, Sparkles, Trash2 , RotateCcw } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { undoToastOptions } from "@/lib/undo-toast";
 import {useResourceActions} from "@/components/offline-sync";
 import {RetagButton,useRetag} from "@/components/retag-button";
 import {DropdownMenuContent,DropdownMenuItem} from "@/components/ui/dropdown-menu";
@@ -56,19 +57,19 @@ export function ReferenceCard({ item, roots, headerActions, favoriteAction, tagC
   const restore = async () => {
     const result = await persistTags(item.tags).catch(() => ({ error: "Couldn't restore tags. Try again." }));
     if ("error" in result) return void toast.error(result.error);
-    toast("Tags restored"); if (!onSaveTags) refreshWorkspace(router);
+    toast.success("Tags restored", { icon: <RotateCcw aria-hidden className="size-4" /> }); if (!onSaveTags) refreshWorkspace(router);
   };
   const save = () => start(async () => {
     try {
       const result = await persistTags(draft);
       if ("error" in result) { setError(result.error); return; }
       setEditing(false); onSaved?.(); if (!onSaveTags) refreshWorkspace(router);
-      toast.success("queued" in result ? "Tag edit queued for sync" : draft.length ? "Tags updated" : "Tags removed", { duration: 10_000, action: { label: "Undo", onClick: restore } });
+      toast.success("queued" in result ? "Tag edit queued for sync" : draft.length ? "Tags updated" : "Tags removed", { ...undoToastOptions(), action: { label: "Undo", onClick: restore } });
     } catch { setError("Couldn't save tags. Try again."); }
   });
   const retag = () => void runRetag(tags => {
     setDraft(tags); setEditing(false); onSaved?.(); if (!onRetag) refreshWorkspace(router);
-    toast.success(`Tagged with AI: ${tags.join(", ")}`, { duration: 10_000, action: item.tags.length ? { label: "Undo", onClick: restore } : undefined });
+    toast.success(`Tagged with AI: ${tags.join(", ")}`, { ...(item.tags.length ? undoToastOptions() : {duration:10_000}), action: item.tags.length ? { label: "Undo", onClick: restore } : undefined });
   });
   const retagButton=<RetagButton retagging={retagging} stopping={stopping} onClick={retag} disabled={saving}/>;
   const collect = (favorite?: boolean) => start(async () => {

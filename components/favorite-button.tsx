@@ -27,7 +27,7 @@ export function FavoriteButton({ itemId, title, favorite = false }: { itemId: st
 
 /** Local, controlled heart; persistence stays in FavoriteButton. */
 export function FavoriteToggle({ title, on, onToggle, disabled = false }: { title: string; on: boolean; onToggle: () => void; disabled?: boolean }) {
-  return <Button variant="ghost" size="icon" className="size-8" data-favorite-toggle disabled={disabled} aria-pressed={on} aria-label={on ? `Remove “${title}” from favourites` : `Add “${title}” to favourites`} title={on ? "Remove from favourites" : "Add to favourites"} onClick={onToggle}>
+  return <Button variant="ghost" size="icon" className="size-8" data-favorite-toggle disabled={disabled} aria-pressed={on} aria-label={on ? `Remove “${title}” from favourites` : `Add “${title}” to favourites`}  onClick={onToggle}>
     <Heart aria-hidden className={on ? "size-4 fill-[var(--workspace-pink)] text-[var(--workspace-pink)]" : "size-4"} />
   </Button>;
 }

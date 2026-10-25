@@ -10,7 +10,7 @@ for (const width of [360, 1280]) test(`search sends explicitly and expands multi
   const input = dock.getByRole("searchbox", { name: "Search inspirations", exact: true });
   const send = dock.getByRole("button", { name: "Send search query", exact: true });
   const counter = dock.getByRole("status", { name: "Search result position" });
-  const empty = page.getByRole("status", { name: "No search results", exact: true });
+  const empty = page.locator("[data-sonner-toast]").filter({hasText:"No results found."});
   await expect(page.locator(".workspace")).toHaveAttribute("data-loading", "false");
   await expect(send).toHaveCount(0);
   await expect(dock.getByRole("button", { name: "Filters", exact: true })).toBeVisible();

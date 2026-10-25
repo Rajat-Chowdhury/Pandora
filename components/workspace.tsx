@@ -10,6 +10,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { undoToastOptions } from "@/lib/undo-toast";
 import { checkLinks, clearTags, saveItem } from "@/app/app/actions";
 import { addWithAi, getAiStatus, smartSearch, tagOrphans, tagPending } from "@/app/app/ai-actions";
 import { announceAiResult } from "@/lib/ai-notice";
@@ -18,7 +19,7 @@ import { captureAction } from "@/lib/analytics";
 
 import { SharePrompt } from "@/components/share-prompt";
 
-import { ChevronLeft, ChevronRight, CloudAlert, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, CloudAlert, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { useQueryStates } from "nuqs";
 import { DockAura } from "@/components/dock-aura";
 import { TagViewTabs } from "@/components/tag-view-tabs";
@@ -243,13 +244,13 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
       setTagging(false);
       if (ids.length) {
         toast.success(`${ids.length} link${ids.length === 1 ? "" : "s"} tagged`, {
-          duration: 10_000,
+          ...undoToastOptions(),
           action: {
             label: "Undo",
             onClick: async () => {
               const undo = await clearTags(ids);
               if ("error" in undo) return void toast.error(undo.error);
-              toast("Tags removed again");
+              toast.success("Tags removed again");
               refreshWorkspace(router);
             },
           },
@@ -257,14 +258,14 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
         refreshWorkspace(router);
         setPanel(null);
         reviewAdded(ids);
-      } else if (!tried.length) toast("Nothing to tag: every link has tags.");
+      } else if (!tried.length) toast.info("Nothing to tag: every link has tags.");
     }
   };
   const removeDead = async () => {
     const ids = (items ?? []).filter((i) => i.health === "dead").map((i) => i.id);
     const res = await deleteItems(ids);
     if ("error" in res) return void toast.error(res.error);
-    toast(`Removed ${res.deleted} dead link${res.deleted === 1 ? "" : "s"}`);
+    toast.info(`Removed ${res.deleted} dead link${res.deleted === 1 ? "" : "s"}`);
     setView({ show: "all" });
     refreshWorkspace(router);
   };
@@ -312,11 +313,11 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
       })();
     });
     deletions.current.set(item.id, cancel);
-    toast("Deleted “" + item.title + "”", { id: "delete-" + item.id, duration: DELETE_UNDO_MS, action: { label: "Undo", onClick: () => {
+    toast.info("Deleted “" + item.title + "”", { icon: <Trash2 aria-hidden className="size-4" />, id: "delete-" + item.id, ...undoToastOptions(DELETE_UNDO_MS, true), action: { label: "Undo", onClick: () => {
       if (!cancel()) return;
       deletions.current.delete(item.id);
       showAgain();
-      toast("Link restored");
+      toast.success("Link restored", { icon: <RotateCcw aria-hidden className="size-4" /> });
     } } });
   };
 
@@ -358,7 +359,7 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
           captureAction("link_saved", saved);
           toast.success(`${saved} link${saved === 1 ? "" : "s"} you added offline ${saved === 1 ? "is" : "are"} saved`);
         }
-        if (tagged) toast(`Your AI tagged ${tagged} link${tagged === 1 ? "" : "s"} that were waiting`);
+        if (tagged) toast.info(`Your AI tagged ${tagged} link${tagged === 1 ? "" : "s"} that were waiting`);
         // Monthly dead-link check (D-106): a few links per open, each at most once a month.
         let checked = 0;
         let dead = 0;
@@ -372,7 +373,7 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
         } catch {
           // offline again: the next open catches up
         }
-        if (dead) toast(`${dead} link${dead === 1 ? " looks" : "s look"} dead`, { action: { label: "Review", onClick: () => void setView({ show: "dead" }) } });
+        if (dead) toast.info(`${dead} link${dead === 1 ? " looks" : "s look"} dead`, { action: { label: "Review", onClick: () => void setView({ show: "dead" }) } });
         if (saved || tagged || checked) refreshWorkspace(router);
       } finally {
         syncing = false;
@@ -387,7 +388,7 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
     const seed = popular?.seed.find((s) => s.url === item.url);
     if (!seed) return false;
     const operationId=addOperation.begin();
-    if(!operationId){toast("Another Add is running. Wait for it to finish.");return false;}
+    if(!operationId){toast.info("Another Add is running. Wait for it to finish.");return false;}
     setPopularBusy(true);
     try {
       const res = await saveItem({ ...seed, note: item.note ?? undefined, source: "popular", operationId });
@@ -410,7 +411,7 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
   };
   // Any graph with nodes on screen (yours, or Popular) gets the flat canvas: no full-screen mesh behind nodes (D-120).
   const populated = Boolean(library?.itemCount) || (tagView === "popular" && !!popular) || !library; // flat canvas behind the loader too
-  const busy = captureBusy || popularBusy || syncBusy || asking || tagging || (tagView === "popular" && !popular);
+  const busy = captureBusy || popularBusy || syncBusy || asking || !!searchOperation.operation || !!addOperation.operation || tagging || (tagView === "popular" && !popular);
   useEffect(() => {
     // Keep the mesh through the existing fade, then release its WebGL context while idle.
     const timer = setTimeout(() => setKeepAura(busy), busy ? 0 : 900);
@@ -418,6 +419,7 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
   }, [busy]);
   const profileTrigger = useRef<HTMLButtonElement>(null);
   const dock = useRef<HTMLDivElement>(null);
+  const toastDock = useRef<HTMLDivElement>(null);
   const searchInput = useRef<HTMLTextAreaElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   function openPanel(next: WorkspacePanel) {
@@ -449,6 +451,38 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
   });
   // One Add pill everywhere (D-140): centred on the empty canvas, in the dock's place once there are nodes.
   const empty = tagView === "your-tags" && !items?.length;
+  useEffect(() => {
+    const shell = toastDock.current;
+    if (!shell) return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      const inset = parseFloat(getComputedStyle(shell.parentElement!).paddingBottom);
+      root.style.setProperty("--workspace-toast-offset", `${shell.offsetHeight + inset + 12}px`);
+    });
+    observer.observe(shell);
+    return () => { observer.disconnect(); root.style.removeProperty("--workspace-toast-offset"); };
+  }, [empty]);
+  const showAiOffline = !empty && !panel && aiReady === false && !aiNoticeDismissed;
+  const aiOfflineToast = useRef<string | number | undefined>(undefined);
+  useEffect(() => {
+    if (!showAiOffline) { if (aiOfflineToast.current !== undefined) toast.dismiss(aiOfflineToast.current); return; }
+    aiOfflineToast.current = toast.warning("AI offline. Search still works.", {
+      duration: Infinity, icon: <CloudAlert aria-hidden className="size-4" />,
+      action: { label: "Settings", onClick: () => { returnFocus.current = searchInput.current; setPanel("settings"); } },
+      cancel: { label: <><X aria-hidden className="size-4" /><span className="sr-only">Dismiss AI offline notice</span></>, onClick: () => { setAiState(state => ({ ...state, dismissed: true })); requestAnimationFrame(() => searchInput.current?.focus()); } },
+    });
+  }, [showAiOffline, setPanel]);
+  const showNoResults = !empty && !panel && !busy && !!query.trim() && query.trim() === submittedQuery && dismissedSearch !== query && (tagView === "your-tags" ? lit : found)?.size === 0;
+  const noResultsToast = useRef<string | number | undefined>(undefined);
+  useEffect(() => {
+    if (noResultsToast.current !== undefined) toast.dismiss(noResultsToast.current);
+    if (!showNoResults) return;
+    noResultsToast.current = toast.info("No results found.", {
+      duration: Infinity, icon: <Search aria-hidden className="size-4" />,
+      cancel: { label: <><X aria-hidden className="size-4" /><span className="sr-only">Dismiss no results notice</span></>, onClick: () => { setDismissedSearch(query); requestAnimationFrame(() => searchInput.current?.focus()); } },
+    });
+  }, [showNoResults, query]);
+  useEffect(() => () => { if (aiOfflineToast.current !== undefined) toast.dismiss(aiOfflineToast.current); if (noResultsToast.current !== undefined) toast.dismiss(noResultsToast.current); }, []);
   const addProps = {
     existingTags: library?.existingTags,
     library: items, // duplicates are caught before anything is sent (D-141)
@@ -497,7 +531,7 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
       )}
       {/* The empty canvas has one action, Add, and it's already centre stage: no dock (D-140). */}
       {!empty && <div className="absolute inset-x-0 bottom-0 z-10 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-6">
-        <div className="workspace-dock-shell relative isolate mx-auto w-full" data-mode="composer">
+        <div ref={toastDock} className="workspace-dock-shell relative isolate mx-auto w-full" data-mode="composer">
         {populated && <DockAura active={busy || keepAura} animated={backgroundMotion} height={!panel ? searchHeight : undefined} />}
         {/* D-121: Add turns the dock into a pill; the dock's buttons come back when it closes. */}
         <AddDialog
@@ -507,17 +541,6 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
           onOpenChange={(open) => (open ? openPanel("add") : (setPanel(null), requestAnimationFrame(() => returnFocus.current?.focus())))}
         />
         {!panel && library?.askToShare && <SharePrompt />}
-        {!panel && aiReady === false && !aiNoticeDismissed && <div role="status" aria-label="AI offline" className="workspace-notice mx-auto mb-2 flex w-fit max-w-full items-center gap-2 rounded-xl border p-1.5 text-xs">
-          <CloudAlert aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-          <span>AI offline. Search still works.</span>
-          <Button variant="outline" size="xs" onClick={addProps.onSettings}>Settings</Button>
-          <Button variant="ghost" size="icon-xs" aria-label="Dismiss AI offline notice" onClick={() => { setAiState((state) => ({ ...state, dismissed: true })); searchInput.current?.focus(); }}><X aria-hidden /></Button>
-        </div>}
-        {!panel && !busy && query.trim() && query.trim() === submittedQuery && dismissedSearch !== query && (tagView === "your-tags" ? lit : found)?.size === 0 && <div role="status" aria-label="No search results" className="workspace-notice mx-auto mb-2 flex w-fit max-w-full items-center gap-2 rounded-xl border p-1.5 text-xs">
-          <Search aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-          <span>No results found.</span>
-          <Button variant="ghost" size="icon-xs" aria-label="Dismiss no results notice" onClick={() => { setDismissedSearch(query); searchInput.current?.focus(); }}><X aria-hidden /></Button>
-        </div>}
         {asking && <p role="status" className="sr-only">Your AI is reading it…</p>}
         <div hidden={panel === "add"}>
           <SearchComposer value={query} onChange={updateQuery} onSubmit={() => void submitSearch()} pending={asking || !!searchOperation.operation} onStop={()=>void searchOperation.stop()} stopping={searchOperation.operation?.status==="cancel_requested"}

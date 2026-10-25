@@ -679,11 +679,11 @@ test("new AI connection card and search stay usable", async ({ page }) => {
 test("AI offline notice opens Settings and stays dismissed during search", async ({ page }) => {
   await page.goto("/tokens#workspace");
   await page.getByRole("radio", { name: "Popular", exact: true }).click();
-  const notice = page.getByRole("status", { name: "AI offline", exact: true });
+  const notice = page.locator("[data-sonner-toast]").filter({hasText:"AI offline. Search still works."});
   const search = page.getByRole("toolbar", { name: "Canvas tools" }).getByRole("searchbox");
   await expect(notice).toBeVisible();
   await expect(notice).toHaveCSS("backdrop-filter", "blur(20px) saturate(1.1)");
-  await expect(notice).toHaveCSS("padding", "6px");
+  await expect(notice).toHaveCSS("padding", "8px 12px");
   await expect(page.getByRole("toolbar").getByRole("button", { name: "AI unavailable", exact: true })).toHaveCount(0);
   await notice.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Settings", exact: true })).toBeVisible();
@@ -776,7 +776,7 @@ test("search shows matches on canvas and only notifies for no results", async ({
   await page.goto("/tokens#workspace");
   await page.getByRole("radio", { name: "Popular", exact: true }).click();
   const search = page.getByRole("toolbar", { name: "Canvas tools" }).getByRole("searchbox");
-  const notice = page.getByRole("status", { name: "No search results", exact: true });
+  const notice = page.locator("[data-sonner-toast]").filter({hasText:"No results found."});
   await search.fill("motion");
   await expect(page.locator(".workspace")).toHaveAttribute("data-loading", "false");
   await expect(page.getByText(/^\d+ links? match/)).toHaveCount(0);

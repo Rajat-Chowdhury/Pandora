@@ -1,0 +1,50 @@
+import { expect, test } from "@playwright/test";
+import samples from "../lib/landing-samples.json";
+
+for (const width of [390, 1280]) test(`processing preview adds a node and searches locally at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 1000 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const writes: string[] = [];
+  page.on("request", request => { if (request.method() === "POST") writes.push(request.url()); });
+  await page.goto("/tokens/glow");
+  const workspace = page.getByRole("region", { name: "Processing glow preview" });
+  const list = workspace.getByRole("list", { name: "Saved inspirations" });
+  await expect(list.getByRole("link")).toHaveCount(8);
+  await expect(workspace).toHaveAttribute("data-loading", "true");
+  await expect(workspace.locator(".workspace-aura")).toHaveCSS("opacity", "0.18");
+  await expect(workspace.getByRole("button", { name: "Stop Add", exact: true })).toBeVisible();
+  await page.screenshot({ path: `test-results/processing-add-${width}.png` });
+  await page.getByRole("button", { name: "Finish preview", exact: true }).click();
+  await expect(list.getByRole("link")).toHaveCount(9);
+  await expect(list.getByRole("link", { name: samples[8].title, exact: true })).toHaveCount(1);
+  await expect(workspace.locator(".workspace-aura")).toHaveCSS("opacity", "0");
+  await page.getByRole("button", { name: "Search running", exact: true }).click();
+  await expect(workspace.locator("[data-node-preview]")).toHaveCount(0);
+  await expect(workspace.getByRole("button", { name: "Stop search", exact: true })).toBeVisible();
+  await expect(workspace.locator(".workspace-aura")).toHaveCSS("opacity", "0.18");
+  await page.screenshot({ path: `test-results/processing-search-${width}.png` });
+  await page.getByRole("button", { name: "Finish preview", exact: true }).click();
+  await expect(workspace.getByRole("status")).toHaveText("Search complete: motion matches highlighted");
+  await expect(workspace).toHaveAttribute("data-loading", "false");
+  await page.getByRole("button", { name: "Adding a node", exact: true }).click();
+  await workspace.getByRole("button", { name: "Stop Add", exact: true }).click();
+  await expect(workspace.getByRole("status")).toHaveText("Preview stopped");
+  await expect(list.getByRole("link")).toHaveCount(8);
+  await page.getByRole("button", { name: "Search running", exact: true }).click();
+  await workspace.getByRole("button", { name: "Stop search", exact: true }).click();
+  await expect(workspace.getByRole("status")).toHaveText("Preview stopped");
+  await expect(workspace).toHaveAttribute("data-loading", "false");
+  expect(writes).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("the landing collection ignores workspace changes and resets to its fixed sample", async ({ page }) => {
+  await page.goto("/");
+  const list = page.locator(".landing-demo").getByRole("list", { name: "Saved inspirations" });
+  await expect(list.getByRole("link")).toHaveCount(samples.length);
+  const before = await list.getByRole("link").evaluateAll(links => links.map(link => link.getAttribute("href")));
+  await page.evaluate(() => window.dispatchEvent(new Event("pandora:workspace-changed")));
+  await page.reload();
+  await expect(list.getByRole("link")).toHaveCount(samples.length);
+  expect(await list.getByRole("link").evaluateAll(links => links.map(link => link.getAttribute("href")))).toEqual(before);
+});

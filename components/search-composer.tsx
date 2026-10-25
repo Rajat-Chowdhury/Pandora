@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowUp, Square, Maximize, Maximize2, Minimize2, Plus, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { TooltipHint } from "@/components/ui/tooltip";
 
 export function SearchComposer({ value, onChange, onSubmit, pending, onStop, stopping=false, onAdd, onFilters, filtersOpen, onFit, canFit, inputRef, dockRef, onHeight, children }: {
   value: string;
@@ -63,7 +64,7 @@ export function SearchComposer({ value, onChange, onSubmit, pending, onStop, sto
     style={multiline ? { borderRadius: "var(--workspace-composer-radius)" } : undefined}>
     {ripple && <span key={ripple.id} aria-hidden className="workspace-add-ripple" style={{ left: ripple.x, top: ripple.y }} onAnimationEnd={() => setRipple(null)} />}
     <form aria-label="Search inspirations" className={`relative flex items-end gap-2 ${multiline ? "flex-wrap" : ""}`} onSubmit={(event) => { event.preventDefault(); submit(); }}>
-      <Button ref={add} type="button" className="workspace-add-opener glow-ring h-10 shrink-0 gap-1.5 rounded-full px-3.5" aria-label="Add new" title="Add new" aria-haspopup="dialog" onClick={onAdd}><Plus aria-hidden /><span className="relative -top-px">Add</span></Button>
+      <Button ref={add} type="button" className="workspace-add-opener glow-ring h-10 shrink-0 gap-1.5 rounded-full px-3.5" aria-label="Add new"  aria-haspopup="dialog" onClick={onAdd}><Plus aria-hidden /><span className="relative -top-px">Add</span></Button>
       <label htmlFor="workspace-search" className="sr-only">Search inspirations</label>
       <textarea ref={inputRef} id="workspace-search" role="searchbox" aria-multiline="true" aria-describedby="workspace-search-hint" data-slot="composer"
         value={value} rows={1} spellCheck={false} enterKeyHint="send" placeholder="Search…"
@@ -77,9 +78,9 @@ export function SearchComposer({ value, onChange, onSubmit, pending, onStop, sto
       </Button>}
       <div ref={actions} className="ml-auto flex shrink-0 items-center gap-2">
         {children}
-        <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="Filters" title="Filters" disabled={!onFilters} aria-haspopup="dialog" aria-expanded={filtersOpen} onClick={onFilters}><SlidersHorizontal aria-hidden /></Button>
-        <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="Reset view" title="Fit all nodes, or the current search and filter matches" disabled={!canFit} onClick={onFit}><Maximize aria-hidden /></Button>
-        {pending ? <Button type="button" variant="ghost" size="icon" className="size-10" aria-label={stopping?"Stopping search":"Stop search"} disabled={stopping} onClick={onStop}><Square aria-hidden className="size-3.5 fill-current" /></Button> : hasText && <Button ref={send} type="submit" size="icon" className="workspace-add size-10 overflow-hidden rounded-full" aria-label="Send search query" title="Send query (Enter)" disabled={pending} aria-busy={pending} onPointerMove={(event) => {
+        <Button type="button" variant="ghost" size="icon" className="size-10" aria-label="Filters"  disabled={!onFilters} aria-haspopup="dialog" aria-expanded={filtersOpen} onClick={onFilters}><SlidersHorizontal aria-hidden /></Button>
+        <TooltipHint content="Fit all nodes, or the current search and filter matches" delayDuration={1000}><Button type="button" variant="ghost" size="icon" className="size-10" aria-label="Reset view" disabled={!canFit} onClick={onFit}><Maximize aria-hidden /></Button></TooltipHint>
+        {pending ? <Button type="button" variant="ghost" size="icon" className="size-10" aria-label={stopping?"Stopping search":"Stop search"} disabled={stopping} onClick={event => { event.preventDefault(); onStop?.(); }}><Square aria-hidden className="size-3.5 fill-current" /></Button> : hasText && <Button ref={send} type="submit" size="icon" className="workspace-add size-10 overflow-hidden rounded-full" aria-label="Send search query"  disabled={pending} aria-busy={pending} onPointerMove={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
           event.currentTarget.style.setProperty("--pointer-x", `${event.clientX - box.left}px`);
           event.currentTarget.style.setProperty("--pointer-y", `${event.clientY - box.top}px`);

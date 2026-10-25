@@ -6,6 +6,7 @@ import { refreshWorkspace } from "@/lib/tab-sync";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { undoToastOptions } from "@/lib/undo-toast";
 import { deleteItems, previewLink, saveItem, type LinkPreview } from "@/app/app/actions";
 import { addWithAi, getAiStatus } from "@/app/app/ai-actions";
 import { AddTextField } from "@/components/add-text-field";
@@ -164,13 +165,13 @@ export function AddDialog({ accountId, open, onOpenChange: setOpen, existingTags
   /** One Undo for everything an add saved, however many links that was. */
   const undoable = (message: string, ids: string[]) =>
     toast.success(message, {
-      duration: 10_000,
+      ...undoToastOptions(),
       action: {
         label: "Undo",
         onClick: async () => {
           const res = await deleteItems(ids);
           if ("error" in res) return void toast.error(res.error);
-          toast(ids.length === 1 ? "Removed it" : `Removed ${res.deleted} links`);
+          toast.success(ids.length === 1 ? "Removed it" : `Removed ${res.deleted} links`);
           refreshWorkspace(router);
         },
       },
@@ -214,7 +215,7 @@ export function AddDialog({ accountId, open, onOpenChange: setOpen, existingTags
   const finishBulk = (ids: string[], stopped: string, aiDown = "") => {
     if (stopped) toast.error(stopped);
     if (aiDown && ids.length) showManualTagHint();
-    if (!ids.length) return void (!stopped && toast("Nothing new to add: those links are already in your library."));
+    if (!ids.length) return void (!stopped && toast.info("Nothing new to add: those links are already in your library."));
     const had = alreadyCount.current ? ` · ${alreadyCount.current} already in your library` : "";
     captureAction("import_completed", ids.length);
     undoable(`${ids.length} link${ids.length === 1 ? "" : "s"} added${had}`, ids);
@@ -237,7 +238,7 @@ export function AddDialog({ accountId, open, onOpenChange: setOpen, existingTags
       const site = first.added[0];
       const parentId = site?.id ?? first.skipped[0]?.duplicateId;
       if (!site) {
-        toast("Already in your library");
+        toast.info("Already in your library");
         done();
         return parentId && onSaved?.(parentId);
       }
@@ -248,7 +249,7 @@ export function AddDialog({ accountId, open, onOpenChange: setOpen, existingTags
     } catch {
       if(operation.wasStopped(operationId))return;
       if (!navigator.onLine && queueAdd(href,accountId)) {
-        toast("You're offline. This link will be added when you're back.");
+        toast.info("You're offline. This link will be added when you're back.");
         done();
       } else setError("Couldn't reach Pandora. Check your connection and try again.");
     } finally {
@@ -271,7 +272,7 @@ export function AddDialog({ accountId, open, onOpenChange: setOpen, existingTags
     setFailures([]);
     if (!urls.length) {
       // Words but no link (D-212): say so in a toast and keep what was typed.
-      if (raw.trim()) toast("No asset found. Please attach a link to add.", { id: "add-no-link" });
+      if (raw.trim()) toast.info("No asset found. Please attach a link to add.", { id: "add-no-link" });
       return setError("");
     }
     if (urls.length > MAX_ADD) return setError(`Up to ${MAX_ADD} links at a time. Remove ${urls.length - MAX_ADD} and add again.`);
@@ -286,7 +287,7 @@ export function AddDialog({ accountId, open, onOpenChange: setOpen, existingTags
       if (extraTags.length) return setError("You’re offline. Keep this draft and submit when online to save its #tags.");
       if (fresh.length > 1) return setError("You're offline. Add one link at a time until you're back.");
       if (!queueAdd(fresh[0],accountId)) return setError("You're offline, and this browser can't keep the link. Try again when you're online.");
-      toast("You're offline. This link will be added when you're back.");
+      toast.info("You're offline. This link will be added when you're back.");
       return done();
     }
     if (fresh.length === 1) {

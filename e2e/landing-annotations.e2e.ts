@@ -105,7 +105,7 @@ test("visible headings replay every five seconds, while offscreen headings stay 
 
 test("auth errors use the shared glass surface", async ({ page }) => {
   await page.goto("/login?error=expired");
-  const alert = page.locator(".auth-page").getByRole("alert");
+  const alert = page.locator(".auth-error-toast");
   await expect(alert).toBeVisible();
   await expect(alert).toHaveCSS("backdrop-filter", /blur\(20px\)/);
   await expect(alert).toHaveCSS("border-radius", "12px");

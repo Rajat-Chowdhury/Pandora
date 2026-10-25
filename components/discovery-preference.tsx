@@ -29,7 +29,7 @@ export function DiscoveryPreference() {
         } catch { toast.error("Couldn't update community discovery. Try again."); }
       })} />
     </div>
-    <p id="discovery-description" className="text-xs leading-5 text-muted-foreground">Off by default. When enabled, new public links you save independently can contribute to monthly Popular recommendations. Imports and saves from Popular don’t count. Your notes, custom titles, tags and identity stay private. New recommendations are reviewed before publication. Turning this off removes your discovery signals. This setting saves immediately.</p>
+    <p id="discovery-description" className="text-xs leading-5 text-muted-foreground">Off by default. Help shape reviewed monthly Popular picks with new public links. Imports and Popular saves don’t count. Notes, titles, tags and identity stay private. Saves instantly; switching off removes your signals.</p>
     {error && <p role="status" className="text-xs text-muted-foreground">{error}</p>}
   </section>;
 }

@@ -14,7 +14,7 @@ async function closeInTitleRow(dialog: Locator) {
   await expect(close).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 }
 
-for (const width of [390, 1280]) test(`editable profile and polished utility panels at ${width}px`, async ({ page }) => {
+for (const width of [360, 390, 559, 560, 1280]) test(`editable profile and polished utility panels at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 1000 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   let saved: unknown[] | undefined;
@@ -60,9 +60,29 @@ for (const width of [390, 1280]) test(`editable profile and polished utility pan
     await expect(editor.getByRole("button", { name, exact: true })).toHaveCSS("background-image", "none");
   }
   await expect(editor.getByText("Choose up to 5. Changing your interests keeps all your saved links and tags.", { exact: true })).toBeVisible();
+  if(width<560){
+    const grid=editor.locator(".profile-avatar-grid"),body=editor.locator("[data-popup-body]");
+    await expect(grid).toHaveCSS("scrollbar-width","none");
+    const gridBounds=(await grid.boundingBox())!,bodyBounds=(await body.boundingBox())!;
+    expect(Math.abs(gridBounds.x-bodyBounds.x)).toBeLessThan(1);
+    expect(Math.abs(gridBounds.x+gridBounds.width-bodyBounds.x-bodyBounds.width)).toBeLessThan(1);
+    expect(await body.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  }
   const selectedPortrait = editor.getByRole("img", { name: "Selected profile picture", exact: true });
   await expect(editor.getByRole("button", { name: "Show others", exact: true })).toHaveCount(0);
   await expect(editor.getByRole("radio")).toHaveCount(16);
+  if(width<560){
+    const strip=editor.locator(".profile-avatar-grid"),last=editor.getByRole("radio",{name:"Picture 16",exact:true});
+    expect(await strip.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
+    await last.locator("..").click();
+    await expect(last).toBeChecked();
+    expect(await strip.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);
+    const outer=(await strip.boundingBox())!,choice=(await last.locator("..").boundingBox())!;
+    expect(choice.x).toBeGreaterThanOrEqual(outer.x);
+    expect(choice.x+choice.width).toBeLessThanOrEqual(outer.x+outer.width);
+    await last.press("ArrowRight");
+    await expect(editor.getByRole("radio",{name:"Picture 1",exact:true})).toBeChecked();
+  }
   for (const option of await editor.locator('label:has(input[name="avatar"])').all()) expect((await option.boundingBox())!.width).toBeGreaterThanOrEqual(44);
   expect((await selectedPortrait.boundingBox())!.width).toBeGreaterThanOrEqual(width < 640 ? 128 : 160);
   expect((await selectedPortrait.boundingBox())!.y).toBeLessThan((await editor.getByLabel("What should we call you?", { exact: true }).boundingBox())!.y);
@@ -94,6 +114,10 @@ for (const width of [390, 1280]) test(`editable profile and polished utility pan
   await expect(settings.getByText("57 of 60 uses left today", { exact: true })).toBeVisible();
   await expect(settings.locator("details")).toHaveAttribute("open", "");
   await expect(settings.getByRole("button", { name: "Test OpenRouter" })).toBeVisible();
+  const removeProvider=settings.getByRole("button",{name:"Remove OpenRouter",exact:true});
+  await removeProvider.hover();
+  await expect(removeProvider).not.toHaveAttribute("title");
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
   await settings.locator("summary").click();
   await expect(settings.locator("details")).not.toHaveAttribute("open");
   await expect(settings.getByText(/Motion follows your device/)).toHaveCount(0);
@@ -155,6 +179,9 @@ test("like buttons stay ghost when selected and gain only a subtle hover backgro
   await page.goto("/");
   const heart = page.locator("#how-favourite [data-favorite-toggle]");
   await heart.scrollIntoViewIfNeeded();
+  await heart.hover();
+  await expect(heart).not.toHaveAttribute("title");
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
   await expect(heart).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(heart).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
   await heart.hover();

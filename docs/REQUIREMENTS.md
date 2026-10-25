@@ -203,3 +203,41 @@ Use the app Display 60 Inter 400 font for a large, flat translucent white 404 wi
 ### Demo startup and recovery reflection (D-379)
 
 The hero sample shows a local static graph without spinner/loading copy until its interactive layout is ready. The flat 404 has a slight edge reflection following the actual background mesh, frozen for reduced motion; retain no pointer response or 3D extrusion.
+
+### Footer links (D-380)
+
+Footer copyright/legal links align left and icon-only LinkedIn/Portfolio links align right. Both temporarily use a circular white LinkedIn glyph; Portfolio icon awaits the user's replacement. No pill chrome or visible labels; preserve accessible names, safe external tabs, focus visibility and mobile wrapping.
+
+D-381 footer refinement: desktop legal links left/copyright centered/social icons right; mobile rows social, legal, copyright, all centered. Legal hover/focus matches header navigation. Social glyphs fill 36px square containers matching legal button height; no social pill chrome.
+
+D-382/D-383: avatar choices wrap on phones without horizontal scrolling/clipping; Portfolio uses a white heart. Undo actions show an expiry-synchronized shrinking bar with reduced-motion steps, preserving existing action duration and pause/deletion semantics.
+
+D-384–D-386 supersede earlier provisional choices: Portfolio is a white circle with transparent heart cutout. Phone avatars retain horizontal swipe/keyboard scrolling with a hidden scrollbar, complete fitted columns at rest and padded rings; desktop remains eight columns. Discovery copy is concise while preserving consent, exclusions, privacy and opt-out facts.
+
+Notification presentation (D-388): all transient toasts and persistent workspace status notices share round geometry, spacing, typography and action treatment. Undo countdowns stay attached to the toast bottom while hovering, without changing expiry semantics.
+
+D-389 supersedes earlier bare/cutout footer icon choices: LinkedIn and Portfolio use rounded outlined icon-only buttons with centered filled symbols. Countdown toast actions are solid white with dark text.
+
+D-390: toasts sit 12px above the current toolbar/composer without overlapping it; spacing follows phone wrapping and expanded content. Footer social icons have LinkedIn and Portfolio hover labels.
+
+D-391: OAuth errors on sign-in/signup appear in the shared bottom toast, with a red border, icon and text, rather than an inline form warning.
+
+D-392–D-394: hover help uses the shared arrow tooltip while preserving image alternatives and accessible labels. Every toast has a relevant icon and shrinks to content within its viewport cap. Phone avatar gutter bleed applies only to Profile, onboarding keeps its own inset and five choices stay within the existing size range, and desktop remains eight columns.
+
+D-395/D-396 supersede D-392 for the Add/Search toolbar and favourite hearts: no hover help on those controls; keep their accessible names and preserve AI status hints. Social/account/status hover help retains the shared tooltip.
+
+D-397: ghost buttons suppress title-based hover hints app-wide, preserving accessible names; explicit AI status and social link hints remain.
+
+D-398 adds one toolbar exception: Fit all nodes/current matches uses a shared tooltip after one second of hover.
+
+D-399: phone onboarding avatar choices also extend into their own 16px side gutters; Profile retains 24px gutters and desktop remains unchanged.
+
+D-400/D-401: phone onboarding scroller reaches actual viewport edges with avatar-column size caps, and all content-sized toasts are horizontally centered on phone as well as desktop.
+
+D-402: OfflineSync feedback shares the bottom-center toast stack; no top offline banner. Maintain one persistent status per sync state, with Retry where applicable; simultaneous messages stack with an 8px gap.
+
+D-403: timed toast countdowns use the shared brand gradient.
+
+Landing demo isolation (D-405): `/` always shows the checked-in sample graph for signed-in and signed-out visitors. Account edits, deletes, offline queues and synchronization never provide its nodes; sample changes require a manual source edit. Authentication remains required for `/app`.
+
+Processing review (D-406): `/tokens/glow` uses the shared graph and composers to demonstrate pending Add/search and their completed results without account mutations or AI usage. Recovered pending operations retain the same dock glow as newly started operations.

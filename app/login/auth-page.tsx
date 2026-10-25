@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { LoginForm, type AuthMode } from "./login-form";
 import { AuthGlow } from "./auth-glow";
+import { AuthErrorNotice } from "./auth-error-notice";
 import "./auth.css";
 
 // Static shell prerenders; only the part that reads ?next / ?error streams in.
@@ -36,11 +37,7 @@ async function AuthContent({ mode, searchParams }: { mode: AuthMode; searchParam
   const { next, error } = await searchParams;
   return (
     <>
-      {error && (
-        <p role="alert" className="auth-alert mb-6 rounded-xl border border-destructive/30 p-4 text-sm leading-6 text-destructive" style={{ backdropFilter: "var(--surface-glass-filter)", WebkitBackdropFilter: "var(--surface-glass-filter)" }}>
-          ✕ That sign-in didn&apos;t go through. Please choose your account and try again.
-        </p>
-      )}
+      {error && <AuthErrorNotice />}
       <LoginForm key={mode} mode={mode} next={typeof next === "string" ? next : undefined} />
       {(mode === "signin" || mode === "signup") && <p className="auth-footer">
         {mode === "signin" ? "New to Pandora? " : "Already have an account? "}

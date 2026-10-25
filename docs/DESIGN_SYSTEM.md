@@ -363,3 +363,23 @@ Google appears above credentials at 768px and wider, below them on phones. Passw
 **Composer tag focus/prompt (D-365):** the Add tags input has no individual focus outline; the composer focus-within border remains the focus indicator. Prompt: Start typing #tag or #tag/nested to add tags. Shared by live composers and landing demos.
 
 **Explicit tag selection (D-366):** entering tag edit mode focuses the Select tags field without opening its list. Field/arrow clicks toggle suggestions; typing, ArrowDown or Enter on an empty closed field opens it. Retag with AI remains visible before selection. Shared by app and landing editors.
+
+**Notification consistency (D-388):** toast and persistent status surfaces use --notification-radius (12px), 8px/12px padding, 8px gaps, 12px text and 16px Lucide outline icons. Neutral messages remain icon-free; semantic symbols remain distinct. Actions share neutral outlined 28px controls with --radius (8px) corners and visible keyboard focus. Undo bars occupy the content pseudo-element at the bottom inside the curved corners, leaving Sonner's hover bridge untouched. Existing expiry and reduced-motion behavior remain.
+
+**Footer and timed action emphasis (D-389):** footer socials reuse brand-outline in 44px circles with centered 20px filled LinkedIn/heart glyphs. Countdown toast action buttons use --heading-foreground white fill and --background dark text; neutral untimed actions remain outlined.
+
+**Toast placement (D-390):** bottom toast offset follows the dock shell height plus its existing safe-area padding and a 12px gap. Recalculate for composer expansion, wrapping and notices; reset on leaving the workspace. Footer social links expose LinkedIn/Portfolio native hover titles.
+
+**OAuth feedback (D-391):** auth-error-toast shares notification geometry and glass surface, with --destructive border, icon and text. Preserve the exact retry message; remove the inline auth-alert.
+
+**Hints and toast density (D-392/D-393):** reuse TooltipHint/TooltipContent for native-title replacements, including footer icons. Use content-sized centered toasts within the viewport width cap, semantic icons for status and RotateCcw/Trash2 for restore/delete. **Phone avatars (D-394):** Profile-only gutter bleed excludes onboarding; cap the onboarding phone picker at 376px. Desktop picker styles are unchanged.
+
+**Quiet controls (D-395/D-396):** no hover tooltip on Add/Search toolbar actions or favourite hearts. Preserve accessible labels, selected/pressed state and AI active/inactive help.
+
+**Onboarding avatar overflow (D-399):** phone onboarding uses -16px strip margins with 16px horizontal/scroll padding. Profile uses its own -24px/24px rule. Keep swipe and outer-viewport clipping; avoid clipping at the form inset. Desktop styles remain unchanged.
+
+**Final phone corrections (D-400/D-401):** onboarding strips span the phone viewport while individual columns cap at 64px. Center Sonner's viewport-safe container at 50% before centering each content-sized toast; do not retain the library's full-width mobile container with an extra 16px left offset. Fit is the sole toolbar action tooltip, delayed 1000ms; ghost/favourite actions have none.
+
+**Unified stack (D-402):** use one bottom-center Sonner toaster with up to five visible entries and 8px gaps. OfflineSync's persistent status updates in place under offline-sync rather than rendering a top banner. Preserve hover/expiry behavior.
+
+**Countdown colour (D-403):** use --brand-gradient on the shared Undo countdown instead of a solid blue. Existing timing and motion behavior remain unchanged.

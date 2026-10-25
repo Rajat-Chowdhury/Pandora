@@ -34,6 +34,11 @@ test("offline favourites survive reload, mirror to a second tab and replay after
   await heart.click();
   await expect(page.getByRole("button",{name:"Remove “Motion reference” from favourites",exact:true})).toHaveAttribute("aria-pressed","true");
   await expect(page.getByText("Offline. Edits stay on this device.",{exact:true})).toBeVisible();
+  await expect(page.locator("[data-sonner-toaster]")).toHaveCount(1);
+  await expect(page.locator("[data-sonner-toaster]")).toHaveAttribute("data-y-position","bottom");
+  expect(await page.locator("[data-sonner-toast]").count()).toBeGreaterThan(1);
+  await expect(page.locator('.workspace-notice.fixed.top-20')).toHaveCount(0);
+  await page.screenshot({path:"test-results/offline-bottom-stack.png"});
   // Reload the fixture once online while holding replay, then disconnect again.
   server.pause("replayEdit");
   await context.setOffline(false);
@@ -158,4 +163,14 @@ test("phone drags starting on a node pan the graph",async({browser})=>{
   await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
   await expect.poll(async()=>{const end=await camera();return Math.hypot(end.x-start.x,end.y-start.y);}).toBeGreaterThan(20);
   await context.close();
+});
+
+test("a recovered search operation keeps the processing glow active",async({page,context})=>{
+  await actions(context);
+  await context.route("**/api/workspace-operation*",route=>route.fulfill({json:{operations:[{id:"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",kind:"search",status:"running",charged:false}]}}));
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("/tokens/workspace");
+  await expect(page.getByRole("button",{name:"Stop search",exact:true})).toBeVisible();
+  await expect(page.locator(".workspace")).toHaveAttribute("data-loading","true");
+  await expect(page.locator(".workspace-aura")).toHaveCSS("opacity","0.18");
 });

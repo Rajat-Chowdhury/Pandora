@@ -53,7 +53,7 @@ function Details({ item, items, links, existingTags, rootColors, onShow }: Omit<
     start(async () => {
       const res = await fn();
       if ("error" in res) return void toast.error(res.error);
-      if (done) toast("queued" in res ? "Edit queued for sync" : done);
+      if (done) toast.info("queued" in res ? "Edit queued for sync" : done);
       refreshWorkspace(router);
     });
   const saveText = (field: "title" | "note", value: string) => (field === "title" ? value.trim() !== item.title : value.trim() !== (item.note ?? "")) && run(() => updateItem(item.id, { [field]: value }));
@@ -77,7 +77,7 @@ function Details({ item, items, links, existingTags, rootColors, onShow }: Omit<
       <div className="space-y-1.5">
         <p className="text-xs text-muted-foreground">Tags</p>
         <fieldset disabled={retagging}><TagInput value={tags} onChange={setTags} existing={existingTags} rootColors={roots} /></fieldset>
-        <RetagButton retagging={retagging} stopping={stopping} disabled={busy} onClick={()=>void runRetag(next=>{setTags(next);toast("Tags updated with AI");refreshWorkspace(router);})}/>
+        <RetagButton retagging={retagging} stopping={stopping} disabled={busy} onClick={()=>void runRetag(next=>{setTags(next);toast.success("Tags updated with AI");refreshWorkspace(router);})}/>
         {tags.join() !== item.tags.join() && (
           <Button size="sm" disabled={busy || retagging} onClick={() => run(() => setItemTags(item.id, tags), "Tags saved")}>
             Save tags

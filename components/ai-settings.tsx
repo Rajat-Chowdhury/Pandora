@@ -1,4 +1,5 @@
 "use client";
+import { TooltipHint } from "@/components/ui/tooltip";
 
 import { ChevronRight, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
@@ -124,7 +125,7 @@ export function AiSettings({ account }: { account: string }) {
       {(connections.length > 0 || adding) && <ol aria-label="AI connections" aria-busy={checking} className="space-y-2">
         {connections.map((c) => (
           <ConnectionCard key={c.provider} provider={c.provider} disabled={busy || checking || loadFailed} selected={selected === c.provider} onSelect={() => choose(c.provider)} status={
-            <span title={c.status === "error" && !checking && !loadFailed ? c.lastError ?? undefined : undefined} className={`ml-auto inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] ${checking || loadFailed || c.status === "ok" ? "bg-muted text-foreground" : "border-destructive/30 bg-destructive/10 text-destructive"}`}>{checking ? <><Breathe size={12} />Connecting</> : loadFailed ? "Not checked" : c.status === "ok" ? selected === c.provider ? "Selected" : "Ready" : /credit|quota/i.test(c.lastError ?? "") ? "Out of credits" : /rate.?limit/i.test(c.lastError ?? "") ? "Rate limited" : "Not working"}</span>
+            <TooltipHint content={c.status === "error" && !checking && !loadFailed ? c.lastError ?? undefined : undefined}><span  className={`ml-auto inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] ${checking || loadFailed || c.status === "ok" ? "bg-muted text-foreground" : "border-destructive/30 bg-destructive/10 text-destructive"}`}>{checking ? <><Breathe size={12} />Connecting</> : loadFailed ? "Not checked" : c.status === "ok" ? selected === c.provider ? "Selected" : "Ready" : /credit|quota/i.test(c.lastError ?? "") ? "Out of credits" : /rate.?limit/i.test(c.lastError ?? "") ? "Rate limited" : "Not working"}</span></TooltipHint>
           }>
             {c.keyHint && <p className="text-xs text-muted-foreground">Key ••••{c.keyHint}</p>}
             <div>

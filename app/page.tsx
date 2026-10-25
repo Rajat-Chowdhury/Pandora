@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Instrument_Serif, Manrope } from "next/font/google";
 import Link from "next/link";
 import { siArc, siFirefoxbrowser, siGooglechrome, siSafari } from "simple-icons";
-import { Download, Network, Share2, Sparkles } from "lucide-react";
+import { Download, Heart, Network, Share2, Sparkles } from "lucide-react";
 import { LandingDemo } from "@/components/landing-demo";
 import { LandingAurora } from "@/components/landing-aurora";
 import { LandingMotion } from "@/components/landing-motion";
@@ -17,6 +17,9 @@ import { LandingMesh } from "@/components/landing-mesh";
 import { AiUsageInfo } from "@/components/ai-usage-info";
 import { SHARED_DAILY_CALLS } from "@/lib/ai-usage";
 import "./landing.css";
+
+const linkedInIcon = <svg aria-hidden="true" viewBox="6 6 13 13" className="size-5" fill="currentColor"><circle cx="8" cy="7.5" r="1.3"/><path d="M7 10h2v7H7zM11 10h2v1c.5-.8 1.2-1.2 2.2-1.2 2 0 2.8 1.3 2.8 3.4V17h-2.2v-3.4c0-1.1-.3-1.8-1.3-1.8s-1.4.7-1.4 1.8V17H11z"/></svg>;
+const portfolioIcon = <Heart aria-hidden="true" className="size-5" fill="currentColor" strokeWidth={0} />;
 
 export const metadata = {
   title: "Pandora: save design inspiration and find it again",
@@ -115,8 +118,16 @@ export default function Home() {
           <Button asChild variant="brand" size="brand-lg"><Link href="/signup">Get started</Link></Button>
           <Button asChild variant="brand-outline" size="brand-lg"><Link href="/login">Log in</Link></Button>
         </div>
-        <nav aria-label="Footer"><Link href="/privacy">Privacy policy</Link><Link href="/terms">Terms</Link><a href="/sitemap.xml">Sitemap</a></nav>
-        <p className="landing-footer-small">© 2026 Pandora</p>
+        <div className="landing-footer-bar">
+          <div className="landing-footer-legal">
+            <nav aria-label="Footer"><Link href="/privacy">Privacy policy</Link><Link href="/terms">Terms</Link><a href="/sitemap.xml">Sitemap</a></nav>
+          </div>
+          <p className="landing-footer-small">© 2026 Pandora</p>
+          <div className="landing-footer-socials" role="group" aria-label="Find Rajat online">
+            <Button asChild variant="brand-outline" size="icon" className="landing-social-link" title="LinkedIn"><a href="https://www.linkedin.com/in/rajat-chowdhury-b75755170/" aria-label="LinkedIn (opens in a new tab)" target="_blank" rel="noopener noreferrer">{linkedInIcon}</a></Button>
+            <Button asChild variant="brand-outline" size="icon" className="landing-social-link" title="Portfolio"><a href="https://rajatchowdhury.vercel.app/" aria-label="Portfolio (opens in a new tab)" target="_blank" rel="noopener noreferrer">{portfolioIcon}</a></Button>
+          </div>
+        </div>
       </div>
       <LandingBubble />
     </footer>

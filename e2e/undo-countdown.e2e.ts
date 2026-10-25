@@ -1,0 +1,57 @@
+import {expect,test} from "@playwright/test";
+
+for(const reduced of [false,true])test(`Undo countdown shrinks, pauses with hover and expires (${reduced?"reduced":"animated"})`,async({page})=>{
+  await page.emulateMedia({reducedMotion:reduced?"reduce":"no-preference"});
+  await page.goto("/#how-favourite");
+  const card=page.locator("#how-favourite .reference-card");
+  await card.getByRole("button",{name:/^Options for /}).click();
+  await page.getByRole("menuitem",{name:"Retag with AI",exact:true}).click();
+  const toast=page.locator(".undo-toast").first();
+  await expect(toast.getByRole("button",{name:"Undo",exact:true})).toBeVisible();
+  await expect(toast).toHaveCSS("border-radius","12px");
+  await expect(toast).toHaveCSS("padding","8px 12px");
+  await expect(toast).toHaveCSS("gap","8px");
+  await expect(toast.locator("[data-icon] svg")).toHaveCSS("width","16px");
+  await expect(toast.getByRole("button",{name:"Undo",exact:true})).toHaveCSS("border-radius","8px");
+  await expect(toast.getByRole("button",{name:"Undo",exact:true})).toHaveCSS("background-color","rgb(255, 255, 255)");
+  expect(await toast.evaluate(el=>getComputedStyle(el.querySelector("[data-content]")!,"::after").height)).toBe("3px");
+  expect(await toast.evaluate(el=>getComputedStyle(el.querySelector("[data-content]")!,"::after").backgroundImage)).toContain("linear-gradient");
+  expect(await toast.evaluate(el=>getComputedStyle(el.querySelector("[data-content]")!,"::after").bottom)).toBe("0px");
+  expect(await toast.evaluate(el=>getComputedStyle(el.querySelector("[data-content]")!,"::after").animationTimingFunction)).toBe(reduced?"steps(10)":"linear");
+  const scale=()=>toast.evaluate(el=>new DOMMatrixReadOnly(getComputedStyle(el.querySelector("[data-content]")!,"::after").transform).a);
+  const initial=await scale();
+  await expect.poll(scale,{timeout:3000}).toBeLessThan(initial-.05);
+  await toast.hover();
+  await expect.poll(()=>toast.evaluate(el=>getComputedStyle(el.querySelector("[data-content]")!,"::after").animationPlayState)).toBe("paused");
+  expect(await toast.evaluate(el=>getComputedStyle(el.querySelector("[data-content]")!,"::after").height)).toBe("3px");
+  expect(await toast.evaluate(el=>getComputedStyle(el.querySelector("[data-content]")!,"::after").bottom)).toBe("0px");
+  const paused=await scale();
+  await page.waitForTimeout(300);
+  expect(await scale()).toBeCloseTo(paused,2);
+  await page.screenshot({path:`test-results/undo-countdown-${reduced}.png`});
+  await page.mouse.move(0,0);
+  await page.evaluate(()=>{Object.defineProperty(document,"hidden",{configurable:true,value:true});document.dispatchEvent(new Event("visibilitychange"));});
+  await expect(toast).toHaveJSProperty("isConnected",true);
+  await expect.poll(()=>toast.evaluate(el=>getComputedStyle(el.querySelector("[data-content]")!,"::after").animationPlayState)).toBe("paused");
+  const hidden=await scale();
+  await page.waitForTimeout(300);
+  expect(await scale()).toBeCloseTo(hidden,2);
+  await page.evaluate(()=>{delete (document as unknown as {hidden?:boolean}).hidden;document.dispatchEvent(new Event("visibilitychange"));});
+  await expect(toast).toHaveCount(0,{timeout:12000});
+});
+
+for(const width of [390,1280])test(`Round toast action stays keyboard reachable at ${width}px`,async({page})=>{
+  await page.setViewportSize({width,height:800});
+  await page.goto("/tokens/undo");
+  const toast=page.locator(".undo-toast").first();
+  const undo=toast.getByRole("button",{name:"Undo",exact:true});
+  await undo.focus();
+  await expect(undo).toBeFocused();
+  expect(await undo.evaluate(el=>getComputedStyle(el).outlineStyle)).not.toBe("none");
+  const bounds=await toast.boundingBox();
+  expect(bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(width);
+  await page.screenshot({path:`test-results/round-toast-${width}.png`});
+  await undo.press("Enter");
+  await expect(page.getByText("Preview action undone",{exact:true})).toBeVisible();
+});

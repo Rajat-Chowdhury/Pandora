@@ -1,5 +1,5 @@
-import {expect,test} from "vitest";
-import {TabStore} from "./tab-sync";
+import {expect,test,vi} from "vitest";
+import {TabStore,refreshWorkspace} from "./tab-sync";
 test("mirrored fields converge, hydrate new tabs and do not echo received edits",()=>{
   const a=new TabStore("a"),b=new TabStore("b");let sent=0;
   a.send=m=>{sent++;b.receive(m);}; b.send=m=>{sent++;a.receive(m);};
@@ -17,4 +17,19 @@ test("an existing URL filter snapshot replaces a late tab's untouched defaults",
   a.read("filters",{tags:false});b.read("filters",{tags:true});
   a.connect(message=>b.receive(message));a.receive({type:"hello"});
   expect(b.read("filters",{tags:true})).toEqual({tags:false});
+});
+
+test("queued offline edits notify tabs without refreshing an unreachable page",()=>{
+  const refresh=vi.fn(),dispatchEvent=vi.fn();
+  vi.stubGlobal("window",{dispatchEvent});
+  try {
+    vi.stubGlobal("navigator",{onLine:false});
+    refreshWorkspace({refresh});
+    expect(refresh).not.toHaveBeenCalled();
+    expect(dispatchEvent.mock.calls[0][0].type).toBe("pandora:workspace-changed");
+    vi.stubGlobal("navigator",{onLine:true});
+    refreshWorkspace({refresh});
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(dispatchEvent).toHaveBeenCalledTimes(2);
+  } finally {vi.unstubAllGlobals();}
 });

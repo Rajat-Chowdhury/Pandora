@@ -5,6 +5,8 @@ import { NextResponse, type NextRequest } from "next/server";
 // Pages still verify the user themselves; this only saves a render.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
+  // The public demo is a checked-in collection, independent of the visitor's account.
+  if (request.nextUrl.pathname === "/") return response;
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -36,7 +38,7 @@ export async function proxy(request: NextRequest) {
   }
   if (!data && pathname === "/reset/new") return redirectTo("/reset");
 
-  if (data?.claims.sub && ["/", "/login", "/signup"].includes(pathname)) {
+  if (data?.claims.sub && ["/login", "/signup"].includes(pathname)) {
     const {data:profile}=await supabase.from("profiles").select("onboarded_at").eq("id",data.claims.sub).maybeSingle();
     if(profile?.onboarded_at)return redirectTo("/app");
   }

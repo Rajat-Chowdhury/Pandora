@@ -27,7 +27,7 @@ export function useWorkspaceOperation(kind:"add"|"search"|"retag", scope="") {
       if(result.error)return void toast.error(result.error);
       setStopped(operation.id);
       setOperation(current=>current?.id===operation.id?{...current,status:"cancel_requested",charged:result.charged}:current);
-      toast(result.charged?"Stopping. The completed AI answer already used one use.":"Stopping. No Pandora AI use was charged before this stop.");
+      toast.info(result.charged?"Stopping. The completed AI answer already used one use.":"Stopping. No Pandora AI use was charged before this stop.");
     } catch {toast.error("Could not stop this operation. Try again.");}
   };
   const wasStopped=(id:string)=>{let stopped=false;setStopped(value=>{stopped=value===id;return value;});return stopped;};

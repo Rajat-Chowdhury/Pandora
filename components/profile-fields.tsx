@@ -24,7 +24,7 @@ export function ProfileFields({ name, avatar, choices, interests, onName, onAvat
       <label htmlFor="display-name" className="block text-sm">What should we call you?</label>
       <Input id="display-name" name="displayName" value={name} onChange={e => onName(e.target.value)} maxLength={60} required autoComplete="name" disabled={disabled} className="h-12 text-base" />
     </div>
-    <fieldset disabled={disabled} className="min-w-0 space-y-3">
+    <fieldset disabled={disabled} className="profile-avatar-picker min-w-0 space-y-3">
       <legend className="text-sm">Choose your avatar</legend>
       <div className="profile-avatar-grid">
         {choices.map((choice, i) => <label key={choice} className="relative aspect-square min-w-0 cursor-pointer rounded-full has-checked:ring-2 has-checked:ring-foreground has-focus-visible:outline has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">

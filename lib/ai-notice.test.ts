@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 const { toast } = vi.hoisted(() => ({ toast: vi.fn() }));
-vi.mock("sonner", () => ({ toast }));
+vi.mock("sonner", () => ({ toast: { info: toast } }));
 import { announceAiResult, showManualTagHint } from "./ai-notice";
 afterEach(() => { vi.clearAllMocks(); vi.unstubAllGlobals(); });
 test("saved-without-AI help explains both retagging paths", () => {

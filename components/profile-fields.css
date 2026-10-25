@@ -1,3 +1,10 @@
-.profile-avatar-grid { display: grid; grid-auto-flow: column; grid-auto-columns: 52px; gap: 12px; padding: 4px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 4px; }
+.profile-avatar-picker { container-type: inline-size; }
+.profile-avatar-grid { --avatar-columns: 4; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--avatar-columns) - 1) * 12px) / var(--avatar-columns)); gap: 12px; padding: 4px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 4px; }
+.profile-avatar-grid::-webkit-scrollbar { display: none; }
 .profile-avatar-grid > label { scroll-snap-align: start; }
-@media (min-width: 560px) { .profile-avatar-grid { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; overflow: visible; } }
+@container (min-width: 280px) { .profile-avatar-grid { --avatar-columns: 5; } }
+@media (max-width: 559px) {
+  [data-popup-body]:not([data-onboarding-scroll]) .profile-avatar-grid { margin-inline: -24px; padding-inline: 24px; scroll-padding-inline: 24px; }
+  [data-onboarding-scroll] .profile-avatar-grid { grid-auto-columns: min(64px, calc((100% - (var(--avatar-columns) - 1) * 12px) / var(--avatar-columns))); margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; }
+}
+@media (min-width: 560px) { .profile-avatar-grid { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; margin-inline: 0; padding: 4px; overflow: visible; } }

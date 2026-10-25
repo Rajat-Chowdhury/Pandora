@@ -36,7 +36,7 @@ export function TagManager({ open, onOpenChange, tags, items, rootColors }: Prop
       if(!navigator.onLine)return void toast.error("Tag renaming and merging need a connection. Your draft is kept open.");
       const res = await fn().catch(()=>({error:"Couldn't reach Pandora. Your draft is kept open."}));
       if ("error" in res) return void toast.error(res.error);
-      toast(done);
+      toast.success(done);
       setEditing(null);
       refreshWorkspace(router);
     });

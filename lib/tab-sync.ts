@@ -41,6 +41,6 @@ export class TabStore {
 }
 
 export function refreshWorkspace(router:{refresh:()=>void}) {
-  router.refresh();
+  if(navigator.onLine)router.refresh();
   window.dispatchEvent(new Event("pandora:workspace-changed"));
 }

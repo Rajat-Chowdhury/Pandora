@@ -10,5 +10,5 @@ export function announceAiResult(res: unknown) {
 }
 
 export function showManualTagHint() {
-  toast("Saved without AI tagging", { id: "manual-tag-help", duration: 12_000, description: "When AI is available, open the card preview → More → Retag with AI, or click its tags (Add tags if empty) and choose Retag with AI." });
+  toast.info("Saved without AI tagging", { id: "manual-tag-help", duration: 12_000, description: "When AI is available, open the card preview → More → Retag with AI, or click its tags (Add tags if empty) and choose Retag with AI." });
 }

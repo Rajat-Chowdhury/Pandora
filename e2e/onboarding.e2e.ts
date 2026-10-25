@@ -65,7 +65,7 @@ for (const [width, height] of [[320, 568], [390, 600], [1280, 600]]) test(`onboa
 });
 
 // /tokens/welcome renders the first-run flow without an account (D-196); saving fails there by design.
-for (const width of [390, 1280]) test(`onboarding is keyboard-reachable and calm under reduced motion at ${width}px`, async ({ page }) => {
+for (const width of [360, 390, 431, 559, 560, 1280]) test(`onboarding is keyboard-reachable and calm under reduced motion at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 1000 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/tokens/welcome");
@@ -86,8 +86,27 @@ for (const width of [390, 1280]) test(`onboarding is keyboard-reachable and calm
   expect(portrait.y + portrait.height).toBeLessThan((await name.boundingBox())!.y);
   const options = page.locator('label:has(input[name="avatar"])');
   const optionBounds = await options.evaluateAll(labels => labels.map(label => ({ y: label.getBoundingClientRect().y, width: label.getBoundingClientRect().width })));
-  expect(new Set(optionBounds.map(bounds => bounds.y)).size).toBe(width < 560 ? 1 : 2);
+  const rows = new Set(optionBounds.map(bounds => bounds.y)).size;
+  expect(rows).toBe(width < 560 ? 1 : 2);
   expect(optionBounds.every(bounds => bounds.width >= 44 && bounds.width <= 64)).toBe(true);
+  if(width<560){
+    const strip=page.locator(".profile-avatar-grid"),last=page.getByRole("radio",{name:"Picture 16",exact:true});
+    const picker=page.locator(".profile-avatar-picker");
+    const stripBounds=(await strip.boundingBox())!,pickerBounds=(await picker.boundingBox())!;
+    expect(pickerBounds.x-stripBounds.x).toBeCloseTo(16,0);
+    expect(stripBounds.width-pickerBounds.width).toBeCloseTo(32,0);
+    expect(stripBounds.x).toBeCloseTo(0,0);
+    expect(stripBounds.x+stripBounds.width).toBeCloseTo(width,0);
+    expect(await strip.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
+    await last.locator("..").click();
+    await expect(last).toBeChecked();
+    expect(await strip.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);
+    const outer=(await strip.boundingBox())!,choice=(await last.locator("..").boundingBox())!;
+    expect(choice.x).toBeGreaterThanOrEqual(outer.x);
+    expect(choice.x+choice.width).toBeLessThanOrEqual(outer.x+outer.width);
+    await last.press("ArrowRight");
+    await expect(page.getByRole("radio",{name:"Picture 1",exact:true})).toBeChecked();
+  }
   for (const image of await options.locator("img").all()) await expect(image).toHaveAttribute("src", /\?static=1$/);
   await expect(page.getByRole("button", { name: "Show others" })).toHaveCount(0);
   await expect(options).toHaveCount(16);

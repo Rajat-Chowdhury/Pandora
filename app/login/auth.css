@@ -25,7 +25,6 @@
 
 .auth-form form:has(#login-status:empty) > button[type="submit"] { margin-bottom: 0; }
 
-.auth-alert { background: var(--surface-glass); box-shadow: inset 0 1px 0 color-mix(in oklch, var(--foreground) 10%, transparent), 0 12px 32px color-mix(in oklch, var(--background) 25%, transparent); }
 @media (width < 40rem) {
   .auth-form [data-slot="input"] { height: 52px; }
   .auth-form #password { padding-right: 56px; }

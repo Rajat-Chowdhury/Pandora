@@ -2,11 +2,11 @@
 import {createContext,useCallback,useContext,useEffect,useMemo,useState,type ReactNode} from "react";
 import {useRouter} from "next/navigation";
 import {toast} from "sonner";
+import {CloudOff, Info, Loader2} from "lucide-react";
 import {replayEdit} from "@/app/app/edit-actions";
 import * as online from "@/app/app/actions";
 import {readEdits,storeEdits,removeEdit,type ResourceEdit} from "@/lib/offline-edits";
 import {refreshWorkspace} from "@/lib/tab-sync";
-import {Button} from "@/components/ui/button";
 
 type Input=Pick<ResourceEdit,"item"|"field"|"value">;
 const Context=createContext<{edits:ResourceEdit[];enqueue:(edits:Input[])=>Promise<{ok:true;queued:true}|{error:string}>}|null>(null);
@@ -66,14 +66,20 @@ export function OfflineSync({account:givenAccount,snapshot,children}:{account?:s
     try {
       await storeEdits(input.map(edit=>({...edit,id:crypto.randomUUID(),at:new Date().toISOString(),account})));
       await reload();notify();
-      if(!navigator.onLine)toast("Edit kept on this device. It will sync when you reconnect.");
+      if(!navigator.onLine)toast.info("Edit kept on this device. It will sync when you reconnect.");
       return {ok:true,queued:true};
     } catch(error){return {error:error instanceof Error?error.message:"Couldn't keep this edit. Leave your draft open."};}
   },[account,notify,reload]);
-  return <Context.Provider value={account?{edits:visibleEdits,enqueue}:null}>{children}{account && (!connected || syncing || edits.length>0 || error) && <div role="status" aria-live="polite" className="workspace-notice fixed left-1/2 top-20 z-50 flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-2 rounded-xl border px-3 py-2 text-xs">
-    <span>{!connected?"Offline. Edits stay on this device.":syncing?"Reconnecting · syncing edits…":error||`${edits.length} edit${edits.length===1?"":"s"} waiting to sync`}</span>
-    {error && connected && <Button variant="ghost" size="sm" onClick={notify}>Retry</Button>}
-  </div>}</Context.Provider>;
+  useEffect(()=>{
+    if(!account || (connected && !syncing && !edits.length && !error)){toast.dismiss("offline-sync");return;}
+    toast.info(!connected?"Offline. Edits stay on this device.":syncing?"Reconnecting · syncing edits…":error||`${edits.length} edit${edits.length===1?"":"s"} waiting to sync`,{
+      id:"offline-sync",duration:Infinity,dismissible:false,
+      icon:!connected?<CloudOff aria-hidden className="size-4" />:syncing?<Loader2 aria-hidden className="size-4 motion-safe:animate-spin" />:<Info aria-hidden className="size-4" />,
+      action:error && connected?{label:"Retry",onClick:notify}:undefined,
+    });
+  },[account,connected,syncing,edits.length,error,notify]);
+  useEffect(()=>()=>{toast.dismiss("offline-sync");},[]);
+  return <Context.Provider value={account?{edits:visibleEdits,enqueue}:null}>{children}</Context.Provider>;
 }
 export function usePendingEdits(){return useContext(Context)?.edits??[];}
 export function useResourceActions() {

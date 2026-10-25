@@ -1,4 +1,5 @@
 "use client";
+import { TooltipHint } from "@/components/ui/tooltip";
 
 import { ChevronDown, XIcon } from "lucide-react";
 import { useRef, useState } from "react";
@@ -44,9 +45,9 @@ export function TagInput({ label = "Tags", value, onChange, existing, rootColors
               <span aria-hidden className="size-2 rounded-full" style={{ background: tagColor(tag, rootColors) }} />
             ) : (
               // The first tag sets the colour (D-11); this moves another one first (Phase 4, D-146).
-              <button type="button" onClick={() => onChange([tag, ...value.filter((t) => t !== tag)])} aria-label={`Use ${tag} for the colour`} title="Use this tag's colour" className="grid size-4 place-items-center rounded-full hover:bg-foreground/10">
+              <TooltipHint content="Use this tag's colour"><button type="button" onClick={() => onChange([tag, ...value.filter((t) => t !== tag)])} aria-label={`Use ${tag} for the colour`}  className="grid size-4 place-items-center rounded-full hover:bg-foreground/10">
                 <span aria-hidden className="size-2 rounded-full" style={{ background: tagColor(tag, rootColors) }} />
-              </button>
+              </button></TooltipHint>
             )}
             {tag}
             {i === 0 && value.length > 1 && <span className="text-muted-foreground">(colour)</span>}
