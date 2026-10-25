@@ -11,7 +11,7 @@ import { normalizeUrl, parseUrl } from "@/lib/url";
 
 type Fail = { error: string };
 export type LinkPreview = Preview & { url: string; duplicate: { id: string; title: string | null } | null };
-export type SaveInput = { url: string; title?: string; description?: string; note?: string; image?: string | null; favicon?: string | null; siteName?: string; tags: string[]; source?: "capture" | "import" | "popular"; /** Saved untagged while the AI was down; tag it when the AI is back (D-103). */ needsTag?: boolean; operationId?: string };
+export type SaveInput = { url: string; title?: string; description?: string; note?: string; image?: string | null; favicon?: string | null; siteName?: string; tags: string[]; source?: "capture" | "import" | "popular"; /** Saved untagged while the AI was down; tag it when the AI is back (D-103). */ needsTag?: boolean; operationId?: string; /** The AI's sentence on what the page looks like (D-415). */ visual?: string };
 
 async function session() {
   const supabase = await createClient();
@@ -93,7 +93,8 @@ async function saveItemInside(input:SaveInput): Promise<{id:string}|(Fail&{dupli
   const tagError = await attachTags(supabase, item.id, input.tags);
   const image = input.image ?? meta?.image;
   const thumb = image && !currentOperation()?.signal.aborted ? await storeThumbnail(supabase, userId, item.id, image) : null;
-  if (thumb) await supabase.from("items").update({ thumb_path: thumb }).eq("id", item.id);
+  const visual = clip(input.visual, 300);
+  if (thumb || visual) await supabase.from("items").update({ ...(thumb && { thumb_path: thumb.path, colors: thumb.colors.length ? thumb.colors : null }), ...(visual && { visual }) }).eq("id", item.id);
 
   return tagError ? { error: `Saved, but tags failed: ${tagError}` } : { id: item.id };
 }

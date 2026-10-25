@@ -19,7 +19,8 @@ test("capture stores content colours with the original image path, using the bou
   vi.stubEnv("SUPABASE_SECRET_KEY","server");vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL","https://db.test");
   const q={eq:()=>q,maybeSingle:async()=>({data:{id:"item"}})};
   const client={from:()=>({select:()=>q})};
-  const path = await storeThumbnail(client as never, "user", "item", "https://example.com/image.png");
+  const { path, colors } = (await storeThumbnail(client as never, "user", "item", "https://example.com/image.png"))!;
+  expect(colors).toHaveLength(2);
   expect(path).toMatch(/^user\/item-[0-9a-f]{6}-[0-9a-f]{6}\.webp$/);
   const palette = thumbnailPalette(path)!;
   expect(parseInt(palette.background.slice(5, 7), 16)).toBeGreaterThan(220);

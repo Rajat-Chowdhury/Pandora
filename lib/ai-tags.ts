@@ -99,7 +99,8 @@ export function tagBatchPrompt(
     ...(examples.length ? [`How this designer tags (recent links; follow their style and level of detail):\n${examples.map((e) => `- ${e.title} → ${e.tags.join(", ")}`).join("\n")}`] : []),
     `Pages:\n${pages.map((p, i) => `${i}: ${JSON.stringify(p)}`).join("\n")}`,
     ...(withImage.length ? [`Screenshots are attached in this order, one per page: ${withImage.map((i) => `page ${i}`).join(", ")}.`] : []),
-    'Answer exactly: {"pages": [{"i": 0, "existing": ["tag", ...], "new": [{"tag": "root/child", "closest_existing": "tag", "why_different": "short reason"}]}, ...]}',
+    'Answer exactly: {"pages": [{"i": 0, "visual": "one sentence", "existing": ["tag", ...], "new": [{"tag": "root/child", "closest_existing": "tag", "why_different": "short reason"}]}, ...]}',
+    '"visual" is one plain sentence (under 200 characters) on what the page looks like, for search: layout or page type, main colours, gradients, imagery, typography and style, e.g. "Dark landing hero with a blue-violet mesh gradient and a large serif headline". Describe it from the screenshot when one is attached; otherwise only what the text makes certain, or "" when you cannot tell.',
     `Tag every page. Use as many tags as the page needs to be described accurately (at most ${MAX_TAGS}). Reuse one new tag across pages rather than inventing near-synonyms.`,
   ].join("\n\n");
 }
@@ -120,5 +121,15 @@ export function pickBatch(raw: string, count: number, existing: string[]): strin
     budget -= fresh.length;
     known.push(...fresh);
     return tags;
+  });
+}
+
+/** Each page's "visual" sentence from a batch answer (D-415): one line, at most 300 characters, "" when missing. */
+export function pickVisuals(raw: string, count: number): string[] {
+  const pages = (json(raw) as { pages?: unknown } | null)?.pages;
+  return Array.from({ length: count }, (_, i) => {
+    const entry = Array.isArray(pages) ? pages.find((p) => (p as { i?: unknown })?.i === i) ?? pages[i] : null;
+    const visual = (entry as { visual?: unknown } | null)?.visual;
+    return typeof visual === "string" ? visual.replace(/\s+/g, " ").trim().slice(0, 300) : "";
   });
 }

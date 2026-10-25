@@ -17,3 +17,8 @@ test("only real link numbers come back, in the model's order, without duplicates
   expect(parseSearch("I found three!", 5)).toBeNull();
   expect(parseSearch('{"matches": "3"}', 5)).toBeNull();
 });
+
+test("each link's look and colour names reach the AI", () => {
+  const prompt = searchPrompt("blue mesh gradient landing", [{ title: "Launch", tags: [], host: "x.com", visual: "Landing hero with a blue mesh gradient", colours: ["blue", "white"] }], "2026-10-25");
+  expect(prompt).toContain("0. Launch | tags: none | x.com | looks: Landing hero with a blue mesh gradient | colours: blue, white");
+});

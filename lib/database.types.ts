@@ -79,6 +79,8 @@ export type Database = {
           url: string
           url_normalized: string
           user_id: string
+          visual: string | null
+          colors: string[] | null
         }
         Insert: {
           save_source?: string
@@ -97,6 +99,8 @@ export type Database = {
           url: string
           url_normalized: string
           user_id?: string
+          visual?: string | null
+          colors?: string[] | null
         }
         Update: {
           save_source?: string
@@ -115,6 +119,8 @@ export type Database = {
           url?: string
           url_normalized?: string
           user_id?: string
+          visual?: string | null
+          colors?: string[] | null
         }
         Relationships: []
       }

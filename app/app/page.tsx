@@ -46,7 +46,7 @@ async function loadLibrary(supabase: Awaited<ReturnType<typeof createClient>>, s
   const [tags, rows, links] = await Promise.all([
     readExportRows((from,to)=>supabase.from("tags").select("path,color").order("path").range(from,to)),
     // Reads include grandfathered libraries; cluster rendering if large legacy graphs need it.
-    readExportRows((from,to)=>supabase.from("items").select("id,url,title,description,note,site_name,thumb_path,needs_tag,health,favorite,created_at,item_tags(position,tags(path))").order("created_at").order("id").range(from,to)),
+    readExportRows((from,to)=>supabase.from("items").select("id,url,title,description,note,site_name,thumb_path,visual,colors,needs_tag,health,favorite,created_at,item_tags(position,tags(path))").order("created_at").order("id").range(from,to)),
     readExportRows((from,to)=>supabase.from("item_links").select("source_id,target_id").order("source_id").order("target_id").range(from,to)),
   ]);
   const items: GraphItem[] = (rows ?? []).map((r) => ({
@@ -57,6 +57,8 @@ async function loadLibrary(supabase: Awaited<ReturnType<typeof createClient>>, s
     note: r.note,
     host: r.site_name ?? new URL(r.url).hostname.replace(/^www\./, ""),
     thumb: r.thumb_path,
+    visual: r.visual,
+    colors: r.colors,
     needsTag: r.needs_tag,
     health: r.health as GraphItem["health"],
     favorite: r.favorite,

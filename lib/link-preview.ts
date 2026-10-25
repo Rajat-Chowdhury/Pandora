@@ -7,7 +7,7 @@ import type { AiImage } from "./ai";
 import { pageScrub } from "./page-text";
 import { safeFetch } from "./safe-fetch";
 import { wrappedImage } from "./url";
-import { imagePalette } from "./ascii";
+import { imageColours, imagePalette } from "./ascii";
 
 export type Preview = { title: string; description: string; image: string | null; favicon: string | null; siteName: string; keywords: string[]; /** Headings + opening text, for AI tagging. */ text: string };
 
@@ -83,7 +83,7 @@ export async function aiScreenshot(imageUrl: string | null | undefined): Promise
 
 /**
  * Copies a remote image into our storage as a 640px WebP (D-13: no link rot, same-origin for the ASCII canvas).
- * Returns the storage path, or null — the UI then shows the generated placeholder (D-12).
+ * Returns the storage path and up to five dominant colours for search (D-415), or null — the UI then shows the generated placeholder (D-12).
  */
 export async function storeThumbnail(supabase: SupabaseClient<Database>, userId: string, itemId: string, imageUrl: string) {
   try {
@@ -102,7 +102,7 @@ export async function storeThumbnail(supabase: SupabaseClient<Database>, userId:
     const admin=createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!,key,{ auth:{persistSession:false,autoRefreshToken:false} });
     const { error } = await admin.storage.from("thumbs").upload(path, webp, { contentType: "image/webp", cacheControl: "31536000" }) // one path per link, never rewritten;
     if (error) throw error;
-    return path;
+    return { path, colors: imageColours(data, info.width, info.height) };
   } catch (err) {
     console.error("Thumbnail capture unavailable", err instanceof Error ? err.name : "error");
     return null;

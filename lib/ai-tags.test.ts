@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { MAX_TAGS, pickBatch, pickTags } from "./ai-tags";
+import { MAX_TAGS, pickBatch, pickTags, pickVisuals } from "./ai-tags";
 
 const mine = ["motion", "components/button", "components/card", "dark-mode"];
 const ask = (answer: unknown) => pickTags(`\`\`\`json\n${JSON.stringify(answer)}\n\`\`\``, mine);
@@ -60,4 +60,10 @@ test("a batch tags each page, shares new tags across pages and adds at most 3 ne
     [], // the AI skipped page 3: saved untagged
   ]);
   expect(pickBatch("nope", 2, mine)).toBeNull();
+});
+
+test("visual sentences come back per page, one line and capped, empty when missing", () => {
+  const raw = JSON.stringify({ pages: [{ i: 1, visual: "Dark  landing hero,\n blue mesh gradient" }, { i: 0, visual: 7 }, { i: 2, visual: "x".repeat(400) }] });
+  expect(pickVisuals(raw, 4)).toEqual(["", "Dark landing hero, blue mesh gradient", "x".repeat(300), ""]);
+  expect(pickVisuals("nope", 2)).toEqual(["", ""]);
 });

@@ -74,3 +74,14 @@ test("phrases that are tags count as one concept, and a link must match every co
   expect([...searchItems(lib, "nice landing pages")!].sort()).toEqual(["darkLanding", "landing"]); // unknown words don't veto
   expect([...searchItems(lib, "dashboard knockout")!]).toEqual(["darkDash"]); // "knockout" is only on another link: a describing word can't empty what the tags agree on
 });
+
+test("search reads what a link looks like and its colours (D-415)", () => {
+  const library = [
+    { ...item("mesh", ["pages/landing"], "Launch site"), visual: "Dark hero with a soft mesh gradient" , colors: ["#1450f0"] },
+    { ...item("plain", ["pages/landing"], "Another launch"), colors: ["#f07858"] },
+    { ...item("old", ["pages/landing"], "Older save"), thumb: "u/old-1450f0-f7f4ed.webp" },
+  ];
+  expect([...searchItems(library, "landing page with beautiful blue mesh gradient")!]).toEqual(["mesh"]);
+  expect([...searchItems(library, "blue landing")!].sort()).toEqual(["mesh", "old"]);
+  expect([...searchItems(library, "coral")!]).toEqual(["plain"]);
+});

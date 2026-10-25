@@ -1,3 +1,4 @@
+vi.mock("@/lib/ascii",()=>import("../../lib/ascii"));
 vi.mock("@/lib/local-search",()=>import("../../lib/local-search"));
 vi.mock("@/lib/workspace-operation",()=>({withWorkspaceOperation:async (_db:unknown,_kind:unknown,_id:unknown,work:()=>Promise<unknown>)=>work(),checkOperation:()=>{},currentOperation:()=>undefined}));
 import { beforeEach, expect, test, vi } from "vitest";
@@ -30,7 +31,7 @@ beforeEach(() => { m.updates.length = 0; m.setItemTags.mockResolvedValue({ ok: t
 test("tags waiting links with any AI, keeps hand-tagged ones, then backs off after a failure", async () => {
   // No own AI key needed: the shared Pandora AI answers (the old one-key lookup stopped here forever).
   m.items = [link("a"), link("b", true)];
-  m.runJson.mockResolvedValueOnce({ ok: true, value: [["layout/grid"]], model: "pandora-ai" });
+  m.runJson.mockResolvedValueOnce({ ok: true, value: { tags: [["layout/grid"]], visuals: [""] }, model: "pandora-ai" });
   expect(await tagPending()).toMatchObject({ tagged: 1 });
   expect(m.setItemTags).toHaveBeenCalledTimes(1); // "b" keeps the tags you gave it
   expect(m.setItemTags).toHaveBeenCalledWith("a", ["layout/grid"]);
@@ -51,9 +52,10 @@ test("Retag with AI replaces one card's tags and returns the new ones; a failed 
   m.items = [link("d", true)];
   m.updates.length = 0;
   m.itemTags = [{ position: 0, tags: { path: "style/dark-mode" } }, { position: 1, tags: { path: "pages/landing" } }];
-  m.runJson.mockResolvedValueOnce({ ok: true, value: [["style/dark-mode", "pages/landing"]], model: "pandora-ai" });
+  m.runJson.mockResolvedValueOnce({ ok: true, value: { tags: [["style/dark-mode", "pages/landing"]], visuals: ["Dark landing hero"] }, model: "pandora-ai" });
   expect(await retagWithAi("d")).toMatchObject({ tags: ["style/dark-mode", "pages/landing"] });
   expect(m.setItemTags).toHaveBeenLastCalledWith("d", ["style/dark-mode", "pages/landing"]);
+  expect(m.updates).toContainEqual({ visual: "Dark landing hero" }); // retag also fills the look (D-415)
   expect(m.updates).toContainEqual({ needs_tag: false });
 
   m.setItemTags.mockClear();
@@ -65,9 +67,10 @@ test("Retag with AI replaces one card's tags and returns the new ones; a failed 
 test("links the AI couldn't tag are flagged for the catch-up; tagged ones aren't", async () => {
   m.items = []; // no duplicates
   m.saveItem.mockImplementation(async () => ({ id: "new" }));
-  m.runJson.mockResolvedValueOnce({ ok: true, value: [["layout/grid"], []], model: "pandora-ai" });
+  m.runJson.mockResolvedValueOnce({ ok: true, value: { tags: [["layout/grid"], []], visuals: ["Blue mesh hero", ""] }, model: "pandora-ai" });
   await addWithAi(["https://one.test", "https://two.test"]);
   expect(m.saveItem.mock.calls.map(([i]) => i.needsTag)).toEqual([false, true]); // the AI found nothing for two.test
+  expect(m.saveItem.mock.calls.map(([i]) => i.visual)).toEqual(["Blue mesh hero", ""]);
 
   m.saveItem.mockClear();
   m.runJson.mockResolvedValueOnce({ ok: false, reason: "unavailable", message: "busy" });

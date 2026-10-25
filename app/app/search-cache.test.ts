@@ -1,3 +1,4 @@
+vi.mock("@/lib/ascii",()=>import("../../lib/ascii"));
 vi.mock("@/lib/workspace-operation",()=>({withWorkspaceOperation:async (_db:unknown,_kind:unknown,_id:unknown,work:()=>Promise<unknown>)=>work(),checkOperation:()=>{},currentOperation:()=>({admin:{rpc:async (_name:string,args:{p_key:string;p_result:unknown})=>{m.cache.set(args.p_key,args.p_result);return {};}}})}));
 vi.mock("@/lib/local-search",()=>import("../../lib/local-search"));
 import { expect, test, vi } from "vitest";

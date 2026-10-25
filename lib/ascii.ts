@@ -18,8 +18,8 @@ export function thumbnailPalette(path?: string | null): ThumbnailPalette | null 
   return match ? { background: "#" + match[1], foreground: "#" + match[2] } : null;
 }
 
-/** Dominant colour plus a contrasting colour actually present in the source image. */
-export function imagePalette(rgb: Uint8Array, width: number, height: number): ThumbnailPalette {
+/** The image's colours, most common first: 4096 coarse bins averaged, so a gradient's shades stay close together. */
+function colourBins(rgb: Uint8Array, width: number, height: number) {
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || rgb.length !== width * height * 3) throw new Error("Invalid RGB sample");
   const bins = new Map<string, { count: number; sum: number[] }>();
   for (let i = 0; i < rgb.length; i += 3) {
@@ -28,14 +28,56 @@ export function imagePalette(rgb: Uint8Array, width: number, height: number): Th
     const bin = bins.get(key) ?? { count: 0, sum: [0,0,0] };
     bin.count++; pixel.forEach((value, channel) => { bin.sum[channel] += value; }); bins.set(key, bin);
   }
-  const colours = [...bins.values()].sort((a,b) => b.count-a.count).map(bin => ({ count: bin.count, rgb: bin.sum.map(v => Math.round(v/bin.count)) }));
+  return [...bins.values()].sort((a,b) => b.count-a.count).map(bin => ({ count: bin.count, rgb: bin.sum.map(v => Math.round(v/bin.count)) }));
+}
+const hex = (channels: number[]) => "#" + channels.map(v=>v.toString(16).padStart(2,"0")).join("");
+const distance = (a: number[], b: number[]) => a.reduce((sum,v,c) => sum + (v-b[c])**2, 0);
+
+/** Dominant colour plus a contrasting colour actually present in the source image. */
+export function imagePalette(rgb: Uint8Array, width: number, height: number): ThumbnailPalette {
+  const colours = colourBins(rgb, width, height);
   const background = colours[0].rgb;
-  let foreground = background, distance = 0;
+  let foreground = background, contrast = 0;
   for (const colour of colours) {
     if (colour.count < Math.max(1, width*height*0.005)) continue;
-    const contrast = colour.rgb.reduce((sum,v,c) => sum + (v-background[c])**2, 0);
-    if (contrast > distance) { distance = contrast; foreground = colour.rgb; }
+    if (distance(colour.rgb, background) > contrast) { contrast = distance(colour.rgb, background); foreground = colour.rgb; }
   }
-  const hex = (channels: number[]) => "#" + channels.map(v=>v.toString(16).padStart(2,"0")).join("");
-  return { background: hex(background), foreground: distance < 3000 ? background.reduce((a,b)=>a+b)>384 ? ASCII_BACKGROUND : ASCII_FOREGROUND : hex(foreground) };
+  return { background: hex(background), foreground: contrast < 3000 ? background.reduce((a,b)=>a+b)>384 ? ASCII_BACKGROUND : ASCII_FOREGROUND : hex(foreground) };
+}
+
+/** Up to five clearly different colours covering at least 2% of the image each, most common first (D-415). */
+export function imageColours(rgb: Uint8Array, width: number, height: number): string[] {
+  const picked: number[][] = [];
+  for (const { count, rgb: colour } of colourBins(rgb, width, height)) {
+    if (count < width*height*0.02 || picked.length === 5) break;
+    if (picked.every(p => distance(p, colour) > 2500)) picked.push(colour);
+  }
+  return picked.map(hex);
+}
+
+/** A plain colour word for search ("blue", "coral"), from hue, saturation and lightness. */
+export function colourName(value: string): string {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(value.slice(i, i+2), 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), light = (max + min) / 2, chroma = max - min;
+  if (chroma < 0.08 || (chroma < 0.15 && (light < 0.15 || light > 0.9))) return light < 0.15 ? "black" : light > 0.85 ? "white" : "gray";
+  const hue = (max === r ? ((g - b) / chroma + 6) % 6 : max === g ? (b - r) / chroma + 2 : (r - g) / chroma + 4) * 60;
+  if (light < 0.12) return "black";
+  if (hue < 10 || hue >= 345) return light > 0.7 ? "pink" : light < 0.3 ? "maroon" : "red";
+  if (hue < 40) return light < 0.35 ? "brown" : light > 0.75 ? "peach" : hue < 25 && light > 0.55 ? "coral" : "orange";
+  if (hue < 65) return light < 0.35 ? "olive" : light > 0.8 ? "cream" : "yellow";
+  if (hue < 160) return "green";
+  if (hue < 195) return "teal";
+  if (hue < 250) return light < 0.3 ? "navy" : "blue";
+  if (hue < 290) return light > 0.65 ? "lavender" : "purple";
+  return light > 0.6 ? "pink" : "magenta";
+}
+
+// A shade also answers to its base colour: "purple" finds lavender, "blue" finds navy.
+const FAMILY: Record<string, string> = { lavender: "purple", magenta: "purple", navy: "blue", maroon: "red", coral: "orange", peach: "orange", cream: "yellow", olive: "green" };
+
+/** Colour words for one link: its stored colours, else the two in an older thumbnail's filename (skipping the neutral fallback). */
+export function colourWords(colors: string[] | null | undefined, thumb?: string | null): string[] {
+  const palette = thumbnailPalette(thumb);
+  const source = colors?.length ? colors : palette ? [palette.background, palette.foreground].filter(c => c !== ASCII_BACKGROUND && c !== ASCII_FOREGROUND) : [];
+  return [...new Set(source.map(colourName).flatMap(name => FAMILY[name] ? [name, FAMILY[name]] : [name]))];
 }

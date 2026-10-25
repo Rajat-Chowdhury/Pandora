@@ -41,7 +41,7 @@ export function serializeGraph(data: GraphExport, format: "json" | "csv" | "mark
     itemTags.set(link.item_id, list);
   }
   if (format === "csv") {
-    const columns = ["type", "id", "url", "title", "description", "note", "tags", "path", "color", "item_id", "tag_id", "position", "source_id", "target_id", "created_at", "site_name", "favicon_url", "thumb_path", "url_normalized", "favorite"];
+    const columns = ["type", "id", "url", "title", "description", "note", "tags", "path", "color", "item_id", "tag_id", "position", "source_id", "target_id", "created_at", "site_name", "favicon_url", "thumb_path", "url_normalized", "favorite", "visual", "colors"];
     const rows: Record<string, unknown>[] = [
       ...data.items.map((item) => ({ type: "item", ...item, tags: JSON.stringify(itemTags.get(item.id) ?? []) })),
       ...data.tags.map((tag) => ({ type: "tag", ...tag })),
@@ -53,6 +53,8 @@ export function serializeGraph(data: GraphExport, format: "json" | "csv" | "mark
   return ["# Pandora graph", `Exported: ${data.exported_at}`, ...data.items.map((item) => [
     `## ${markdown(item.title ?? item.url)}`, markdown(item.url), `ID: ${item.id}`,
     `Tags: ${(itemTags.get(item.id) ?? []).map(markdown).join(", ") || "None"}`,
+      ...(item.visual ? [`Visual: ${markdown(item.visual)}`] : []),
+      ...(item.colors?.length ? [`Colors: ${item.colors.map(markdown).join(", ")}`] : []),
     markdown(item.description ?? ""), markdown(item.note ?? ""),
   ].join("\n\n")), "## Tag tree", ...data.tags.map((tag) => `- ${markdown(tag.path)} (${tag.id})`),
   "## Manual connections", ...data.item_links.map((link) => `- ${link.source_id} ↔ ${link.target_id}`)].join("\n\n") + "\n";
