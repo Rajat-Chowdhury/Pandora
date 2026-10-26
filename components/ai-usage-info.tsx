@@ -14,7 +14,7 @@ const ACTIONS = [
 
 /** One explanation for the landing page, profile dialog and empty collection. */
 export function AiUsageInfo({ illustrated = false, compact = false, moreInfo = false }: { illustrated?: boolean; compact?: boolean; moreInfo?: boolean }) {
-  const chipClass = "flex items-center gap-2 " + (compact ? `glow-ring rounded-full border px-3 py-2 ${GLASS_SURFACE}` : illustrated ? "glow-ring" : "");
+  const chipClass = "flex items-center gap-2 " + (compact ? `rounded-full border px-3 py-2 ${GLASS_SURFACE}` : "");
   return <div data-ai-usage-info data-illustrated={illustrated || undefined} data-compact={compact || undefined} className="space-y-5 text-left">
     <div data-card-glow-group className="grid gap-3 sm:grid-cols-3">
       {ACTIONS.map(({ title, unit, caption, compactDetail, Icon, colour, art, detail }) => <article key={title} className={"card-glow relative min-w-0 overflow-hidden rounded-3xl border border-foreground/5 " + (illustrated ? "ai-usage-card bg-card" : compact ? `p-4 ${GLASS_SURFACE}` : "bg-card px-4 py-8 text-center")}>
