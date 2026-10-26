@@ -19,7 +19,8 @@ import { captureAction } from "@/lib/analytics";
 
 import { WorkspaceMessages } from "@/components/workspace-messages";
 
-import { ChevronLeft, ChevronRight, CloudAlert, RotateCcw, Search, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, CloudAlert, LayoutGrid, Network, RotateCcw, Search, Trash2, X } from "lucide-react";
+import { ItemGrid } from "@/components/item-grid";
 import { useQueryStates } from "nuqs";
 import { DockAura } from "@/components/dock-aura";
 import { TagViewTabs } from "@/components/tag-view-tabs";
@@ -220,6 +221,8 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
   }, [query, submittedQuery, asking, tagView, lit, found, searched]);
   const resultIndex = Math.max(0, resultCursor?.key === resultKey ? resultIds.indexOf(resultCursor.id) : 0);
   const resultId = resultIds[resultIndex] ?? null;
+  // Search results can be read as a card grid over the graph; layout=grid shows nothing different without results.
+  const gridResults = view.layout === "grid" && tagView === "your-tags" && resultIds.length > 0;
   const navigateResult = (index: number) => {
     if (resultIds[index]) setResultCursor({ key: resultKey, id: resultIds[index] });
   };
@@ -514,6 +517,9 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
       ) : tagView === "your-tags" && items?.length ? (
         <section aria-label="Graph canvas" className="relative isolate flex-1">
           <GraphCanvas onReady={finishStartup} key="mine" camera={camera} onCameraChange={setCamera} items={items} links={optimistic.links} rootColors={library!.rootColors} existingTags={library!.existingTags} query={submittedQuery} onApi={setGraph} focusId={focusId ?? resultId} onFocused={() => setFocusId(null)} review={review} onReview={reviewTo} onDelete={deleteNode} matches={lit} display={view} />
+          {gridResults && <div className="absolute inset-0 z-30 overflow-y-auto overscroll-contain bg-background px-4 pb-40 pt-24 sm:px-6">
+            <ItemGrid items={resultIds.flatMap((id) => items.filter((i) => i.id === id))} rootColors={library!.rootColors} existingTags={library!.existingTags} onDelete={deleteNode} />
+          </div>}
         </section>
       ) : (
       <section aria-label="Graph canvas" className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [scrollbar-gutter:stable] scroll-pt-28 px-4 pb-8 pt-28 sm:px-6">
@@ -550,6 +556,7 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
             <Button variant="ghost" size="icon" className="size-8" type="button" aria-label="Previous search result" title="Go back" tooltipDelay={1000} disabled={resultIndex === 0} onClick={() => navigateResult(resultIndex - 1)}><ChevronLeft aria-hidden /></Button>
             <span role="status" aria-label="Search result position" className="min-w-10 text-center font-mono text-xs tabular-nums">{resultIndex + 1} / {resultIds.length}</span>
             <Button variant="ghost" size="icon" className="size-8" type="button" aria-label="Next search result" disabled={resultIndex === resultIds.length - 1} onClick={() => navigateResult(resultIndex + 1)}><ChevronRight aria-hidden /></Button>
+            {tagView === "your-tags" && <Button variant="ghost" size="icon" className="size-8" type="button" aria-label={gridResults ? "Show results on the graph" : "Show results as a grid"} title={gridResults ? "Graph" : "Grid"} tooltipDelay={1000} aria-pressed={gridResults} onClick={() => void setView({ layout: gridResults ? "graph" : "grid" })}>{gridResults ? <Network aria-hidden /> : <LayoutGrid aria-hidden />}</Button>}
           </div>}
           </SearchComposer>
         </div>

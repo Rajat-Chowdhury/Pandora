@@ -848,3 +848,18 @@ test("Add with words but no link shows a bottom toast and keeps the text", async
   await expect(toast).toHaveAttribute("data-y-position", "bottom");
   await expect(box).toHaveValue("a calm onboarding flow");
 });
+
+test("search results switch between the graph and a card grid (D-419)", async ({ page }) => {
+  await page.goto("/tokens/workspace");
+  const dock = page.getByRole("toolbar", { name: "Canvas tools" });
+  const toGrid = dock.getByRole("button", { name: "Show results as a grid" });
+  await expect(toGrid).toHaveCount(0);
+  await dock.getByRole("searchbox").fill("motion");
+  await dock.getByRole("searchbox").press("Enter");
+  await toGrid.click();
+  const grid = page.getByRole("list", { name: "Search results" });
+  await expect(grid.locator(":scope > li")).toHaveCount(2);
+  await expect(page).toHaveURL(/layout=grid/);
+  await dock.getByRole("button", { name: "Show results on the graph" }).click();
+  await expect(grid).toHaveCount(0);
+});
