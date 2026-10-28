@@ -1,26 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-test("shared glow follows cards and highlights the complete How it works panel", async ({ page }) => {
+test("landing feature, How it works, AI-use and story cards stay quiet on hover (D-420)", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  for (const selector of [".landing-card", "#how", ".landing-stories article"]) {
+  for (const selector of [".landing-card", "#how", ".landing-stories article", ".ai-usage-card"]) {
     const card = page.locator(selector).first();
     await card.scrollIntoViewIfNeeded();
     await card.hover({ position: { x: 32, y: 32 } });
-    await expect.poll(() => card.evaluate(el => Math.abs(parseFloat((el as HTMLElement).style.getPropertyValue("--pointer-x")) - 32))).toBeLessThan(2);
-    expect(await card.evaluate(el => getComputedStyle(el, "::after").opacity)).toBe("0.42");
-    if (selector === "#how") await card.screenshot({ path: "test-results/how-panel-glow.png" });
+    await expect(card).not.toHaveClass(/card-glow/);
   }
-  await expect(page.locator(".landing-how-art .card-glow")).toHaveCount(0);
-
-  const cards = page.locator(".landing-cards > .card-glow");
-  await cards.first().hover({ position: { x: 30, y: 30 } });
-  await expect(cards.nth(1)).toHaveCSS("--pointer-x", /px/);
-  expect(await cards.nth(1).evaluate(el => getComputedStyle(el, "::after").opacity)).toBe("0.42");
-  expect(await cards.nth(1).evaluate(el => getComputedStyle(el, "::before").opacity)).toBe("0.65");
-  const points = await cards.evaluateAll(elements => elements.map(el => el.getBoundingClientRect().left + parseFloat((el as HTMLElement).style.getPropertyValue("--pointer-x"))));
-  expect(Math.max(...points) - Math.min(...points)).toBeLessThan(2);
-
 });
 
 test("dynamic graph preview stays neutral and keeps its controls usable", async ({ page }) => {

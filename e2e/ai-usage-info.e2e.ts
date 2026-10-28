@@ -37,12 +37,10 @@ for (const width of [390, 1280]) test(`AI usage cards on the landing page, empty
   await expect(earlierArt).toHaveCSS("height", width < 900 ? "320px" : "400px"); // D-362 desktop framing; phones retain compact art.
   await expect.poll(() => landing.locator(".workspace-composer").first().evaluate(element => getComputedStyle(element, "::after").opacity)).toBe("0.55");
   await expect(page.locator("#stories .landing-heading")).toHaveCSS("text-align", "center");
-  const cards = landing.locator("[data-card-glow-group] > article");
+  const cards = landing.locator(".ai-usage-card");
   await expect(cards.locator(".ai-usage-copy > p")).toHaveCount(3);
   await expect(tagPreview.locator(".reference-card")).toHaveAttribute("aria-label", "Scroll animation by Bogdan • QClay");
-  await cards.first().hover();
-  await expect(cards.nth(1)).toHaveCSS("--pointer-x", /px/);
-  await expect.poll(() => cards.nth(1).evaluate(card => getComputedStyle(card, "::after").opacity)).toBe("0.42");
+  await expect(cards.first()).not.toHaveClass(/card-glow/); // D-420: quiet landing cards
   await expect(landing).not.toContainText(/Raycast|Gemini 2.5|3 used today/);
   expect(await landing.evaluate(section => [section.previousElementSibling?.id, section.nextElementSibling?.id])).toEqual(["features", "stories"]);
   const first = (await landing.getByRole("article").nth(0).boundingBox())!;
@@ -54,8 +52,6 @@ for (const width of [390, 1280]) test(`AI usage cards on the landing page, empty
   await expect(landing).toContainText("A completed AI search");
   const ownAi = landing.locator(".ai-usage-chips li").last();
   await expect(ownAi).toHaveText("Your own AI service");
-  await ownAi.hover();
-  await expect.poll(() => ownAi.evaluate(element => getComputedStyle(element, "::after").opacity)).toBe("0.65");
   expect(await landing.locator(".ai-usage-art").evaluateAll(previews => previews.every(preview => !!preview.querySelector("[inert]")))).toBe(true);
   await landing.screenshot({ path: `test-results/landing-ai-usage-${width}.png` });
   await page.locator(".landing-cards").screenshot({ path: `test-results/landing-product-cards-${width}.png` });
@@ -78,10 +74,10 @@ for (const width of [390, 1280]) test(`AI usage cards on the landing page, empty
   await expect(compactGuide.locator("article").first().locator(":scope > svg")).toHaveClass(/lucide-plus/);
   expect(new Set(await compactGuide.locator("article > svg").evaluateAll(icons => icons.map(icon => getComputedStyle(icon).color))).size).toBe(1);
   await expect(compactGuide.getByText("Doesn’t use your AI allowance", { exact: true })).toBeVisible();
-  await expect(compactGuide.locator("li.glow-ring")).toHaveCount(3);
-  for (const chip of await compactGuide.locator("li.glow-ring").all()) await expect(chip).toHaveCSS("backdrop-filter", "blur(20px) saturate(1.1)");
+  await expect(compactGuide.locator("li.rounded-full")).toHaveCount(3);
+  for (const chip of await compactGuide.locator("li.rounded-full").all()) await expect(chip).toHaveCSS("backdrop-filter", "blur(20px) saturate(1.1)");
   await expect(empty.locator("details, summary")).toHaveCount(0);
-  await compactGuide.locator("li.glow-ring").last().scrollIntoViewIfNeeded();
+  await compactGuide.locator("li.rounded-full").last().scrollIntoViewIfNeeded();
   if (width < 640) expect(await empty.evaluate(section => section.scrollTop)).toBeGreaterThan(0);
   const input = empty.getByLabel("Links, and what they are", { exact: true });
   await input.scrollIntoViewIfNeeded();

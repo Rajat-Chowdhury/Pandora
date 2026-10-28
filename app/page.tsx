@@ -57,22 +57,22 @@ export default function Home() {
       <section className="landing-section landing-stack" aria-labelledby="cards-title">
         <div className="landing-heading landing-heading-center" data-reveal><h2 id="cards-title">One place for <span className="landing-sweep">everything you notice.</span></h2><p>Links, notes and tags live together, so a half-remembered detail is a few keystrokes away.</p></div>
         <div className="landing-cards" data-reveal>
-          <article className="landing-card card-glow relative">
+          <article className="landing-card relative">
             <div className="landing-card-art landing-card-art-composer"><LandingProductArt kind="composer" /></div>
             <h3>Save in a second</h3><p>Paste a link with a few words about why. Add several at once, or share from your phone.</p>
           </article>
-          <article className="landing-card card-glow relative">
+          <article className="landing-card relative">
             <div className="landing-card-art landing-card-art-tags"><LandingProductArt kind="tags" /></div>
             <h3>Tags you can trust</h3><p>Nested tags keep things tidy. Rename or merge one and every link moves with it.</p>
           </article>
-          <article className="landing-card card-glow relative">
+          <article className="landing-card relative">
             <div className="landing-card-art landing-card-art-graph"><LandingProductArt kind="graph" /></div>
             <h3>Ideas that connect</h3><p>Every link sits next to the tags it shares, so one reference leads to the next.</p>
           </article>
         </div>
       </section>
 
-      <section id="how" className="landing-sheet landing-how-section card-glow" aria-labelledby="how-title">
+      <section id="how" className="landing-sheet landing-how-section" aria-labelledby="how-title">
         <LandingSteps />
       </section>
 

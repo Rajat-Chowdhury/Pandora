@@ -16,8 +16,8 @@ const ACTIONS = [
 export function AiUsageInfo({ illustrated = false, compact = false, moreInfo = false }: { illustrated?: boolean; compact?: boolean; moreInfo?: boolean }) {
   const chipClass = "flex items-center gap-2 " + (compact ? `rounded-full border px-3 py-2 ${GLASS_SURFACE}` : "");
   return <div data-ai-usage-info data-illustrated={illustrated || undefined} data-compact={compact || undefined} className="space-y-5 text-left">
-    <div data-card-glow-group className="grid gap-3 sm:grid-cols-3">
-      {ACTIONS.map(({ title, unit, caption, compactDetail, Icon, colour, art, detail }) => <article key={title} className={"card-glow relative min-w-0 overflow-hidden rounded-3xl border border-foreground/5 " + (illustrated ? "ai-usage-card bg-card" : compact ? `p-4 ${GLASS_SURFACE}` : "bg-card px-4 py-8 text-center")}>
+    <div data-card-glow-group={!illustrated || undefined} className="grid gap-3 sm:grid-cols-3">
+      {ACTIONS.map(({ title, unit, caption, compactDetail, Icon, colour, art, detail }) => <article key={title} className={"relative min-w-0 overflow-hidden rounded-3xl border border-foreground/5 " + (!illustrated ? "card-glow " : "") + (illustrated ? "ai-usage-card bg-card" : compact ? `p-4 ${GLASS_SURFACE}` : "bg-card px-4 py-8 text-center")}>
         {illustrated ? <div className="ai-usage-art"><LandingProductArt kind={art} usage /></div> : <Icon aria-hidden className={compact ? "mb-4 size-5 text-muted-foreground" : "mx-auto mb-6 size-9"} style={compact ? undefined : { color: colour }} />}
         <div className={illustrated ? "ai-usage-copy" : undefined}>
         <h3 className="font-sans text-sm font-medium">{title}</h3>
