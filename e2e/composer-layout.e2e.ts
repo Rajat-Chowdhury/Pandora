@@ -87,3 +87,15 @@ for (const width of [360, 1280]) test(`composer controls align at the bottom at 
     x: Math.max(0, bounds.x - 8), y: Math.max(0, bounds.y - 8), width: bounds.width + 16, height: bounds.height + 16,
   } });
 });
+
+test("tag suggestions open above the composer, clear of its links and chips", async ({ page }) => {
+  await page.goto("/tokens#workspace");
+  const add = page.getByRole("region", { name: "Workspace preview" }).getByRole("form", { name: "Add inspiration" });
+  await add.getByRole("button", { name: "Add a tag" }).click();
+  await add.getByRole("combobox", { name: "Add tags" }).fill("#m");
+  const list = add.locator("[cmdk-list]");
+  await expect(list).toBeVisible();
+  const [listBox, formBox] = [await list.boundingBox(), await add.boundingBox()];
+  expect(listBox!.y + listBox!.height).toBeLessThanOrEqual(formBox!.y);
+  await expect(list).toHaveCSS("mask-image", "none"); // no edge fade on a short list
+});
