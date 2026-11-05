@@ -262,7 +262,11 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
         refreshWorkspace(router);
         setPanel(null);
         reviewAdded(ids);
-      } else if (!tried.length) toast.info("Nothing to tag: every link has tags.");
+      } else if (!tried.length) {
+        // The server is the truth: links counted here may already have been tagged in the background.
+        refreshWorkspace(router);
+        toast.info(counts.untagged ? "Those links are already tagged. Showing the latest." : "Nothing to tag: every link has tags.");
+      }
     }
   };
   const removeDead = async () => {
@@ -364,6 +368,8 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
           toast.success(`${saved} link${saved === 1 ? "" : "s"} you added offline ${saved === 1 ? "is" : "are"} saved`);
         }
         if (tagged) toast.info(`Your AI tagged ${tagged} link${tagged === 1 ? "" : "s"} that were waiting`);
+        // Show new tags now; the dead-link check below can take a while, and stale counts mislead "Tag all".
+        if (saved || tagged) refreshWorkspace(router);
         // Monthly dead-link check (D-106): a few links per open, each at most once a month.
         let checked = 0;
         let dead = 0;
@@ -378,7 +384,7 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
           // offline again: the next open catches up
         }
         if (dead) toast.info(`${dead} link${dead === 1 ? " looks" : "s look"} dead`, { action: { label: "Review", onClick: () => void setView({ show: "dead" }) } });
-        if (saved || tagged || checked) refreshWorkspace(router);
+        if (checked) refreshWorkspace(router);
       } finally {
         syncing = false;
         setSyncBusy(false);
@@ -502,7 +508,7 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
   const panels = (<WorkspacePanels panel={panel} onClose={() => setPanel(null)} email={email} name={name} profileAvatar={profileAvatar} interests={interests} identity={identity} onReturnFocus={() => { if (returnFocus.current?.isConnected) returnFocus.current.focus(); else searchInput.current?.focus(); }} anchorRef={dock}
         view={view} onViewChange={setView} counts={counts} onTagUntagged={aiReady ? tagUntagged : undefined} tagging={tagging} onRemoveDead={removeDead} onManageTags={tagView === "your-tags" && library?.existingTags.length ? () => { setPanel(null); setManagingTags(true); } : undefined} />);
   return (
-    <div data-populated={populated} data-loading={busy} data-background-motion={backgroundMotion} className="workspace relative isolate flex h-full min-h-96 flex-col overflow-hidden bg-background">
+    <div data-populated={populated} data-loading={busy} data-background-motion={backgroundMotion} className="workspace relative isolate flex h-full min-h-96 flex-col overflow-hidden bg-canvas">
       {!populated && <div aria-hidden="true" className="workspace-aura workspace-empty-aura pointer-events-none absolute -z-10"><WorkspaceMesh animated={backgroundMotion} /></div>}
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-4 p-4 sm:p-6 [&>*]:pointer-events-auto">
         <TagViewTabs value={tagView} hintPopular={empty && !!library} onValueChange={(value) => { searchVersion.current++; setAsking(false); setSmart(null); setTagView(value); }} />
@@ -520,7 +526,7 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
       ) : tagView === "your-tags" && items?.length ? (
         <section aria-label="Graph canvas" className="relative isolate flex-1">
           <GraphCanvas onReady={finishStartup} key="mine" camera={camera} onCameraChange={setCamera} items={items} links={optimistic.links} rootColors={library!.rootColors} existingTags={library!.existingTags} query={submittedQuery} onApi={setGraph} focusId={focusId ?? resultId} onFocused={() => setFocusId(null)} review={review} onReview={reviewTo} onDelete={deleteNode} matches={lit} display={view} />
-          {gridResults && <div className="absolute inset-0 z-30 overflow-y-auto overscroll-contain bg-background px-4 pb-40 pt-24 sm:px-6">
+          {gridResults && <div className="absolute inset-0 z-30 overflow-y-auto overscroll-contain bg-canvas px-4 pb-40 pt-24 sm:px-6">
             <ItemGrid items={resultIds.flatMap((id) => items.filter((i) => i.id === id))} rootColors={library!.rootColors} existingTags={library!.existingTags} onDelete={deleteNode} />
           </div>}
         </section>

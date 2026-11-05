@@ -368,7 +368,7 @@ test("Add pill has a grey base and an aurora on hover and keyboard focus", async
     const colors = (selector: string, pseudo: string) => [...new Set(getComputedStyle(el.querySelector(selector)!, pseudo).backgroundImage.match(/(?:oklch|lab|rgba?)\([^)]+\)/g))].filter(color => color !== "rgba(0, 0, 0, 0)").sort();
     return [colors(".workspace-dock", "::after"), colors(".workspace-add-opener", "::before"), colors(".workspace-add", "::before")];
   });
-  expect(palettes[0]).toHaveLength(6);
+  expect(palettes[0]).toHaveLength(3); // D-430: the cool ramp ice, sky, blue
   expect(palettes[1]).toEqual(palettes[0]);
   expect(palettes[2]).toEqual(palettes[0]);
   await add.press("Enter");
@@ -690,7 +690,8 @@ test("AI offline notice opens Settings and stays dismissed during search", async
   await expect(notice.getByRole("button", { name: "Dismiss AI offline notice" })).toHaveCSS("width", "28px");
   await notice.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Settings", exact: true })).toBeVisible();
-  await page.getByRole("dialog", { name: "Settings", exact: true }).getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("dialog", { name: "Settings", exact: true }).getByRole("button", { name: "Apply", exact: true }).click(); // D-428
+  await expect(page.getByRole("dialog", { name: "Settings", exact: true })).toHaveCount(0);
   await notice.getByRole("button", { name: "Dismiss AI offline notice" }).click();
   await expect(notice).toHaveCount(0);
   await expect(search).toBeFocused();

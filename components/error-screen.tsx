@@ -42,10 +42,10 @@ export function ErrorScreen({ code = "Something went wrong", title = "A connecti
   return <main ref={screen} className="error-screen">
     <div aria-hidden="true" className="workspace-aura workspace-empty-aura pointer-events-none absolute -z-10"><WorkspaceMesh sampleable={code === "404"} /></div>
     <div className="error-screen-content">
-      <Link href="/" aria-label="Pandora home" className="inline-block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-ring"><span aria-hidden className="brand-icon block size-14" /></Link>
-      <p className={code === "404" ? "error-code-glass font-heading font-normal" : "font-mono text-xs uppercase tracking-widest text-muted-foreground"}>{code}</p>
+      <Link href="/" aria-label="Pandora home" className="inline-block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-ink"><span aria-hidden className="brand-icon block size-14" /></Link>
+      <p className={code === "404" ? "error-code-glass font-heading font-normal" : "font-mono text-xs uppercase tracking-widest text-ink-muted"}>{code}</p>
       <h1 className="text-3xl leading-tight tracking-tight sm:text-4xl">{title}</h1>
-      <p className="max-w-sm text-sm leading-6 text-muted-foreground">{message}</p>
+      <p className="max-w-sm text-sm leading-6 text-ink-muted">{message}</p>
       <div className="mt-3 flex flex-wrap justify-center gap-3">
         {onRetry && <Button variant="brand" size="brand-lg" onClick={onRetry}>Try again</Button>}
         <Button asChild variant="brand-outline" size="brand-lg"><Link href="/app">Back to your graph</Link></Button>

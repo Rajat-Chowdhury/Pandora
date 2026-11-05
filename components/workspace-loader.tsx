@@ -40,10 +40,10 @@ export function WorkspaceLoader({ label = "Setting up your workspace", delay = 0
   }, [shown, delay]);
   if (!shown || startup?.loading) return null;
   return (
-    <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-5 text-sm text-muted-foreground">
+    <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-5 text-sm text-ink-muted">
       <Breathe size={56} />
       <p>{label}…</p>
-      <div aria-hidden className="mt-2 h-2.5 w-[min(22rem,70vw)] rounded-full bg-muted">
+      <div aria-hidden className="mt-2 h-2.5 w-[min(22rem,70vw)] rounded-full bg-subtle">
         <div ref={bar} className="workspace-loader-bar h-full rounded-full" />
       </div>
     </div>

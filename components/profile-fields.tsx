@@ -27,17 +27,17 @@ export function ProfileFields({ name, avatar, choices, interests, onName, onAvat
     <fieldset disabled={disabled} className="profile-avatar-picker min-w-0 space-y-3">
       <legend className="text-sm">Choose your avatar</legend>
       <div className="profile-avatar-grid">
-        {choices.map((choice, i) => <label key={choice} className="relative aspect-square min-w-0 cursor-pointer rounded-full has-checked:ring-2 has-checked:ring-foreground has-focus-visible:outline has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
+        {choices.map((choice, i) => <label key={choice} className="relative aspect-square min-w-0 cursor-pointer rounded-full has-checked:ring-2 has-checked:ring-ink has-focus-visible:outline has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
           <input type="radio" name="avatar" value={choice} checked={avatar === choice} onChange={() => onAvatar(choice)} className="sr-only" aria-label={`Picture ${i + 1}`} />
           {/* eslint-disable-next-line @next/next/no-img-element -- local cached SVG avatar */}
-          <img src={`${avatarSrc(choice)}?static=1`} alt="" width={80} height={80} className="aspect-square w-full rounded-full bg-muted" />
-          {avatar === choice && <span data-avatar-selected aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center rounded-full bg-background/30 text-foreground"><Check className="size-5" strokeWidth={2.5} /></span>}
+          <img src={`${avatarSrc(choice)}?static=1`} alt="" width={80} height={80} className="aspect-square w-full rounded-full bg-subtle" />
+          {avatar === choice && <span data-avatar-selected aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center rounded-full bg-canvas/30 text-ink"><Check className="size-5" strokeWidth={2.5} /></span>}
         </label>)}
       </div>
     </fieldset>
     <fieldset disabled={disabled} className="space-y-3">
       <legend className="text-sm">What do you collect?</legend>
-      <p className="text-xs leading-5 text-muted-foreground">Choose up to {MAX_INTERESTS}.{onboarding ? " Your chosen topics become starter tags." : " Changing your interests keeps all your saved links and tags."}</p>
+      <p className="text-xs leading-5 text-ink-muted">Choose up to {MAX_INTERESTS}.{onboarding ? " Your chosen topics become starter tags." : " Changing your interests keeps all your saved links and tags."}</p>
       <div className="flex flex-wrap gap-2">
         {INTERESTS.map(([slug, label]) => {
           const on = interests.includes(slug);

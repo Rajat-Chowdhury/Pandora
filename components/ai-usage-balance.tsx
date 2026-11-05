@@ -19,13 +19,13 @@ export function AiUsageBalance({ account }: { account: string }) {
   }, [account]);
   const allowance = aiAllowance(status?.shared ?? null);
   const own = status && activeOwnAi(status);
-  return <section aria-label="Your daily AI allowance" aria-busy={status === undefined} className="space-y-2 rounded-xl border bg-muted/30 p-4">
+  return <section aria-label="Your daily AI allowance" aria-busy={status === undefined} className="space-y-2 rounded-xl border bg-subtle/30 p-4">
     <h3 className="text-sm font-medium">Pandora AI</h3>
     {own && <OwnAiActive provider={own.provider} />}
     {status === undefined ? <AiUsageSkeleton /> : allowance ? <>
       <p role="status" className="text-sm tabular-nums">{allowance.remaining} of {allowance.limit} uses left today</p>
-      <div role="meter" aria-label="AI uses remaining" aria-valuemin={0} aria-valuemax={allowance.limit} aria-valuenow={allowance.remaining} className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full" style={{ width: `${allowance.fraction * 100}%`, background: "var(--brand-gradient)" }} /></div>
-      <p className="text-xs leading-5 text-muted-foreground">Resets daily. Manual tags and local search stay available.</p>
-    </> : <p role="status" className="text-xs text-muted-foreground">Usage unavailable. Check again when connected.</p>}
+      <div role="meter" aria-label="AI uses remaining" aria-valuemin={0} aria-valuemax={allowance.limit} aria-valuenow={allowance.remaining} className="h-1.5 overflow-hidden rounded-full bg-subtle"><div className="h-full" style={{ width: `${allowance.fraction * 100}%`, background: "var(--brand-gradient)" }} /></div>
+      <p className="text-xs leading-5 text-ink-muted">Resets daily. Manual tags and local search stay available.</p>
+    </> : <p role="status" className="text-xs text-ink-muted">Usage unavailable. Check again when connected.</p>}
   </section>;
 }

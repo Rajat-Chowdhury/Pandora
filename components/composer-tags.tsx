@@ -29,12 +29,12 @@ export function ComposerTags({ value, onChange, existing, rootColors, onExit, di
     if (event.key === "Escape") { event.stopPropagation(); if (draft) setDraft(""); else onExit(); }
   }}>
     <div className="mx-2 mt-2 flex min-h-10 flex-wrap items-center gap-2 px-1 pb-2 pt-3">
-      <CommandPrimitive.Input ref={input} data-slot="composer" disabled={disabled} aria-label="Add tags" value={draft} onValueChange={setDraft} placeholder="Start typing #tag or #tag/nested to add tags" className="min-w-28 flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground" spellCheck={false} autoComplete="off" />
+      <CommandPrimitive.Input ref={input} data-slot="composer" disabled={disabled} aria-label="Add tags" value={draft} onValueChange={setDraft} placeholder="Start typing #tag or #tag/nested to add tags" className="min-w-28 flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-ink-muted" spellCheck={false} autoComplete="off" />
     </div>
-    <CommandList hidden={!draft.trim()} className="absolute inset-x-2 bottom-full z-50 mb-2 max-h-48 rounded-xl border bg-popover p-1 shadow-md [mask-image:none]">
+    <CommandList hidden={!draft.trim()} className="absolute inset-x-2 bottom-full z-50 mb-2 max-h-48 rounded-xl border bg-surface-raised p-1 shadow-md [mask-image:none]">
       {suggestions.map((name) => <CommandItem key={name} value={name} disabled={disabled || value.length >= 10} onSelect={() => add(name)}><TagChip name={name} color={tagColor(name, rootColors)} /></CommandItem>)}
       {tag && !value.includes(tag) && !suggestions.includes(tag) && <CommandItem value={tag} aria-label={`Add #${tag}`} disabled={value.length >= 10} onSelect={() => add(tag)}>Add <TagChip name={tag} color={tagColor(tag, rootColors)} /></CommandItem>}
-      {value.length >= 10 && <p role="status" className="px-2 py-1 text-xs text-muted-foreground">Up to 10 tags per link.</p>}
+      {value.length >= 10 && <p role="status" className="px-2 py-1 text-xs text-ink-muted">Up to 10 tags per link.</p>}
     </CommandList>
   </Command>;
 }

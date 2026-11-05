@@ -72,7 +72,7 @@ function PopularBackdrop() {
   return <div aria-hidden inert className="landing-flow-popular-graph pointer-events-none absolute inset-0">
     <svg className="absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none">
       {backdropPositions.map(([x, y], index) => <line key={index} x1={x} y1={y} x2="50" y2="50" stroke="var(--line-strong)" strokeWidth=".15" />)}
-      {[12, 50, 88].map(y => <circle key={y} cx="50" cy={y} r=".7" fill="var(--workspace-canvas)" stroke="var(--workspace-blue)" strokeWidth=".2" />)}
+      {[12, 50, 88].map(y => <circle key={y} cx="50" cy={y} r=".7" fill="var(--color-canvas-graph)" stroke="var(--color-brand-blue)" strokeWidth=".2" />)}
       <path d="M50 12V88" stroke="var(--line-strong)" strokeWidth=".15" />
     </svg>
     {backdropItems.map((item, index) => <div key={item.id} className="landing-popular-mini" style={{ left: backdropPositions[index][0] + "%", top: backdropPositions[index][1] + "%" }}>

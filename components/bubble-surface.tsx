@@ -3,11 +3,10 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { BUBBLE_CONTROLS, BUBBLE_FLOW_SPEED, bubbleResolution } from "@/lib/bubble-config";
-import { WORKSPACE_MESH_COLORS } from "@/lib/workspace-palette";
+import { color } from "@/lib/color-tokens";
 
-// Brand gradient round the hue wheel for the shader's tint: coral, orange, peach, light blue, blue, pink.
-const [SOFT, BLUE, PINK, CORAL, ORANGE, PEACH] = WORKSPACE_MESH_COLORS;
-const BRAND_HUES = [CORAL, ORANGE, PEACH, SOFT, BLUE, PINK];
+// Six brand colours round the hue wheel for the shader's tint (its uBrand[6] uniform).
+const BRAND_HUES = [color.brandRust, color.brandOrange, color.brandGold, color.brandSky, color.brandBlue, color.brandDeep];
 
 type Engine = { setStill: (still: boolean) => void; dispose: () => void };
 

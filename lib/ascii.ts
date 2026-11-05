@@ -1,7 +1,8 @@
 import artworks from "./ascii-thumbnails.json";
+import { color } from "./color-tokens";
 
-export const ASCII_BACKGROUND = "#1c1c1c";
-export const ASCII_FOREGROUND = "#f7f4ed";
+export const ASCII_BACKGROUND: string = color.surface;
+export const ASCII_FOREGROUND: string = color.ink;
 export type ThumbnailPalette = { background: string; foreground: string };
 export const NEUTRAL_PALETTE: ThumbnailPalette = { background: ASCII_BACKGROUND, foreground: ASCII_FOREGROUND };
 export const asciiThumbSrc = (path: string) => "/api/thumbnail-ascii?path=" + encodeURIComponent(path) + "&v=5";

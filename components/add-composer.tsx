@@ -35,7 +35,7 @@ export function AddComposer({ formRef, submitRef, links, onLinksChange, tags, on
 }) {
   return <Collapsible open={tagMode} asChild>
     <form ref={formRef} aria-label="Add inspiration" data-tag-mode={tagMode}
-      className="workspace-composer relative flex flex-col gap-1 border p-2 focus-within:border-foreground/30 motion-reduce:transition-none [&_button]:rounded-full [&_button]:[corner-shape:round]"
+      className="workspace-composer relative flex flex-col gap-1 border p-2 focus-within:border-ink/30 motion-reduce:transition-none [&_button]:rounded-full [&_button]:[corner-shape:round]"
       onSubmit={event => { event.preventDefault(); onSubmit(); }}>
       {ripple}
       {/* Row 1: the links and what they are. */}
@@ -43,10 +43,10 @@ export function AddComposer({ formRef, submitRef, links, onLinksChange, tags, on
         {links.length > 0 && <ul className="flex flex-wrap gap-1.5 pb-1 pt-1" aria-label="Links to add">
           {links.map(href => {
             const url = new URL(href), label = `${url.hostname.replace(/^www\./, "")}${url.pathname.replace(/\/$/, "")}`;
-            return <TooltipHint content={href} key={href}><li key={href}  className="inline-flex max-w-[min(15rem,100%)] items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-xs leading-5">
-              <Link2 aria-hidden className="size-3 shrink-0 text-muted-foreground" />
+            return <TooltipHint content={href} key={href}><li key={href}  className="inline-flex max-w-[min(15rem,100%)] items-center gap-1 rounded-md bg-subtle px-1.5 py-0.5 text-xs leading-5">
+              <Link2 aria-hidden className="size-3 shrink-0 text-ink-muted" />
               <span ref={el => void el?.toggleAttribute("data-clip", el.scrollWidth > el.clientWidth)} className="min-w-0 overflow-hidden whitespace-nowrap data-clip:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]">{label}</span>
-              <button type="button" disabled={running} aria-label={`Remove link ${label}`} className="rounded-full p-0.5 text-muted-foreground hover:text-foreground" onClick={() => onLinksChange(links.filter(link => link !== href))}><X aria-hidden className="size-3" /></button>
+              <button type="button" disabled={running} aria-label={`Remove link ${label}`} className="rounded-full p-0.5 text-ink-muted hover:text-ink" onClick={() => onLinksChange(links.filter(link => link !== href))}><X aria-hidden className="size-3" /></button>
             </li></TooltipHint>;
           })}
         </ul>}

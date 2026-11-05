@@ -10,7 +10,7 @@ import { Onboarding } from "./onboarding";
 export const metadata = { title: "Welcome · Pandora" };
 
 export default function WelcomePage({ searchParams }: PageProps<"/app/welcome">) {
-  return <main className="min-h-dvh"><Suspense fallback={<p role="status" className="p-6 text-sm text-muted-foreground">Loading…</p>}><Welcome searchParams={searchParams} /></Suspense></main>;
+  return <main className="min-h-dvh"><Suspense fallback={<p role="status" className="p-6 text-sm text-ink-muted">Loading…</p>}><Welcome searchParams={searchParams} /></Suspense></main>;
 }
 
 async function Welcome({ searchParams }: Pick<PageProps<"/app/welcome">, "searchParams">) {

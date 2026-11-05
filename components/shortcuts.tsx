@@ -26,9 +26,9 @@ export function Shortcuts({ open, onOpenChange }: { open: boolean; onOpenChange:
         <PopupBody><dl className="divide-y rounded-lg border text-sm">
           {SHORTCUTS.map(([keys, what]) => (
             <div key={keys} className="flex items-center justify-between gap-4 px-3 py-2">
-              <dt className="text-muted-foreground">{what}</dt>
+              <dt className="text-ink-muted">{what}</dt>
               <dd>
-                <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-xs whitespace-pre">{keys}</kbd>
+                <kbd className="rounded border bg-subtle px-1.5 py-0.5 font-mono text-xs whitespace-pre">{keys}</kbd>
               </dd>
             </div>
           ))}

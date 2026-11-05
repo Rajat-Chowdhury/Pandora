@@ -1,0 +1,250 @@
+/* Colour tokens (D-427). Three layers, see docs/DESIGN_SYSTEM.md §3:
+   1 · Primitives: raw values, named by hue and step. The only place colour literals live. Retheme here.
+   2 · Semantic: what a colour is for. Each points at a primitive; these are the Tailwind colour classes.
+   3 · Component: one component's parts, pointing at semantic tokens. Use as `bg-(--button-primary-bg)`.
+   lib/color-tokens.ts mirrors the primitives that canvas/WebGL code needs; lib/color-tokens.test.ts keeps them in sync. */
+
+/* Tailwind's default palette is removed, so primitives never become utilities; only layer 2 generates colour classes. */
+@theme { --color-*: initial; }
+
+/* ── 1 · Primitives ──────────────────────────────────────────────────────────
+   Ramps share one OKLCH lightness per step: 50 .97 · 100 .92 · 200 .86 · 300 .80 · 400 .73 · 500 .64
+   600 .56 · 700 .47 · 800 .38 · 900 .26 · 950 .22 · 1000 .18 (neutrals only). Values the app already used
+   sit on their nearest step unchanged; generated steps fill the rest. Exceptions (kept exact, off the shared lightness): coral-400 L .70; the prism anchors ice-200, sky-400, blue-600, blue-800, mint-100, lime-100, gold-200, orange-400 and rust-600. */
+:root {
+  /* neutral: warm greys and cream: every surface, line and text. 50 is the cream ink, 950 the card, 1000 the page. */
+  --color-neutral-50: #f7f4ed;
+  --color-neutral-100: #e7e4dd;
+  --color-neutral-200: #d4d1ca;
+  --color-neutral-300: #c0bdb7;
+  --color-neutral-400: #aaa7a1;
+  --color-neutral-500: #8e8c86;
+  --color-neutral-600: #76746f;
+  --color-neutral-700: #5d5b56;
+  --color-neutral-800: #44423e;
+  --color-neutral-900: #232322;
+  --color-neutral-950: #1c1c1c;
+  --color-neutral-1000: #121211;
+  /* slate: the cool near-black behind populated graphs. 1000 is the graph canvas. */
+  --color-slate-50: #f5f5f6;
+  --color-slate-100: #e4e4e5;
+  --color-slate-200: #d1d1d2;
+  --color-slate-300: #bdbdbf;
+  --color-slate-400: #a7a7a9;
+  --color-slate-500: #8c8c8e;
+  --color-slate-600: #747476;
+  --color-slate-700: #5a5a5d;
+  --color-slate-800: #424244;
+  --color-slate-900: #242426;
+  --color-slate-950: #1a1a1c;
+  --color-slate-1000: rgb(14 14 16);
+  /* ice: the palest cool light of the aurora. 200 is ice. */
+  --color-ice-50: #e5fafb;
+  --color-ice-100: #c3eef1;
+  --color-ice-200: #80ebf3;
+  --color-ice-300: #65d1d9;
+  --color-ice-400: #4cbac2;
+  --color-ice-500: #289ea6;
+  --color-ice-600: #03848c;
+  --color-ice-700: #05686e;
+  --color-ice-800: #024c51;
+  --color-ice-900: #002a2d;
+  --color-ice-950: #011f22;
+  /* sky: the bright aurora band. 400 is sky. */
+  --color-sky-50: #ecf7ff;
+  --color-sky-100: #cbe9fe;
+  --color-sky-200: #a1d9fe;
+  --color-sky-300: #72c8fe;
+  --color-sky-400: #41bafe;
+  --color-sky-500: #0496d7;
+  --color-sky-600: #007db4;
+  --color-sky-700: #01628e;
+  --color-sky-800: #00486a;
+  --color-sky-900: #00273c;
+  --color-sky-950: #001d2f;
+  /* blue: the band's core and selection colour. 600 is blue, 800 the deep blue that ends cool ramps. */
+  --color-blue-50: #f0f6fe;
+  --color-blue-100: #d5e6ff;
+  --color-blue-200: #b7d3fe;
+  --color-blue-300: #96bfff;
+  --color-blue-400: #71a8fe;
+  --color-blue-500: #3a88fe;
+  --color-blue-600: #1279e6;
+  --color-blue-700: #1155b6;
+  --color-blue-800: #013bb3;
+  --color-blue-900: #012152;
+  --color-blue-950: #02183e;
+  /* mint: the lightest prism stop. 100 is mint, the pastel for Add, Send and focus. */
+  --color-mint-50: #ecf9ee;
+  --color-mint-100: #c0ffca;
+  --color-mint-200: #b1dfb8;
+  --color-mint-300: #92cf9c;
+  --color-mint-400: #7cb987;
+  --color-mint-500: #619c6c;
+  --color-mint-600: #4c8357;
+  --color-mint-700: #376741;
+  --color-mint-800: #274c2e;
+  --color-mint-900: #122a17;
+  --color-mint-950: #0d1f11;
+  /* lime: the light warm end. 100 is lime. */
+  --color-lime-50: #f6f7e2;
+  --color-lime-100: #eef18c;
+  --color-lime-200: #d4d78f;
+  --color-lime-300: #c2c560;
+  --color-lime-400: #acae49;
+  --color-lime-500: #919229;
+  --color-lime-600: #797a0e;
+  --color-lime-700: #5f5f03;
+  --color-lime-800: #454600;
+  --color-lime-900: #262601;
+  --color-lime-950: #1c1c00;
+  /* gold: the warm highlight. 200 is gold. */
+  --color-gold-50: #fff4e0;
+  --color-gold-100: #fbe1b3;
+  --color-gold-200: #fec44c;
+  --color-gold-300: #edb337;
+  --color-gold-400: #d59d0e;
+  --color-gold-500: #b38309;
+  --color-gold-600: #956d03;
+  --color-gold-700: #755403;
+  --color-gold-800: #573d01;
+  --color-gold-900: #312100;
+  --color-gold-950: #251800;
+  /* orange: the warm glow. 400 is orange. */
+  --color-orange-50: #fff3e9;
+  --color-orange-100: #ffddc4;
+  --color-orange-200: #fec395;
+  --color-orange-300: #ffa65c;
+  --color-orange-400: #ed8619;
+  --color-orange-500: #ce7100;
+  --color-orange-600: #ab5e04;
+  --color-orange-700: #874800;
+  --color-orange-800: #643402;
+  --color-orange-900: #391b00;
+  --color-orange-950: #2c1300;
+  /* rust: the deep warm that ends warm ramps. 600 is rust. */
+  --color-rust-50: #fff2ee;
+  --color-rust-100: #fedcd0;
+  --color-rust-200: #fec1aa;
+  --color-rust-300: #ffa380;
+  --color-rust-400: #fd7e4c;
+  --color-rust-500: #dd612d;
+  --color-rust-600: #be4501;
+  --color-rust-700: #993601;
+  --color-rust-800: #722601;
+  --color-rust-900: #421200;
+  --color-rust-950: #330c00;
+  /* coral: errors. 400 is the destructive red. */
+  --color-coral-50: #fef2f0;
+  --color-coral-100: #fedbd6;
+  --color-coral-200: #ffbfb5;
+  --color-coral-300: #fea194;
+  --color-coral-400: oklch(0.7 0.13 25);
+  --color-coral-500: #FF3029;
+  --color-coral-600: #db030c;
+  --color-coral-700: #ad0408;
+  --color-coral-800: #810004;
+  --color-coral-900: #4b0102;
+  --color-coral-950: #3a0001;
+  /* white & black: pure white and black, plus fixed-alpha cream (neutral-50), white and black. Alphas stay literal so they render exactly. */
+  --color-white: #fff;
+  --color-black: #000;
+  --color-neutral-50-a6: rgb(247 244 237 / 0.06);
+  --color-neutral-50-a10: rgb(247 244 237 / 0.1);
+  --color-neutral-50-a40: rgb(247 244 237 / 0.4);
+  --color-neutral-50-a66: rgb(247 244 237 / 0.66);
+  --color-white-a8: rgb(255 255 255 / 0.08);
+  --color-white-a12: rgb(255 255 255 / 0.12);
+  --color-white-a25: rgb(255 255 255 / 0.25);
+  --color-white-a65: rgb(255 255 255 / 0.65);
+  --color-black-a30: rgb(0 0 0 / 0.3);
+  --color-black-a40: rgb(0 0 0 / 0.4);
+  /* third-party: logo colours fixed by their owners, so they sit outside the ramps and are not rethemed. */
+  --color-dribbble: #ea4c89;
+  --color-openai: #10A37F;
+  --color-groq: #F55036;
+}
+
+/* ── 2 · Semantic ────────────────────────────────────────────────────────────
+   What a colour is for. One token per role, each pointing at one primitive. These are the Tailwind colour
+   classes (`bg-canvas`, `text-ink-muted`, `border-hairline`, `bg-dim/10`); `static` keeps every variable on
+   :root so /tokens can read it at runtime. */
+@theme inline static {
+  /* Backgrounds */
+  --color-canvas: var(--color-neutral-1000);          /* page */
+  --color-canvas-graph: var(--color-slate-1000);      /* populated graph and product shots */
+  --color-surface: var(--color-neutral-950);          /* cards, panels, solid fallback for glass */
+  --color-surface-raised: var(--color-neutral-900);   /* popovers, Add opener */
+  --color-subtle: var(--color-neutral-50-a6);         /* quiet fills: secondary buttons, hover tint, chips */
+  --color-glass: color-mix(in oklch, var(--color-neutral-950) 76%, transparent); /* frosted dock, menus, dialogs, toasts */
+  --color-inverse: var(--color-neutral-50);           /* the light cream card and skip link */
+  /* Text & marks */
+  --color-ink: var(--color-neutral-50);               /* body text, icons, primary button fill */
+  --color-ink-strong: var(--color-white);             /* headings */
+  --color-ink-muted: var(--color-neutral-50-a66);     /* secondary text */
+  --color-mark: var(--color-neutral-50-a40);          /* untagged graph nodes (read from lib/color-tokens.ts) */
+  --color-on-inverse: var(--color-neutral-950);       /* text on cream and pastel */
+  /* Lines & dim */
+  --color-hairline: var(--color-neutral-50-a10);      /* borders, inputs, dividers */
+  --color-dim: var(--color-black);                    /* overlays, with an opacity modifier */
+  /* States */
+  --color-hover: var(--color-white-a8);
+  --color-pressed: var(--color-white-a12);            /* selected, open or pressed controls */
+  --color-focus: var(--color-white-a65);              /* focus outline */
+  --color-danger: var(--color-coral-400);             /* errors always pair it with an icon and text */
+  /* Brand: the Waylume prism stops (D-430). Cool ramp ice → sky → blue → deep; warm ramp lime → gold → orange → rust */
+  --color-brand-ice: var(--color-ice-200);
+  --color-brand-sky: var(--color-sky-400);
+  --color-brand-blue: var(--color-blue-600);
+  --color-brand-deep: var(--color-blue-800);
+  --color-brand-mint: var(--color-mint-100);      /* pastel: Add, Send, focus ring */
+  --color-brand-lime: var(--color-lime-100);
+  --color-brand-gold: var(--color-gold-200);
+  --color-brand-orange: var(--color-orange-400);
+  --color-brand-rust: var(--color-rust-600);
+  /* Third-party logos */
+  --color-logo-dribbble: var(--color-dribbble);
+  --color-logo-openai: var(--color-openai);
+  --color-logo-groq: var(--color-groq);
+}
+
+:root {
+  /* Gradients: built from primitives. The brand gradient runs the whole prism spectrum (D-432); the accent is one pastel ramp; conic rings use the aurora stops. */
+  --brand-spectrum: var(--color-blue-800), var(--color-blue-600), var(--color-sky-400), var(--color-ice-200), var(--color-lime-100), var(--color-gold-200), var(--color-orange-400), var(--color-rust-600); /* the full prism, for gradients in other directions */
+  --brand-gradient: linear-gradient(90deg, var(--brand-spectrum)); /* progress bars, step lines, undo timer */
+  --workspace-aurora-stops: var(--brand-spectrum), var(--color-blue-800); /* rotating conic rings: the brand spectrum, looping back to its start */
+  --brand-glow: radial-gradient(circle at 20% 30%, var(--color-brand-sky), transparent 60%), radial-gradient(circle at 40% 35%, var(--color-brand-blue), transparent 65%), radial-gradient(circle at 65% 40%, var(--color-brand-deep), transparent 60%), radial-gradient(circle at 80% 60%, var(--color-brand-rust), transparent 65%), radial-gradient(circle at 55% 80%, var(--color-brand-orange), transparent 70%); /* pointer cloud on ghost buttons */
+  --brand-glow-light: linear-gradient(color-mix(in srgb, var(--color-white) 50%, transparent) 0 0), var(--brand-glow); /* the same cloud washed with white, for pastel pills with dark text */
+  --accent-gradient: linear-gradient(120deg, var(--color-mint-50), var(--color-ice-50)); /* Add, Send, switches, selected tabs */
+}
+
+/* ── 3 · Component ───────────────────────────────────────────────────────────
+   Only real per-component knobs: a component's own decision, or a mix that exists for one component.
+   Everything else uses the semantic token directly. Use as `bg-(--button-primary-bg)`. */
+:root {
+  /* Button (components/ui/button.tsx) */
+  --button-primary-bg: var(--color-ink);
+  --button-primary-fg: var(--color-surface);
+  --button-inset-shadow: inset 0 0.5px 0 var(--color-white-a25), inset 0 0 0 0.5px var(--color-black-a40), 0 1px 2px var(--color-black-a30);
+  /* Add opener: the dock's grey Add pill */
+  --add-opener-bg: var(--color-surface-raised);
+  --add-opener-fg: var(--color-ink);
+  /* Dock, composer and status notices: glass edge */
+  --dock-border: color-mix(in oklch, var(--color-ink) 22%, transparent);
+  --dock-highlight: color-mix(in oklch, var(--color-ink) 8%, transparent);
+  /* Undo toast: the inverted Undo action */
+  --toast-undo-bg: var(--color-ink-strong);
+  --toast-undo-fg: var(--color-canvas);
+  /* Slider */
+  --slider-thumb: var(--color-ink-strong);
+}
+
+/* Landing (app/landing.css): lines, focus and nav. */
+.landing {
+  --line: color-mix(in oklch, var(--color-ink) 10%, transparent);
+  --line-strong: color-mix(in oklch, var(--color-ink) 18%, transparent);
+  --glass-edge: inset 0 1px 0 color-mix(in oklch, var(--color-ink) 10%, transparent);
+  --landing-focus-ring: var(--color-brand-mint);
+  --nav-bg: color-mix(in oklch, var(--color-canvas) 82%, transparent);
+  --footer-title-resting-color: var(--color-ink-strong);
+}

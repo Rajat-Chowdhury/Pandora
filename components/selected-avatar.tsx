@@ -56,7 +56,7 @@ export function SelectedAvatar({ avatar }: { avatar: string }) {
       motion.removeEventListener("change", reset);
     };
   }, [avatar]);
-  return <span className="relative mx-auto block size-32 overflow-hidden rounded-full bg-muted sm:size-40">
+  return <span className="relative mx-auto block size-32 overflow-hidden rounded-full bg-subtle sm:size-40">
     {/* eslint-disable-next-line @next/next/no-img-element -- local cached SVG with a progressive pointer enhancement */}
     <img src={avatarSrc(avatar)} alt="Selected profile picture" width={160} height={160} className="size-full" />
     <span ref={overlay} aria-hidden className="pointer-events-none absolute inset-0" />

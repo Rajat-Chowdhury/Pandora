@@ -33,7 +33,7 @@ export function Onboarding({ identity, name: savedName, avatar: savedAvatar, cho
   return <div className="relative isolate flex h-dvh min-h-0 w-full flex-col overflow-hidden">
     <AuthGlow />
     <header className="mx-auto flex w-full max-w-xl shrink-0 items-center justify-between px-4 pt-3 sm:px-6" style={{ paddingTop: "max(12px, env(safe-area-inset-top))" }}>
-      <Link href="/" aria-label="Pandora home" className="inline-flex min-h-11 items-center gap-2 rounded-sm text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><span aria-hidden className="brand-icon size-6" />Pandora</Link>
+      <Link href="/" aria-label="Pandora home" className="inline-flex min-h-11 items-center gap-2 rounded-sm text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><span aria-hidden className="brand-icon size-6" />Pandora</Link>
     </header>
     <form className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col" onInvalidCapture={formFeedback} onSubmit={event => {
       event.preventDefault(); setError("");
@@ -48,10 +48,10 @@ export function Onboarding({ identity, name: savedName, avatar: savedAvatar, cho
       });
     }}>
       <PopupBody data-onboarding-scroll role="region" aria-label="Personalize your profile" className="space-y-8 px-4 sm:px-6 sm:py-8 md:flex-[0_1_auto] md:pb-4">
-        <div className="space-y-3"><h1 className="text-4xl sm:text-5xl">Make Pandora yours.</h1><p className="text-sm leading-6 text-muted-foreground">A name, a picture, and the ideas you collect. You can change these later in Profile.</p></div>
+        <div className="space-y-3"><h1 className="text-4xl sm:text-5xl">Make Pandora yours.</h1><p className="text-sm leading-6 text-ink-muted">A name, a picture, and the ideas you collect. You can change these later in Profile.</p></div>
         <ProfileFields onboarding identity={identity} name={name} avatar={avatar} choices={choices} interests={interests} onName={setName} onAvatar={setAvatar} onInterests={setInterests} disabled={busy} />
       </PopupBody>
-      <div data-onboarding-footer className="shrink-0 px-4 pt-3 sm:px-6" style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}><p role="status" className={error ? "mb-3 text-sm text-destructive" : "sr-only"}>{error}</p><Button type="submit" variant="brand" size="brand-lg" className="w-full" disabled={busy}>Open Pandora</Button></div>
+      <div data-onboarding-footer className="shrink-0 px-4 pt-3 sm:px-6" style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}><p role="status" className={error ? "mb-3 text-sm text-danger" : "sr-only"}>{error}</p><Button type="submit" variant="brand" size="brand-lg" className="w-full" disabled={busy}>Open Pandora</Button></div>
     </form>
   </div>;
 }

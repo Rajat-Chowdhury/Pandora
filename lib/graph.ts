@@ -1,13 +1,14 @@
 import Fuse from "fuse.js";
 import { sameWord, synonymsOf, tagAncestors, tagColor } from "./tags";
 import { colourWords } from "./ascii";
+import { color } from "./color-tokens";
 
 /** A saved link as the graph needs it. `tags` are leaf paths in order; the first one sets the colour (D-11). */
 export type GraphItem = { id: string; title: string; url: string; host: string; thumb: string | null; /** Curated remote image or video, loaded only on a focused card. */ preview?: string; tags: string[]; note?: string | null; description?: string | null; /** Waiting for the AI to tag it (D-103). */ needsTag?: boolean; /** Saved at (ISO), for date searches. */ added?: string; /** Dead-link check result (D-106). */ health?: "ok" | "suspect" | "dead" | "unknown"; /** Hearted on its card (D-211). */ favorite?: boolean; /** What it looks like, from the AI, and its dominant colours as hex (D-415). */ visual?: string | null; colors?: string[] | null };
 export type GraphNode = { id: string; kind: "item" | "tag"; label: string; color: string; degree: number; item?: GraphItem; path?: string };
 export type GraphLink = { source: string; target: string; kind: "tree" | "tag" | "manual" };
 
-const MUTED = "rgb(247 244 237 / 0.4)";
+const MUTED = color.mark;
 export const tagNodeId = (path: string) => `tag:${path}`;
 
 /**

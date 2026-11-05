@@ -42,6 +42,6 @@ export function ProfileEditor({ name: initialName = "", avatar: initialAvatar, i
     <ProfileFields identity={identity} name={name} avatar={avatar} choices={choices} interests={interests} onName={setName} onAvatar={setAvatar} onInterests={setInterests} disabled={pending} />
     <DiscoveryPreference />
     </PopupBody>
-    <div data-popup-footer className="flex shrink-0 flex-wrap items-center justify-end gap-3 px-6 pt-3 pb-6"><p role="status" className={error ? "basis-full text-sm text-destructive" : "sr-only"}>{error}</p><Button type="button" variant="outline" disabled={pending} onClick={onSaved}>Cancel</Button><Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save changes"}</Button></div>
+    <div data-popup-footer className="flex shrink-0 flex-wrap items-center justify-end gap-3 px-6 pt-3 pb-6"><p role="status" className={error ? "basis-full text-sm text-danger" : "sr-only"}>{error}</p><Button type="button" variant="outline" disabled={pending} onClick={onSaved}>Cancel</Button><Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save changes"}</Button></div>
   </form>;
 }

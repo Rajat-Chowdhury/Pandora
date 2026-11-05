@@ -58,19 +58,19 @@ export function GraphFilters({ view, onViewChange, counts, onTagUntagged, taggin
       </fieldset>
 
       <section aria-labelledby="filters-view" className="graph-filter-views space-y-2">
-        <h3 id="filters-view" className="text-xs text-muted-foreground">Show</h3>
+        <h3 id="filters-view" className="text-xs text-ink-muted">Show</h3>
         <SegmentedControl label="Show" value={view.show} onValueChange={(value) => { setSure(false); onViewChange({ show: value as GraphView["show"] }); }} options={[{ value: "all", label: "Everything" }, { value: "favorites", label: `Favourites (${counts.favorites})` }, { value: "dead", label: `Dead (${counts.dead})` }, { value: "untagged", label: `Untagged (${counts.untagged})` }]} />
         <div className="grid">
-          <p aria-hidden={view.show !== "all"} className={`col-start-1 row-start-1 text-xs leading-5 text-muted-foreground ${view.show !== "all" ? "invisible" : ""}`}>Show all your saved links, including dead links and links without tags.</p>
-          <p aria-hidden={view.show !== "favorites"} className={`col-start-1 row-start-1 text-xs leading-5 text-muted-foreground ${view.show !== "favorites" ? "invisible" : ""}`}>{counts.favorites ? "Only the links you've hearted." : "No favourites yet. Tap the heart on a link's card to add one."}</p>
+          <p aria-hidden={view.show !== "all"} className={`col-start-1 row-start-1 text-xs leading-5 text-ink-muted ${view.show !== "all" ? "invisible" : ""}`}>Show all your saved links, including dead links and links without tags.</p>
+          <p aria-hidden={view.show !== "favorites"} className={`col-start-1 row-start-1 text-xs leading-5 text-ink-muted ${view.show !== "favorites" ? "invisible" : ""}`}>{counts.favorites ? "Only the links you've hearted." : "No favourites yet. Tap the heart on a link's card to add one."}</p>
           <div inert={view.show !== "dead"} aria-hidden={view.show !== "dead"} className={`col-start-1 row-start-1 ${view.show !== "dead" ? "invisible" : ""}`}>
           {counts.dead ? (
-            <Button variant="outline" size="sm" className={sure ? "w-full gap-1.5 text-destructive" : "w-full gap-1.5"} onClick={() => (sure ? (setSure(false), onRemoveDead()) : setSure(true))}>
+            <Button variant="outline" size="sm" className={sure ? "w-full gap-1.5 text-danger" : "w-full gap-1.5"} onClick={() => (sure ? (setSure(false), onRemoveDead()) : setSure(true))}>
               <Trash2 aria-hidden className="size-3.5" />
               {sure ? `Remove ${counts.dead} for good?` : `Remove all ${counts.dead} dead links`}
             </Button>
           ) : (
-            <p className="text-xs leading-5 text-muted-foreground">No dead links. Each link is checked once a month when you open Pandora.</p>
+            <p className="text-xs leading-5 text-ink-muted">No dead links. Each link is checked once a month when you open Pandora.</p>
           )}
           </div>
           <div inert={view.show !== "untagged"} aria-hidden={view.show !== "untagged"} className={`col-start-1 row-start-1 ${view.show !== "untagged" ? "invisible" : ""}`}>
@@ -80,7 +80,7 @@ export function GraphFilters({ view, onViewChange, counts, onTagUntagged, taggin
               {tagging ? "Your AI is tagging…" : `Tag all ${counts.untagged} with AI`}
             </Button>
           ) : (
-            <p className="text-xs leading-5 text-muted-foreground">Connect an AI in Settings to tag these in one go, or tag them from their cards.</p>
+            <p className="text-xs leading-5 text-ink-muted">Connect an AI in Settings to tag these in one go, or tag them from their cards.</p>
           )}
           </div>
         </div>
@@ -95,7 +95,7 @@ export function GraphFilters({ view, onViewChange, counts, onTagUntagged, taggin
         <CollapsibleContent>
           <section aria-labelledby="filters-forces" className="space-y-3">
             <div className="flex items-center justify-between">
-              <h3 id="filters-forces" className="text-xs text-muted-foreground">Forces</h3>
+              <h3 id="filters-forces" className="text-xs text-ink-muted">Forces</h3>
               <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => onViewChange({ repel: graphView.repel.defaultValue, distance: graphView.distance.defaultValue, pull: graphView.pull.defaultValue })}>
                 Reset
               </Button>
@@ -104,7 +104,7 @@ export function GraphFilters({ view, onViewChange, counts, onTagUntagged, taggin
               <label key={key} className="block space-y-2 text-sm">
                 <span className="flex justify-between">
                   {name}
-                  <span className="font-mono text-xs tabular-nums text-muted-foreground">{view[key]}</span>
+                  <span className="font-mono text-xs tabular-nums text-ink-muted">{view[key]}</span>
                 </span>
                 <Slider aria-label={name} value={[view[key]]} {...FORCE_RANGES[key]} onValueChange={([v]) => onViewChange({ [key]: v })} />
               </label>
@@ -115,7 +115,7 @@ export function GraphFilters({ view, onViewChange, counts, onTagUntagged, taggin
       </Collapsible>
 
       <section aria-labelledby="filters-groups" className="space-y-2">
-        <h3 id="filters-groups" className="text-xs text-muted-foreground">Groups: links matching a search take its colour</h3>
+        <h3 id="filters-groups" className="text-xs text-ink-muted">Groups: links matching a search take its colour</h3>
         {view.groups.length > 0 && (
           <ul className="space-y-1">
             {view.groups.map((g, i) => (

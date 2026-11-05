@@ -135,7 +135,7 @@ export default function GraphCanvas({
   useEffect(() => {
     if (!box.current) return;
     const style = getComputedStyle(box.current);
-    palette.current = { canvas: style.getPropertyValue("--workspace-canvas").trim(), text: style.getPropertyValue("--foreground").trim() };
+    palette.current = { canvas: style.getPropertyValue("--color-canvas-graph").trim(), text: style.getPropertyValue("--color-ink").trim() };
     if (fg.current) fg.current.zoom(fg.current.zoom(), 0);
   }, []);
   const card = useRef<HTMLDivElement>(null);
@@ -664,7 +664,7 @@ export default function GraphCanvas({
             // The library can emit zoom-end during render when its bounds change.
             queueMicrotask(() => setZoomPreview(nearest));
           }}
-          backgroundColor="rgba(0,0,0,0)"
+          backgroundColor="transparent"
           nodeRelSize={4}
           nodeLabel={() => ""}
           nodeCanvasObject={paint}
@@ -763,7 +763,7 @@ export default function GraphCanvas({
           onReady={image => cachePreview(item, image)}
           headerActions={<>
             {review && reviewAt >= 0 && (
-              <nav aria-label="Links you just added" className="flex shrink-0 items-center text-xs tabular-nums text-muted-foreground">
+              <nav aria-label="Links you just added" className="flex shrink-0 items-center text-xs tabular-nums text-ink-muted">
                 <Button variant="ghost" size="icon" className="size-7" aria-label="Previous added link" title="Go back" tooltipDelay={1000} disabled={reviewAt === 0} onClick={() => onReview?.(reviewAt - 1)}>
                   <ChevronLeft aria-hidden className="size-4" />
                 </Button>

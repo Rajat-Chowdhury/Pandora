@@ -25,8 +25,8 @@ export default function ToastStackPreview() {
   useEffect(() => () => { timers.current.forEach(clearTimeout); ids.forEach(id => toast.dismiss(id)); }, []);
   return <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
     <h1 className="text-3xl">Toast stack demo</h1>
-    <p className="text-sm leading-6 text-muted-foreground">Uses the app’s real toast styles, icons and countdown. Start with a 10-second deletion toast; three more arrive above it. No saved data changes.</p>
-    <p className="text-sm text-muted-foreground">The stack expands automatically while an Undo countdown is present, then collapses when it leaves. Other messages expand on hover. Deletion keeps its fixed deadline, including while hovering.</p>
+    <p className="text-sm leading-6 text-ink-muted">Uses the app’s real toast styles, icons and countdown. Start with a 10-second deletion toast; three more arrive above it. No saved data changes.</p>
+    <p className="text-sm text-ink-muted">The stack expands automatically while an Undo countdown is present, then collapses when it leaves. Other messages expand on hover. Deletion keeps its fixed deadline, including while hovering.</p>
     <div className="flex flex-wrap gap-3">
       <Button onClick={show}>Replay timed-first stack</Button>
       <Button variant="outline" onClick={() => toast.warning("AI usage is low.", { toasterId, id: ids[4], duration: 10_000 })}>Add another toast</Button>

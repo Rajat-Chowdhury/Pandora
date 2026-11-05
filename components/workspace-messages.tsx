@@ -151,14 +151,14 @@ export function WorkspaceMessages({ account, count, blocked }: { account: string
     {visible && device && !blocked && <section data-workspace-message aria-labelledby="workspace-message-title" aria-live="polite" className="workspace-message">
       <div className="mb-4 flex items-center justify-between"><span aria-hidden className="brand-icon size-8" /><Button type="button" variant="ghost" size="icon-xs" aria-label="Dismiss suggestion" onClick={dismiss}><X aria-hidden /></Button></div>
       <h2 id="workspace-message-title" className="text-lg font-semibold tracking-tight">{visible === "share" ? "Enjoying Pandora?" : "Keep Pandora close."}</h2>
-      <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">{visible === "share" ? "Good finds are better shared. Invite a friend to start their own collection." : installCopy}</p>
+      <p className="mt-1.5 text-[13px] leading-relaxed text-ink-muted">{visible === "share" ? "Good finds are better shared. Invite a friend to start their own collection." : installCopy}</p>
       <div className="mt-5 flex items-center justify-between gap-3">
         <Button type="button" variant="brand-outline" size="sm" className="rounded-full" onClick={dismiss}>{visible === "share" ? "Maybe later" : "Not now"}</Button>
         <Button type="button" variant="brand" size="sm" className="gap-2 rounded-full" onClick={visible === "share" ? share : install}>{visible === "share" ? <Share2 aria-hidden /> : <Download aria-hidden />}{visible === "share" ? "Share Pandora" : !installEvent && platform === "ios" ? "How to install" : "Install Pandora"}</Button>
       </div>
     </section>}
     <Dialog open={instructions} onOpenChange={setInstructions}><DialogContent className="workspace-dialog sm:max-w-sm" onCloseAutoFocus={event => { event.preventDefault(); document.querySelector<HTMLElement>('[aria-label="Add new"]')?.focus(); }}><DialogHeader><DialogTitle>Install Pandora</DialogTitle><DialogDescription>Keep your collection close on this device.</DialogDescription></DialogHeader>
-      <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
+      <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink-muted">
         {platform === "ios" ? <><li>Open Pandora in Safari.</li><li>Tap Share, then Add to Home Screen.</li><li>Enable Open as Web App if shown, then tap Add.</li></> : platform === "safari" ? <><li>Open Pandora in Safari.</li><li>Choose File, then Add to Dock.</li><li>Choose Add to confirm.</li></> : platform === "android" ? <><li>Open Pandora in Chrome.</li><li>Open the browser menu, then Install and create shortcut.</li><li>Choose Install and follow the instructions.</li></> : <><li>Open Pandora in Chrome or Edge.</li><li>Use the address-bar install icon, or the browser menu’s install option.</li><li>Confirm installation to open Pandora in its own window.</li></>}
       </ol><Button type="button" variant="outline" onClick={() => setInstructions(false)}>Got it</Button>
     </DialogContent></Dialog>

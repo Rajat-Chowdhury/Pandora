@@ -67,15 +67,15 @@ function Details({ item, items, links, existingTags, rootColors, onShow }: Omit<
       <PopupBody className="space-y-5 px-4">
       <LinkThumb path={item.thumb} host={item.host} seed={item.id} />
       <div className="space-y-1.5">
-        <label htmlFor="detail-title" className="text-xs text-muted-foreground">Title</label>
+        <label htmlFor="detail-title" className="text-xs text-ink-muted">Title</label>
         <Input id="detail-title" value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => saveText("title", title)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
-        <a href={item.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+        <a href={item.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-ink-muted underline-offset-2 hover:text-ink hover:underline">
           {item.host} <ExternalLink aria-hidden className="size-3" />
         </a>
       </div>
-      {item.description && <p className="text-sm leading-6 text-muted-foreground">{item.description}</p>}
+      {item.description && <p className="text-sm leading-6 text-ink-muted">{item.description}</p>}
       <div className="space-y-1.5">
-        <p className="text-xs text-muted-foreground">Tags</p>
+        <p className="text-xs text-ink-muted">Tags</p>
         <fieldset disabled={retagging}><TagInput value={tags} onChange={setTags} existing={existingTags} rootColors={roots} /></fieldset>
         <RetagButton retagging={retagging} stopping={stopping} disabled={busy} onClick={()=>void runRetag(next=>{setTags(next);toast.success("Tags updated with AI");refreshWorkspace(router);})}/>
         {tags.join() !== item.tags.join() && (
@@ -85,12 +85,12 @@ function Details({ item, items, links, existingTags, rootColors, onShow }: Omit<
         )}
       </div>
       <div className="space-y-1.5">
-        <label htmlFor="detail-note" className="text-xs text-muted-foreground">Note</label>
+        <label htmlFor="detail-note" className="text-xs text-ink-muted">Note</label>
         <Textarea id="detail-note" rows={3} value={note} placeholder="Why you saved it" onChange={(e) => setNote(e.target.value)} onBlur={() => saveText("note", note)} />
       </div>
       <section aria-labelledby="linked-heading" className="space-y-2">
         <div className="flex items-center justify-between">
-          <h3 id="linked-heading" className="font-sans text-xs text-muted-foreground">Linked to {linked.length ? `(${linked.length})` : ""}</h3>
+          <h3 id="linked-heading" className="font-sans text-xs text-ink-muted">Linked to {linked.length ? `(${linked.length})` : ""}</h3>
           <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => setLinking((v) => !v)} aria-expanded={linking}>
             <Link2 aria-hidden className="size-3.5" /> Link to…
           </Button>
@@ -105,7 +105,7 @@ function Details({ item, items, links, existingTags, rootColors, onShow }: Omit<
                 .map((i) => (
                   <CommandItem key={i.id} value={`${i.title} ${i.host} ${i.tags.join(" ")}`} onSelect={() => (setLinking(false), run(() => linkItems(item.id, i.id), `Linked to “${i.title}”`))}>
                     <span className="truncate">{i.title}</span>
-                    <span className="ml-auto shrink-0 text-xs text-muted-foreground">{i.host}</span>
+                    <span className="ml-auto shrink-0 text-xs text-ink-muted">{i.host}</span>
                   </CommandItem>
                 ))}
             </CommandList>

@@ -83,28 +83,28 @@ export function ReferenceCard({ item, roots, headerActions, favoriteAction, tagC
         <DropdownMenu.Portal><DropdownMenuContent onEscapeKeyDown={event => event.stopPropagation()} className="min-w-44">
           {editable && <DropdownMenuItem disabled={saving || retagging} onSelect={edit}><Pencil aria-hidden className="size-4" />Edit</DropdownMenuItem>}
           {editable && <DropdownMenuItem disabled={saving || stopping} onSelect={retag}><Sparkles aria-hidden className="size-4" />{retagging?"Cancel retagging":"Retag with AI"}</DropdownMenuItem>}
-          {onDelete && <DropdownMenuItem disabled={saving || retagging} onSelect={onDelete} className="text-destructive"><Trash2 aria-hidden className="size-4" />Delete</DropdownMenuItem>}
+          {onDelete && <DropdownMenuItem disabled={saving || retagging} onSelect={onDelete} className="text-danger"><Trash2 aria-hidden className="size-4" />Delete</DropdownMenuItem>}
         </DropdownMenuContent></DropdownMenu.Portal>
       </DropdownMenu.Root> : null;
   const heading = <div data-card-heading className="flex items-start gap-2 px-1">
       <div className="min-w-0 flex-1 space-y-1">
         <p className="line-clamp-2 text-sm leading-snug">{item.title}</p>
-        <p className="text-xs text-muted-foreground">{item.host}</p>
+        <p className="text-xs text-ink-muted">{item.host}</p>
       </div>
       {headerActions}
       {!editing && menu && <div className="-mt-1 -mr-1 shrink-0">{menu}</div>}
     </div>;
   const tags = editable ? editing ? <fieldset ref={editor} disabled={saving} data-card-editing className="min-w-0 space-y-3 px-1">
-    <p className="text-xs text-muted-foreground">Edit tags</p>
+    <p className="text-xs text-ink-muted">Edit tags</p>
     <fieldset disabled={retagging}><TagInput label="Edit tags" value={draft} onChange={setDraft} existing={existingTags} rootColors={roots} /></fieldset>
-    {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+    {error && <p role="alert" className="text-xs text-danger">{error}</p>}
     <div>{retagButton}</div><div className="grid grid-cols-2 gap-2"><Button variant="outline" size="sm" disabled={retagging} onClick={() => { setDraft(item.tags); setEditing(false); setError(""); }}>Cancel</Button><Button size="sm" disabled={retagging || draft.join() === item.tags.join()} onClick={save}>{saving ? "Saving…" : "Save tags"}</Button></div>
   </fieldset> : item.tags.length ? <ReferenceTags tags={item.tags} roots={roots} onEdit={edit} /> : <div className="flex items-center gap-2"><Button variant="ghost" size="sm" disabled={retagging} onClick={edit}>Add tags</Button>{!retagging && <RetagButton compact retagging={false} stopping={false} disabled={saving} onClick={retag} label="Tag with AI"/>}</div> : <ReferenceTags tags={item.tags} roots={roots} />;
-  const content = <>{picture}{heading}{retagging && !editing && retagButton}{editable && (item.health === "dead" || item.health === "suspect") && <p className="px-1 text-xs text-destructive">{item.health === "dead" ? "This link looks dead: it wasn't found on two checks a day apart." : "This link didn't answer the last check. It's re-checked tomorrow."}</p>}{tags}{!editing && tagContent && <div className={item.tags.length ? "pt-2" : undefined}>{tagContent}</div>}</>;
-  return <div {...props} aria-label={item.title} className={`reference-card ${floating ? "pointer-events-auto absolute top-0 left-0 z-20 max-h-[calc(100%-1.5rem)] overflow-hidden overscroll-contain" : "relative"} flex w-72 max-w-[calc(100%-1.5rem)] flex-col gap-2 rounded-xl border bg-popover p-3 shadow-lg *:shrink-0 ${props.className ?? ""}`}>
+  const content = <>{picture}{heading}{retagging && !editing && retagButton}{editable && (item.health === "dead" || item.health === "suspect") && <p className="px-1 text-xs text-danger">{item.health === "dead" ? "This link looks dead: it wasn't found on two checks a day apart." : "This link didn't answer the last check. It's re-checked tomorrow."}</p>}{tags}{!editing && tagContent && <div className={item.tags.length ? "pt-2" : undefined}>{tagContent}</div>}</>;
+  return <div {...props} aria-label={item.title} className={`reference-card ${floating ? "pointer-events-auto absolute top-0 left-0 z-20 max-h-[calc(100%-1.5rem)] overflow-hidden overscroll-contain" : "relative"} flex w-72 max-w-[calc(100%-1.5rem)] flex-col gap-2 rounded-xl border bg-surface-raised p-3 shadow-lg *:shrink-0 ${props.className ?? ""}`}>
     {floating ? <PopupBody className="reference-card-body space-y-2 p-0" style={{ flex: "0 1 auto", maskImage: "none" }}>{content}</PopupBody> : content}
     {!editing && <div data-card-actions className={`flex shrink-0 items-center gap-2 ${editable && item.tags.length && !tagContent ? "mt-2" : ""}`}>
-      <a href={item.url} target="_blank" rel="noopener noreferrer" className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-foreground text-sm text-background shadow-inset">Open <ExternalLink aria-hidden className="size-3.5" /></a>
+      <a href={item.url} target="_blank" rel="noopener noreferrer" className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-ink text-sm text-canvas shadow-inset">Open <ExternalLink aria-hidden className="size-3.5" /></a>
     </div>}
   </div>;
 }

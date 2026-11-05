@@ -52,10 +52,10 @@ function PanelSurface({ title, description, children, footer, className, onClose
         if (interactedOutside.current) event.preventDefault();
         else onCloseAutoFocus?.(event);
       }}
-      className={cn("workspace-tool-panel z-40 flex flex-col max-h-[min(85dvh,var(--radix-popover-content-available-height))] w-(--radix-popover-trigger-width) origin-bottom gap-0 overflow-hidden overscroll-contain rounded-2xl border bg-popover p-0 text-sm text-foreground outline-none motion-reduce:transition-none", className)}>
+      className={cn("workspace-tool-panel z-40 flex flex-col max-h-[min(85dvh,var(--radix-popover-content-available-height))] w-(--radix-popover-trigger-width) origin-bottom gap-0 overflow-hidden overscroll-contain rounded-2xl border bg-surface-raised p-0 text-sm text-ink outline-none motion-reduce:transition-none", className)}>
       <div className="shrink-0 space-y-2 px-4 pt-4 pb-2 pr-12">
         <Popover.Title className="font-heading text-2xl">{title}</Popover.Title>
-        <Popover.Description className="text-sm leading-5 text-muted-foreground">{description}</Popover.Description>
+        <Popover.Description className="text-sm leading-5 text-ink-muted">{description}</Popover.Description>
       </div>
       <PopupBody className="px-4">{children}</PopupBody>
       {footer && <div data-popup-footer className="shrink-0 px-4 pt-2 pb-4">{footer}</div>}

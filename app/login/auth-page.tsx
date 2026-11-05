@@ -22,9 +22,9 @@ export function AuthPage({ title, intro, mode, footer, searchParams }: {
             <span aria-hidden="true" className="brand-icon block size-12" />
           </Link>
           <h1>{title}</h1>
-          {intro && <p className="text-sm text-muted-foreground">{intro}</p>}
+          {intro && <p className="text-sm text-ink-muted">{intro}</p>}
         </header>
-        <Suspense fallback={<p role="status" className="auth-form text-sm text-muted-foreground">Loading sign-in options…</p>}>
+        <Suspense fallback={<p role="status" className="auth-form text-sm text-ink-muted">Loading sign-in options…</p>}>
           <AuthContent mode={mode} searchParams={searchParams} />
         </Suspense>
         {footer && <p className="auth-footer">{footer}</p>}
@@ -41,7 +41,7 @@ async function AuthContent({ mode, searchParams }: { mode: AuthMode; searchParam
       <LoginForm key={mode} mode={mode} next={typeof next === "string" ? next : undefined} />
       {(mode === "signin" || mode === "signup") && <p className="auth-footer">
         {mode === "signin" ? "New to Pandora? " : "Already have an account? "}
-        <Link replace href={`${mode === "signin" ? "/signup" : "/login"}${typeof next === "string" ? `?next=${encodeURIComponent(next)}` : ""}`} className="text-foreground underline underline-offset-4">
+        <Link replace href={`${mode === "signin" ? "/signup" : "/login"}${typeof next === "string" ? `?next=${encodeURIComponent(next)}` : ""}`} className="text-ink underline underline-offset-4">
           {mode === "signin" ? "Create an account" : "Sign in"}
         </Link>
       </p>}

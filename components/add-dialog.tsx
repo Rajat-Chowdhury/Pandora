@@ -355,7 +355,7 @@ export function AddDialog({ accountId, open, onOpenChange: setOpen, existingTags
   return (
     <div className="workspace-composer-view mx-auto w-full space-y-2" onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), close())}>
       {preview && !loading && (
-        <div className="flex items-center gap-3 rounded-2xl border bg-card/90 p-2 backdrop-blur-xl">
+        <div className="flex items-center gap-3 rounded-2xl border bg-surface/90 p-2 backdrop-blur-xl">
           <LinkThumb src={preview.image} host={host} className="w-20 shrink-0" />
           <div className="min-w-0 flex-1 space-y-1.5">
             <p className="truncate text-sm">{preview.title}</p>
@@ -367,7 +367,7 @@ export function AddDialog({ accountId, open, onOpenChange: setOpen, existingTags
         </div>
       )}
 
-      <div role="status" aria-live="polite" className={run || loading ? "sr-only" : "space-y-1.5 px-4 text-center text-xs text-muted-foreground empty:hidden"}>
+      <div role="status" aria-live="polite" className={run || loading ? "sr-only" : "space-y-1.5 px-4 text-center text-xs text-ink-muted empty:hidden"}>
         {run ? (
           <>
             <p>
@@ -378,11 +378,11 @@ export function AddDialog({ accountId, open, onOpenChange: setOpen, existingTags
         ) : loading ? (
           "Fetching preview…"
         ) : error ? (
-          <span role="alert" className="text-destructive">✕ {error}</span>
+          <span role="alert" className="text-danger">✕ {error}</span>
         ) : already.length && !preview ? (
           <>
             {already.length === 1 ? `Already in your library: “${already[0].title}”.` : `All ${already.length} are already in your library.`}{" "}
-            <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => {
+            <button type="button" className="underline underline-offset-2 hover:text-ink" onClick={() => {
               const ids = already.map((a) => a.id);
               reset();
               if (!persistent) setOpen(false);
@@ -395,7 +395,7 @@ export function AddDialog({ accountId, open, onOpenChange: setOpen, existingTags
         ) : preview?.duplicate ? (
           <>
             Already saved as “{preview.duplicate.title ?? host}”.{" "}
-            <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => (onSaved?.(preview.duplicate!.id), reset(), setOpen(false))}>
+            <button type="button" className="underline underline-offset-2 hover:text-ink" onClick={() => (onSaved?.(preview.duplicate!.id), reset(), setOpen(false))}>
               Show it
             </button>
           </>
@@ -404,10 +404,10 @@ export function AddDialog({ accountId, open, onOpenChange: setOpen, existingTags
         ) : null}
       </div>
       {failures.length > 0 && (
-        <div role="alert" className="max-h-24 space-y-1 overflow-auto rounded-xl border border-destructive/40 bg-card/90 p-2 text-xs">
-          <p className="text-destructive">✕ {failures.length} not added</p>
+        <div role="alert" className="max-h-24 space-y-1 overflow-auto rounded-xl border border-danger/40 bg-surface/90 p-2 text-xs">
+          <p className="text-danger">✕ {failures.length} not added</p>
           {failures.map((f) => (
-            <p key={f.url} className="truncate text-muted-foreground">
+            <p key={f.url} className="truncate text-ink-muted">
               {f.url}: {f.reason}
             </p>
           ))}
@@ -458,16 +458,16 @@ export function AddDialog({ accountId, open, onOpenChange: setOpen, existingTags
         /></>}
         suggestions={<>
         {tagOptions.length > 0 && (
-          <ul id="add-tag-options" role="listbox" aria-label="Tag suggestions" className="absolute inset-x-2 bottom-full z-50 mb-2 max-h-48 overflow-y-auto rounded-xl border bg-popover p-1 text-sm shadow-md">
+          <ul id="add-tag-options" role="listbox" aria-label="Tag suggestions" className="absolute inset-x-2 bottom-full z-50 mb-2 max-h-48 overflow-y-auto rounded-xl border bg-surface-raised p-1 text-sm shadow-md">
             {tagOptions.map((tag, i) => (
               <li key={tag} id={`add-tag-option-${i}`} role="option" aria-selected={i === tagIndex}
-                className={`flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 ${i === tagIndex ? "bg-accent text-accent-foreground" : ""}`}
+                className={`flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 ${i === tagIndex ? "bg-subtle text-ink" : ""}`}
                 onMouseDown={(e) => (e.preventDefault(), pickTag(tag))} onMouseEnter={() => setActiveTag(i)}>
                 <span aria-hidden className="size-1.5 rounded-full" style={{ background: tagColor(tag, rootColors) }} />
                 {existingTags.includes(tag) ? tag : `Add #${tag}`}
               </li>
             ))}
-            <li aria-hidden className="px-2 pt-1 text-xs text-muted-foreground">Tab or Enter to add</li>
+            <li aria-hidden className="px-2 pt-1 text-xs text-ink-muted">Tab or Enter to add</li>
           </ul>
         )}
         </>}

@@ -4,7 +4,7 @@
 
 **Reference actions and mobile (D-285):** resource-card buttons use the shared 8px radius token across graph popups, grids and landing demos. Other controls retain their existing shapes. Touch buttons and fields have 44px targets; mobile form text is at least 16px. Phone filters use two columns, dialogs and sheets scroll within the dynamic viewport, and a compact landing menu preserves section navigation. Footer navigation contains Privacy policy and Sitemap only.
 
-**Current glow palette (D-223):** Lovable stops light blue `#82BCFF`, blue `#2483FF`, pink `#FF66F4`, red `#FF3029`, orange `#FE7B02`. Shared CSS tokens and `lib/workspace-palette.ts` mirror these values. They drive decorative aurora, mesh, hover and processing light; saved reference/tag colours remain independent.
+**Current brand palette (D-430, supersedes D-429 and D-223):** the Waylume prism stops. Cool ramp ice `#80ebf3` → sky `#41bafe` → blue `#1279e6` → deep blue `#013bb3`; warm ramp lime `#eef18c` → gold `#fec44c` → orange `#ed8619` → rust `#be4501`; mint `#c0ffca` is the pastel for Add, Send and focus. **Every gradient uses one ramp, ordered light to dark**: never mix warm and cool, and never go light→dark→light. The only exception is rotating conic rings (`--workspace-aurora-stops`), which must loop back to their first stop. Shared CSS tokens and `lib/workspace-palette.ts` mirror these values. The brand mark (`public/brand.svg`) keeps its original colours by choice. They drive decorative aurora, mesh, hover and processing light; saved reference/tag colours remain independent.
 
 **Latest typography (D-194, supersedes Rubik below):** headings and large landing copy use Inter from Google Fonts through next/font; weight 550, -0.06em tracking and white heading foreground. The desktop hero is 70px / 63px, scaling to 44px on mobile. Section/dialog sizes stay proportional; compact UI stays Geist. The unused Rubik font download is removed. Inter supersedes the AV Estiana trial at the user's request.
 
@@ -44,23 +44,24 @@ Texture: **ASCII cards** ([@praveenisomer](https://x.com/praveenisomer/status/20
 
 ## 3. Tokens
 
-```css
-/* app/globals.css: Tailwind v4 @theme */
---bg:            #121211;   /* page, graph canvas */
---surface:       #1c1c1c;   /* panels, cards (Lovable's charcoal) */
---surface-2:     #232322;   /* popovers, sheets */
---fg:            #f7f4ed;   /* primary text (Lovable's cream) */
---fg-82:         rgb(247 244 237 / .82);  /* body */
---fg-60:         rgb(247 244 237 / .60);  /* muted, captions */
---fg-40:         rgb(247 244 237 / .40);  /* interactive borders, placeholders */
---fg-10:         rgb(247 244 237 / .10);  /* subtle borders, dividers */
---fg-04:         rgb(247 244 237 / .04);  /* hover tint */
---fg-03:         rgb(247 244 237 / .03);  /* overlays */
---inset: inset 0 .5px 0 rgb(255 255 255 / .25), inset 0 0 0 .5px rgb(0 0 0 / .4), 0 1px 2px rgb(0 0 0 / .3);
---focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--fg);
-```
+**Three layers (D-427).** Every colour lives in `app/colors.css`; nothing else holds a colour value. One token per role: no aliases.
 
-In code these map onto shadcn's variable names in `app/globals.css`. Opacity steps are Tailwind modifiers (`text-foreground/60`, `border-foreground/40`), not extra tokens. `muted-foreground` is set to 66 %, already bumped for contrast.
+| Layer | Where | Tokens | Points at |
+|---|---|---|---|
+| 1 · Primitives | `:root` at the top of `app/colors.css` | `--color-<hue>-<step>`: `neutral`, `slate`, `ice`, `sky`, `blue`, `mint`, `lime`, `gold`, `orange`, `rust`, `coral` ramps 50–950 (neutral and slate add 1000); `--color-white`, `--color-black`; fixed alphas `--color-neutral-50-a6`, `--color-white-a8`, `--color-black-a30`…; third-party `--color-dribbble`, `--color-openai`, `--color-groq` | Raw values only |
+| 2 · Semantic | `@theme inline static` in `app/colors.css`, plus three gradients in `:root` | Backgrounds `canvas`, `canvas-graph`, `surface`, `surface-raised`, `subtle`, `glass`, `inverse`; text `ink`, `ink-strong`, `ink-muted`, `mark`, `on-inverse`; lines `hairline`, `dim`; states `hover`, `pressed`, `focus`, `danger`; brand `brand-ice`, `brand-sky`, `brand-blue`, `brand-deep`, `brand-mint` (pastel), `brand-lime`, `brand-gold`, `brand-orange`, `brand-rust`; logos `logo-*`. Gradients `--brand-spectrum` (the full prism stop list, deep blue → rust), `--brand-gradient` (it at 90deg), `--brand-glow` (pointer cloud on ghost buttons), `--brand-glow-light` (it washed 50% white, for pastel pills), `--workspace-aurora-stops`, `--accent-gradient` (mint-50 → ice-50, near-white pastel) | One primitive each |
+| 3 · Component | `:root` and `.landing` at the end of `app/colors.css` | Only real per-component knobs: `--button-primary-bg/-fg`, `--button-inset-shadow`, `--add-opener-bg/-fg`, `--dock-border`, `--dock-highlight`, `--toast-undo-bg/-fg`, `--slider-thumb`; landing `--line`, `--line-strong`, `--glass-edge`, `--landing-focus-ring`, `--nav-bg`, `--footer-title-resting-color` | Semantic tokens |
+
+- **Ramps** share one OKLCH lightness per step: 50 .97, 100 .92, 200 .86, 300 .80, 400 .73, 500 .64, 600 .56, 700 .47, 800 .38, 900 .26, 950 .22, 1000 .18. Each colour the app used before D-427 sits unchanged on its nearest step; the other steps are generated around it. Off-lightness exceptions, kept exact: `coral-400` (destructive, L .70) and the prism anchors (`ice-200`, `sky-400`, `blue-600`, `blue-800`, `mint-100`, `lime-100`, `gold-200`, `orange-400`, `rust-600`). Each ramp's comment states its role.
+- **Tailwind:** the default palette is cleared (`--color-*: initial`), so only semantic tokens are colour classes: `bg-canvas`, `bg-surface`, `bg-subtle`, `text-ink`, `text-ink-muted`, `border-hairline`, `text-danger`, `bg-dim/10`, `ring-ink/50`. Component tokens are used as `bg-(--button-primary-bg)`. The shadcn names (`background`, `foreground`, `card`, `popover`, `primary`, `secondary`, `muted`, `accent`, `destructive`, `border`, `input`, `ring`) and the old `--workspace-*`, `--control-*`, `--surface-glass` aliases were merged into these: `background`→`canvas`, `card`→`surface`, `popover`→`surface-raised`, `foreground`/`primary`/`ring`→`ink`, `muted`/`secondary`/`accent`→`subtle`, `muted-foreground`→`ink-muted`, `border`/`input`→`hairline`, `destructive`→`danger`, `heading`→`ink-strong`, `--workspace-<hue>`→`--color-brand-<hue>`, `--workspace-canvas`→`canvas-graph`, `--control-hover/-selected/-focus`→`hover`/`pressed`/`focus`, `--control-accent`→`--accent-gradient`, `--surface-glass`→`glass`. New shadcn components should be mapped onto these names when added.
+- **Deliberate same-value pairs** (different roles, may diverge): `ink` / `inverse` (text vs light background), `surface` / `on-inverse` (background vs text on light), `ink-strong` / `--slider-thumb` / `--toast-undo-bg` (headings vs component fills), `canvas` / `--toast-undo-fg`.
+- **Code that cannot read CSS** (WebGL meshes, canvas paint, the manifest, ASCII thumbnails, stored tag colours) imports `lib/color-tokens.ts`, which mirrors the needed primitives and gives them semantic names. `lib/color-tokens.test.ts` fails if the mirror drifts from `app/colors.css` or a literal appears outside layer 1. The graph canvas reads `--color-canvas-graph` and `--color-ink` with `getComputedStyle`. The root tag palette (§5) also lives there; its strings are stored in the database and must not change.
+- **Reference:** `/tokens` renders 1 · Primitives, 2 · Semantic and 3 · Component straight from `app/colors.css`, with hex values and contrast on canvas read at runtime.
+- **Allowed literals elsewhere:** `transparent`/`currentColor`, black/white in `mask-image` gradients (alpha only), canvas mask fills, the error screen's sampled-pixel reflection, and server-side image flattening.
+
+**How to retheme:** edit primitives only. Change a ramp step's value (or point a semantic token at a different step) and every surface follows; update `lib/color-tokens.ts` if you change one of the primitives it mirrors (the unit test will tell you). Change one component without touching the rest through its layer-3 token, adding one only when that component needs its own knob.
+
+Opacity steps are Tailwind modifiers (`text-ink/60`, `border-ink/40`), not extra tokens. `ink-muted` is cream at 66 %, already bumped for contrast. Historical names below: `--bg` → `canvas`, `--surface` → `surface`, `--surface-2` → `surface-raised`, `--fg` → `ink`, `--fg-10` → `hairline`, `--inset` → `--button-inset-shadow`.
 
 Contrast checks to run in Phase 1: `--fg-60` on `--surface` must be ≥ 4.5:1 for body-size text. If it fails, bump to `.66`.
 

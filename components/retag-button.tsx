@@ -27,7 +27,7 @@ export function useRetag(itemId:string, demo?:()=>Promise<{tags:string[]}|{error
 }
 
 export function RetagButton({retagging,stopping,onClick,disabled=false,label="Retag with AI",compact=false}:{retagging:boolean;stopping:boolean;onClick:()=>void;disabled?:boolean;label?:string;compact?:boolean}) {
-  return <Button type="button" variant={compact?"ghost":"outline"} size="sm" className={`${compact?"":"w-full"} gap-1.5 text-foreground`} disabled={stopping || (disabled && !retagging)} onClick={onClick} aria-label={retagging?"Cancel retagging":label}>
+  return <Button type="button" variant={compact?"ghost":"outline"} size="sm" className={`${compact?"":"w-full"} gap-1.5 text-ink`} disabled={stopping || (disabled && !retagging)} onClick={onClick} aria-label={retagging?"Cancel retagging":label}>
     {retagging?<Breathe size={16}/>:<Sparkles aria-hidden className="size-3.5"/>}
     <span role={retagging?"status":undefined}>{stopping?"Stopping…":retagging?"Retagging, click to cancel":label}</span>
   </Button>;

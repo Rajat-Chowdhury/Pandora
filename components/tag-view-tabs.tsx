@@ -24,10 +24,10 @@ export function TagViewTabs({ value, onValueChange, popularOnly = false, hintPop
   }, [hintPopular]);
   return <div className="relative">
     <SegmentedControl label="Tag view" value={value} onValueChange={(next) => { setHint(false); onValueChange(next); }} options={[{ value: "your-tags", label: "Your tags", disabled: popularOnly }, { value: "popular", label: "Popular" }]} />
-    {hint && hintPopular && <div role="status" className="absolute top-full left-0 z-20 mt-3 flex w-64 items-start gap-2 rounded-xl border bg-popover p-3 text-xs leading-5 shadow-lg animate-in fade-in slide-in-from-top-1 duration-300 motion-reduce:animate-none">
-      <span aria-hidden className="absolute -top-1.5 left-[111px] size-3 rotate-45 border-t border-l bg-popover" />
+    {hint && hintPopular && <div role="status" className="absolute top-full left-0 z-20 mt-3 flex w-64 items-start gap-2 rounded-xl border bg-surface-raised p-3 text-xs leading-5 shadow-lg animate-in fade-in slide-in-from-top-1 duration-300 motion-reduce:animate-none">
+      <span aria-hidden className="absolute -top-1.5 left-[111px] size-3 rotate-45 border-t border-l bg-surface-raised" />
       <p className="flex-1">Starting fresh? Browse curated inspiration in <strong className="font-medium">Popular</strong> while you build your own graph.</p>
-      <button type="button" aria-label="Dismiss tip" className="-m-1 rounded-full p-1 text-muted-foreground hover:text-foreground" onClick={() => setHint(false)}><X aria-hidden className="size-3.5" /></button>
+      <button type="button" aria-label="Dismiss tip" className="-m-1 rounded-full p-1 text-ink-muted hover:text-ink" onClick={() => setHint(false)}><X aria-hidden className="size-3.5" /></button>
     </div>}
   </div>;
 }

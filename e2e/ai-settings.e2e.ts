@@ -79,8 +79,8 @@ for (const width of [360, 1280]) test(`AI connection cards, model menus and inli
   await expect(gemini.getByText("Out of credits", { exact: true })).toBeVisible();
   await expect(settings.locator("details")).toHaveAttribute("open");
   const pandoraCard = settings.getByRole("radio", { name: "Pandora AI", exact: true }).locator("xpath=../..").locator("..");
-  await expect(gemini).toHaveCSS("border-color", "rgb(36, 131, 255)");
-  await expect(pandoraCard).not.toHaveCSS("border-color", "rgb(36, 131, 255)");
+  await expect(gemini).toHaveCSS("border-color", "rgb(18, 121, 230)");
+  await expect(pandoraCard).not.toHaveCSS("border-color", "rgb(18, 121, 230)");
   await expect(pandoraCard.getByText("Gemini is selected", { exact: true })).toHaveCount(0);
   await expect(gemini.getByText("Quota reached. Try again later.", { exact: true })).toHaveCount(0);
   await expect(list.getByText("Ready", { exact: true })).toBeVisible();
@@ -142,13 +142,14 @@ for (const width of [360, 1280]) test(`AI connection cards, model menus and inli
   const groqRadio = list.getByRole("radio", { name: "Groq", exact: true });
   await groqRadio.check();
   await expect(groqRadio).toBeChecked();
-  await expect(list.getByRole("listitem", { name: "Groq connection" })).toHaveCSS("border-color", "rgb(36, 131, 255)");
-  await expect(gemini).not.toHaveCSS("border-color", "rgb(36, 131, 255)");
+  await expect(list.getByRole("listitem", { name: "Groq connection" })).toHaveCSS("border-color", "rgb(18, 121, 230)");
+  await expect(gemini).not.toHaveCSS("border-color", "rgb(18, 121, 230)");
   expect(calls).toContain("selectAi");
   await expect(list.getByRole("button", { name: /^Reorder / })).toHaveCount(0);
   rejectSelection = true;
   await list.getByRole("radio", { name: "Gemini", exact: true }).click();
-  await expect(settings.getByRole("status", { name: "AI connection update" })).toContainText("Couldn't select this AI");
+  // D-428: a failed switch reports as a toast, so it's seen even after Apply closed Settings.
+  await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Couldn't select this AI" })).toBeVisible();
   await expect(groqRadio).toBeChecked();
   rejectSelection = false;
   await settings.getByRole("radio", { name: "Pandora AI", exact: true }).check();

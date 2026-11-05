@@ -89,17 +89,17 @@ export function ProfileMenu({ email, name, avatarUrl, signOutAction, onPanel, tr
     openingPanel.current = true;
     onPanel(panel);
   }
-  const itemClass = "flex min-h-10 cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm outline-none data-highlighted:bg-muted";
+  const itemClass = "flex min-h-10 cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm outline-none data-highlighted:bg-subtle";
   return (
     <><DropdownMenu.Root onOpenChange={open => { setMenuOpen(open); if (open) void refresh(); }}>
       <DropdownMenu.Trigger asChild>
-        <Button ref={triggerRef} variant="ghost" className="workspace-profile h-auto min-h-11 justify-self-end gap-1.5 rounded-full border bg-card py-1 pl-1 pr-2.5" aria-label="Open profile menu" aria-describedby={description}>
+        <Button ref={triggerRef} variant="ghost" className="workspace-profile h-auto min-h-11 justify-self-end gap-1.5 rounded-full border bg-surface py-1 pl-1 pr-2.5" aria-label="Open profile menu" aria-describedby={description}>
           <span className="relative grid size-9 shrink-0 place-items-center">
             <svg aria-hidden viewBox="0 0 36 36" className="pointer-events-none absolute inset-0 size-full -rotate-90 fill-none" strokeWidth="2">
-              <circle cx="18" cy="18" r="16" className="stroke-border" />
-              {!own && allowance && <circle data-ai-usage-ring cx="18" cy="18" r="16" pathLength="100" strokeDasharray={`${allowance.fraction * 100} 100`} strokeLinecap="round" style={{ stroke: allowance.low ? "var(--workspace-orange)" : "var(--workspace-blue-soft)" }} />}
+              <circle cx="18" cy="18" r="16" className="stroke-hairline" />
+              {!own && allowance && <circle data-ai-usage-ring cx="18" cy="18" r="16" pathLength="100" strokeDasharray={`${allowance.fraction * 100} 100`} strokeLinecap="round" style={{ stroke: allowance.low ? "var(--color-brand-orange)" : "var(--color-brand-sky)" }} />}
             </svg>
-          <Avatar.Root className="flex size-7 items-center justify-center overflow-hidden rounded-full bg-muted">
+          <Avatar.Root className="flex size-7 items-center justify-center overflow-hidden rounded-full bg-subtle">
             <Avatar.Image src={avatarUrl} alt="" referrerPolicy="no-referrer" className="size-full object-cover" />
             <Avatar.Fallback><UserRound aria-hidden="true" className="size-4" /></Avatar.Fallback>
           </Avatar.Root>
@@ -110,10 +110,10 @@ export function ProfileMenu({ email, name, avatarUrl, signOutAction, onPanel, tr
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenuContent style={{ maxHeight: "min(var(--radix-dropdown-menu-content-available-height), calc(100dvh - 2rem))" }} onCloseAutoFocus={(event) => { if (openingPanel.current) { event.preventDefault(); openingPanel.current = false; } }} className="w-64 max-w-[calc(100vw-2rem)]">
-          <DropdownMenuItem className={`${itemClass} mb-1 border border-foreground/15 bg-muted shadow-inset`} style={{ backdropFilter: "var(--surface-glass-filter)" }} onSelect={() => selectPanel("profile")} aria-label="Edit profile"><Avatar.Root className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"><Avatar.Image src={avatarUrl} alt="" referrerPolicy="no-referrer" className="size-full object-cover" /><Avatar.Fallback><UserRound aria-hidden className="size-4" /></Avatar.Fallback></Avatar.Root><div className="min-w-0"><p className="truncate text-sm">{name || "Your workspace"}</p><p className="mt-1 truncate text-xs text-muted-foreground">{email}</p></div></DropdownMenuItem>
+          <DropdownMenuItem className={`${itemClass} mb-1 border border-ink/15 bg-subtle shadow-inset`} style={{ backdropFilter: "var(--surface-glass-filter)" }} onSelect={() => selectPanel("profile")} aria-label="Edit profile"><Avatar.Root className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-subtle"><Avatar.Image src={avatarUrl} alt="" referrerPolicy="no-referrer" className="size-full object-cover" /><Avatar.Fallback><UserRound aria-hidden className="size-4" /></Avatar.Fallback></Avatar.Root><div className="min-w-0"><p className="truncate text-sm">{name || "Your workspace"}</p><p className="mt-1 truncate text-xs text-ink-muted">{email}</p></div></DropdownMenuItem>
           <PopupBody tabIndex={-1} style={{ flexShrink: 1, maskImage: "linear-gradient(to bottom, transparent, black 4px, black calc(100% - 4px), transparent)" }} className="px-0 py-1 [&>*]:shrink-0">
           <DropdownMenu.Group aria-label="AI service">
-            <DropdownMenuItem aria-label="Settings" aria-describedby={serviceHint} onSelect={() => selectPanel("settings")} className="cursor-pointer space-y-2 rounded-lg px-3 py-3 outline-none data-highlighted:bg-muted">
+            <DropdownMenuItem aria-label="Settings" aria-describedby={serviceHint} onSelect={() => selectPanel("settings")} className="cursor-pointer space-y-2 rounded-lg px-3 py-3 outline-none data-highlighted:bg-subtle">
               <div id={serviceHint} className="space-y-2">
               <div className="flex items-center gap-2">
                 {provider ? <AiProviderIcon provider={provider} className="size-5" /> : <span aria-hidden className="brand-icon size-5 shrink-0" />}
@@ -121,33 +121,33 @@ export function ProfileMenu({ email, name, avatarUrl, signOutAction, onPanel, tr
                 <Settings aria-hidden className="size-4 shrink-0" />
               </div>
               {own ? <>
-                <p className="break-words text-xs text-muted-foreground">{own.model ?? "Model not reported"}</p>
-                {own.provider === "openrouter" && billing ? <div className="space-y-1 text-xs leading-5 text-muted-foreground">
+                <p className="break-words text-xs text-ink-muted">{own.model ?? "Model not reported"}</p>
+                {own.provider === "openrouter" && billing ? <div className="space-y-1 text-xs leading-5 text-ink-muted">
                   <p>OpenRouter · {billing.tier} tier</p>
                   {billing.freeRequests ? <p>{billing.freeRequests.remaining} of {billing.freeRequests.limit} free model requests left today</p> : null}
                   <p>{billing.daily !== null ? `$${billing.daily.toFixed(2)} used today · ` : ""}${billing.used.toFixed(2)} total key usage</p>
                   {billing.remaining !== null && <p>${billing.remaining.toFixed(2)} key allowance remaining</p>}
-                </div> : <p role="status" className="text-xs leading-5 text-muted-foreground">{billingChecking && own.provider === "openrouter" ? "Checking tier and usage…" : `${own.provider === "openrouter" && provider !== "openrouter" ? "Via OpenRouter" : "Your API key"} · tier and usage not reported.`}</p>}
-                <p className="text-xs leading-5 text-muted-foreground">Pandora AI is on standby.</p>
+                </div> : <p role="status" className="text-xs leading-5 text-ink-muted">{billingChecking && own.provider === "openrouter" ? "Checking tier and usage…" : `${own.provider === "openrouter" && provider !== "openrouter" ? "Via OpenRouter" : "Your API key"} · tier and usage not reported.`}</p>}
+                <p className="text-xs leading-5 text-ink-muted">Pandora AI is on standby.</p>
               </> : allowance ? <>
                 <p role="status" className="text-sm tabular-nums">{allowance.remaining} of {allowance.limit} uses left today</p>
-                <div role="meter" aria-label="AI uses remaining" aria-valuemin={0} aria-valuemax={allowance.limit} aria-valuenow={allowance.remaining} className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full" style={{ width: `${allowance.fraction * 100}%`, background: "var(--brand-gradient)" }} /></div>
-                <p className="text-xs leading-5 text-muted-foreground">{allowance.low ? allowance.remaining ? "Running low. " : "Daily allowance used up. " : ""}Resets daily. Manual tags and local search stay available.</p>
-              </> : <p role="status" className="text-xs text-muted-foreground">Usage unavailable. Check again when connected.</p>}
+                <div role="meter" aria-label="AI uses remaining" aria-valuemin={0} aria-valuemax={allowance.limit} aria-valuenow={allowance.remaining} className="h-1.5 overflow-hidden rounded-full bg-subtle"><div className="h-full" style={{ width: `${allowance.fraction * 100}%`, background: "var(--brand-gradient)" }} /></div>
+                <p className="text-xs leading-5 text-ink-muted">{allowance.low ? allowance.remaining ? "Running low. " : "Daily allowance used up. " : ""}Resets daily. Manual tags and local search stay available.</p>
+              </> : <p role="status" className="text-xs text-ink-muted">Usage unavailable. Check again when connected.</p>}
               </div>
             </DropdownMenuItem>
             <DropdownMenuItem className={itemClass} onSelect={() => selectPanel("ai-usage")}><CircleHelp aria-hidden className="size-4 shrink-0" /><span className="text-xs leading-5">Learn how AI works on Pandora</span></DropdownMenuItem>
           </DropdownMenu.Group>
-          <DropdownMenu.Separator className="my-1 h-px bg-border" />
+          <DropdownMenu.Separator className="my-1 h-px bg-hairline" />
           <DropdownMenu.CheckboxItem aria-label="Reduce motion" aria-describedby={motionHint} checked={!backgroundMotion} onCheckedChange={checked => onBackgroundMotionChange(!checked)} onSelect={event => event.preventDefault()} className={`${itemClass} justify-between`}>
-            <span className="space-y-1"><span className="block">Reduce motion</span><span id={motionHint} className="block text-xs leading-5 text-muted-foreground">Pauses animated backgrounds and glows.</span></span><span aria-hidden className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors motion-reduce:transition-none ${backgroundMotion ? "bg-muted" : "bg-foreground"}`}><span className={`absolute top-0.5 size-3.5 rounded-full transition-transform motion-reduce:transition-none ${backgroundMotion ? "left-0.5 bg-foreground" : "left-0.5 translate-x-4 bg-background"}`} /></span>
+            <span className="space-y-1"><span className="block">Reduce motion</span><span id={motionHint} className="block text-xs leading-5 text-ink-muted">Pauses animated backgrounds and glows.</span></span><span aria-hidden className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors motion-reduce:transition-none ${backgroundMotion ? "bg-subtle" : "bg-ink"}`}><span className={`absolute top-0.5 size-3.5 rounded-full transition-transform motion-reduce:transition-none ${backgroundMotion ? "left-0.5 bg-ink" : "left-0.5 translate-x-4 bg-canvas"}`} /></span>
           </DropdownMenu.CheckboxItem>
           <DropdownMenuItem className={itemClass} onSelect={() => selectPanel("export")}><Download aria-hidden="true" className="size-4" />Export graph</DropdownMenuItem>
           <DropdownMenuItem className={itemClass} onSelect={() => selectPanel("feedback")}><MessageSquare aria-hidden="true" className="size-4" />Feedback</DropdownMenuItem>
-          <DropdownMenu.Separator className="my-1 h-px bg-border" />
+          <DropdownMenu.Separator className="my-1 h-px bg-hairline" />
           </PopupBody>
           {/* Call the action directly: a form inside the menu is unmounted as the menu closes, before it can submit. */}
-          {signOutAction ? <DropdownMenuItem disabled={signingOut} className={`${itemClass} text-destructive`} onSelect={() => void leave()}><LogOut aria-hidden="true" className="size-4" />Sign out</DropdownMenuItem> : <DropdownMenuItem disabled className={`${itemClass} text-destructive opacity-70`}><LogOut aria-hidden="true" className="size-4" />Sign out (preview)</DropdownMenuItem>}
+          {signOutAction ? <DropdownMenuItem disabled={signingOut} className={`${itemClass} text-danger`} onSelect={() => void leave()}><LogOut aria-hidden="true" className="size-4" />Sign out</DropdownMenuItem> : <DropdownMenuItem disabled className={`${itemClass} text-danger opacity-70`}><LogOut aria-hidden="true" className="size-4" />Sign out (preview)</DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

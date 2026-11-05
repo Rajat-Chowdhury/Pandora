@@ -29,7 +29,7 @@ export function DiscoveryPreference() {
         } catch { toast.error("Couldn't update community discovery. Try again."); }
       })} />
     </div>
-    <p id="discovery-description" className="text-xs leading-5 text-muted-foreground">Off by default. Help shape reviewed monthly Popular picks with new public links. Imports and Popular saves don’t count. Notes, titles, tags and identity stay private. Saves instantly; switching off removes your signals.</p>
-    {error && <p role="status" className="text-xs text-muted-foreground">{error}</p>}
+    <p id="discovery-description" className="text-xs leading-5 text-ink-muted">Off by default. Help shape reviewed monthly Popular picks with new public links. Imports and Popular saves don’t count. Notes, titles, tags and identity stay private. Saves instantly; switching off removes your signals.</p>
+    {error && <p role="status" className="text-xs text-ink-muted">{error}</p>}
   </section>;
 }

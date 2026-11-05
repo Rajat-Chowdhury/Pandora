@@ -1,3 +1,5 @@
+import { color, tagPalette } from "./color-tokens";
+
 /** "Components / Animated Buttons" → "components/animated-buttons". Empty string when nothing usable is left. */
 export function slugifyTagPath(input: string): string {
   return input
@@ -85,16 +87,16 @@ export function canonicalTag(path: string, existing: string[]): string {
 }
 
 /** Root tag hues from docs/DESIGN_SYSTEM.md §5, handed out in order. */
-export const ROOT_HUES = [25, 60, 95, 140, 175, 210, 245, 280, 315, 350];
+export const ROOT_HUES = tagPalette.hues;
 /** The first 10 roots use the design-system hues; after that each new root gets a fresh hue by the golden angle (D-156), so no two roots repeat. */
-export const rootColor = (index: number) => `oklch(0.74 0.14 ${index < ROOT_HUES.length ? ROOT_HUES[index] : Math.round((ROOT_HUES[0] + 18 + (index - ROOT_HUES.length) * 137.508) % 360)})`;
+export const rootColor = (index: number) => `oklch(${tagPalette.lightness} ${tagPalette.chroma} ${index < ROOT_HUES.length ? ROOT_HUES[index] : Math.round((ROOT_HUES[0] + 18 + (index - ROOT_HUES.length) * 137.508) % 360)})`;
 
 /** A tag's colour: its root's hue, 0.06 darker per level. Unknown roots fall back to muted cream. */
 export function tagColor(path: string, rootColors: Map<string, string>): string {
   const [root, ...rest] = path.split("/");
   const base = rootColors.get(root);
-  if (!base) return "rgb(247 244 237 / 0.4)";
-  return base.replace(/oklch\(([\d.]+)/, (_, l) => `oklch(${(Number(l) - 0.06 * rest.length).toFixed(2)}`);
+  if (!base) return color.mark;
+  return base.replace(/oklch\(([\d.]+)/, (_, l) => `oklch(${(Number(l) - tagPalette.depthStep * rest.length).toFixed(2)}`);
 }
 
 /** Two words that mean the same tag: plural/hyphen variants, synonyms or a typo (G1–G3). */

@@ -26,12 +26,12 @@ export function ExportOptions() {
     }
   }
   return <div className="space-y-3 text-left">
-    <p className="text-sm text-muted-foreground">Your whole library, including tags and manual connections.</p>
+    <p className="text-sm text-ink-muted">Your whole library, including tags and manual connections.</p>
     {(["json", "csv", "markdown"] as const).map((format) => <Button key={format} variant="outline" className="h-auto min-h-14 w-full justify-start gap-5 whitespace-normal px-3 py-3 text-left" aria-label={format === "markdown" ? "Markdown" : format.toUpperCase()} aria-describedby={`export-${format}-hint`} disabled={pending !== null} onClick={() => download(format)}>
       {format === "json" ? <FileJson aria-hidden /> : format === "csv" ? <FileSpreadsheet aria-hidden /> : <FileText aria-hidden />}
-      <span className="flex min-w-0 flex-col gap-1"><span>{pending === format ? "Exporting…" : format === "markdown" ? "Markdown" : format.toUpperCase()}</span><span id={`export-${format}-hint`} className="text-xs font-normal text-muted-foreground">{format === "json" ? "Best for backups · full metadata" : format === "csv" ? "Best for spreadsheets" : "Best for notes"}</span></span>
+      <span className="flex min-w-0 flex-col gap-1"><span>{pending === format ? "Exporting…" : format === "markdown" ? "Markdown" : format.toUpperCase()}</span><span id={`export-${format}-hint`} className="text-xs font-normal text-ink-muted">{format === "json" ? "Best for backups · full metadata" : format === "csv" ? "Best for spreadsheets" : "Best for notes"}</span></span>
     </Button>)}
-    <p className="text-xs leading-5 text-muted-foreground">Not included: thumbnail files or account secrets.</p>
-    <p role="status" className="text-sm text-destructive">{error}</p>
+    <p className="text-xs leading-5 text-ink-muted">Not included: thumbnail files or account secrets.</p>
+    <p role="status" className="text-sm text-danger">{error}</p>
   </div>;
 }

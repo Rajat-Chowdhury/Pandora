@@ -12,7 +12,7 @@ export default function AsciiLoadingReview() {
   ];
   return <main className="mx-auto max-w-5xl px-6 py-12">
     <h1 className="mb-3 text-2xl font-medium">ASCII loading review</h1>
-    <p className="mb-8 text-sm text-muted-foreground">Real preview cards with your approved ASCII crops. Test images stay unavailable here; the automated check releases an image to verify replacement.</p>
+    <p className="mb-8 text-sm text-ink-muted">Real preview cards with your approved ASCII crops. Test images stay unavailable here; the automated check releases an image to verify replacement.</p>
     <div className="grid gap-6 sm:grid-cols-3">
       {examples.map(example => <ReferenceCard key={example.id} roots={new Map()} item={{
         id: example.id, title: example.title, host: "Preview", url: "https://example.com", tags: [],

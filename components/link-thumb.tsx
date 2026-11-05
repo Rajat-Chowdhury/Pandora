@@ -11,7 +11,7 @@ export const thumbSrc = (path: string) => STORAGE + path;
 /** ASCII first; the real thumbnail replaces it after decoding. */
 export function LinkThumb({ path, src, host, seed, className, onReady }: { path?: string | null; src?: string | null; host: string; seed?: string; className?: string; onReady?: (image: HTMLImageElement | HTMLVideoElement) => void }) {
   const url = path ? thumbSrc(path) : src;
-  return <div className={cn("relative aspect-[1.6] overflow-hidden rounded-lg border bg-card", className)}>
+  return <div className={cn("relative aspect-[1.6] overflow-hidden rounded-lg border bg-surface", className)}>
     {url && /\.(mp4|webm)(?:[?#]|$)/i.test(url) ? <VideoPreview key={url} url={url} seed={seed ?? host} onReady={onReady} /> : <Img key={url ?? host} url={url} path={path} seed={seed ?? host} onReady={onReady} />}
   </div>;
 }
@@ -71,6 +71,6 @@ function VideoPreview({ url, seed, onReady }: { url: string; seed: string; onRea
     {requested && !failed && <video src={url} muted playsInline preload="auto" aria-label="Reference thumbnail" data-video-thumbnail
       onLoadedData={event => { setLoaded(true); onReady?.(event.currentTarget); }} onError={() => setFailed(true)}
       className={cn("absolute inset-0 size-full object-cover", loaded ? "opacity-100" : "opacity-0")} />}
-    {requested && !loaded && <span className="absolute inset-x-0 bottom-0 bg-card/90 px-2 py-1 text-center text-xs text-muted-foreground">{failed ? "Preview unavailable" : "Loading preview…"}</span>}
+    {requested && !loaded && <span className="absolute inset-x-0 bottom-0 bg-surface/90 px-2 py-1 text-center text-xs text-ink-muted">{failed ? "Preview unavailable" : "Loading preview…"}</span>}
   </>;
 }

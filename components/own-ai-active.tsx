@@ -16,7 +16,7 @@ export function OwnAiActive({ provider }: { provider: Provider }) {
       <AiProviderIcon provider={provider} className="mt-0.5" />
       <span>
         <span className="font-medium">{NAME[provider] ?? label} is selected</span>
-        <span className="block text-xs text-muted-foreground">Your Pandora AI allowance is on standby. Switch services in Settings.</span>
+        <span className="block text-xs text-ink-muted">Your Pandora AI allowance is on standby. Switch services in Settings.</span>
       </span>
     </p>
   );
