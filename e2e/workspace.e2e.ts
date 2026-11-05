@@ -685,6 +685,9 @@ test("AI offline notice opens Settings and stays dismissed during search", async
   await expect(notice).toHaveCSS("backdrop-filter", "blur(20px) saturate(1.1)");
   await expect(notice).toHaveCSS("padding", "8px 12px");
   await expect(page.getByRole("toolbar").getByRole("button", { name: "AI unavailable", exact: true })).toHaveCount(0);
+  // D-424: Settings first, then a small quiet close icon.
+  expect(await notice.getByRole("button").evaluateAll(buttons => buttons.map(b => b.getAttribute("aria-label") ?? b.textContent))).toEqual(["Settings", "Dismiss AI offline notice"]);
+  await expect(notice.getByRole("button", { name: "Dismiss AI offline notice" })).toHaveCSS("width", "28px");
   await notice.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Settings", exact: true })).toBeVisible();
   await page.getByRole("dialog", { name: "Settings", exact: true }).getByRole("button", { name: "Close", exact: true }).click();

@@ -646,6 +646,10 @@
   background: transparent; color: var(--foreground); font-size: 12px; font-weight: 500; margin: 0 0 0 auto;
 }
 .toaster [data-sonner-toast][data-styled="true"] [data-button]:hover, .workspace-notice[role="status"] button:hover { background: var(--control-hover); }
+/* D-424: dismiss is a quiet icon after any action. */
+.toaster [data-sonner-toast][data-styled="true"] [data-button] + [data-button] { margin-left: 0; }
+.toaster [data-sonner-toast][data-styled="true"] [data-button][data-dismiss] { width: 28px; padding: 0; display: inline-grid; place-items: center; border-color: transparent; color: var(--muted-foreground); }
+.toaster [data-sonner-toast][data-styled="true"] [data-button][data-dismiss]:hover { color: var(--foreground); }
 .toaster [data-sonner-toast][data-styled="true"].undo-toast [data-button] { background: var(--heading-foreground); color: var(--background); border-color: transparent; }
 .toaster [data-sonner-toast][data-styled="true"].undo-toast [data-button]:hover { opacity: .9; }
 .workspace-notice[role="status"] button[aria-label^="Dismiss"] { width: 28px; padding: 0; margin-left: 0; border-color: transparent; }

@@ -1,7 +1,7 @@
 "use client"
 
 import { Toaster as Sonner, useSonner, type ToasterProps } from "sonner"
-import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
+import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon, XIcon } from "lucide-react"
 import { useEffect } from "react"
 
 const Toaster = ({ ...props }: ToasterProps) => {
@@ -54,4 +54,12 @@ const Toaster = ({ ...props }: ToasterProps) => {
   )
 }
 
-export { Toaster }
+/**
+ * The close control for dismissable toasts: a small ghost icon placed last, after any action (D-424).
+ * Pass it inside the toast's `action` node; Sonner's own `cancel` renders filled and before the action.
+ */
+function ToastDismiss({ label, onClick }: { label: string; onClick: () => void }) {
+  return <button type="button" data-button data-dismiss aria-label={label} onClick={onClick}><XIcon aria-hidden className="size-4" /></button>
+}
+
+export { Toaster, ToastDismiss }

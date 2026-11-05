@@ -10,6 +10,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { ToastDismiss } from "@/components/ui/sonner";
 import { undoToastOptions } from "@/lib/undo-toast";
 import { checkLinks, clearTags, saveItem } from "@/app/app/actions";
 import { addWithAi, getAiStatus, smartSearch, tagOrphans, tagPending } from "@/app/app/ai-actions";
@@ -19,7 +20,7 @@ import { captureAction } from "@/lib/analytics";
 
 import { WorkspaceMessages } from "@/components/workspace-messages";
 
-import { ChevronLeft, ChevronRight, CloudAlert, LayoutGrid, Network, RotateCcw, Search, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, CloudAlert, LayoutGrid, Network, RotateCcw, Search, Trash2 } from "lucide-react";
 import { ItemGrid } from "@/components/item-grid";
 import { useQueryStates } from "nuqs";
 import { DockAura } from "@/components/dock-aura";
@@ -471,8 +472,10 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
     if (!showAiOffline) { if (aiOfflineToast.current !== undefined) toast.dismiss(aiOfflineToast.current); return; }
     aiOfflineToast.current = toast.warning("AI offline. Search still works.", {
       duration: Infinity, icon: <CloudAlert aria-hidden className="size-4" />,
-      action: { label: "Settings", onClick: () => { returnFocus.current = searchInput.current; setPanel("settings"); } },
-      cancel: { label: <><X aria-hidden className="size-4" /><span className="sr-only">Dismiss AI offline notice</span></>, onClick: () => { setAiState(state => ({ ...state, dismissed: true })); requestAnimationFrame(() => searchInput.current?.focus()); } },
+      action: <>
+        <button type="button" data-button onClick={() => { returnFocus.current = searchInput.current; setPanel("settings"); }}>Settings</button>
+        <ToastDismiss label="Dismiss AI offline notice" onClick={() => { setAiState(state => ({ ...state, dismissed: true })); requestAnimationFrame(() => searchInput.current?.focus()); }} />
+      </>,
     });
   }, [showAiOffline, setPanel]);
   const showNoResults = !empty && !panel && !busy && !!query.trim() && query.trim() === submittedQuery && dismissedSearch !== query && (tagView === "your-tags" ? lit : found)?.size === 0;
@@ -482,7 +485,7 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
     if (!showNoResults) return;
     noResultsToast.current = toast.info("No results found.", {
       duration: Infinity, icon: <Search aria-hidden className="size-4" />,
-      cancel: { label: <><X aria-hidden className="size-4" /><span className="sr-only">Dismiss no results notice</span></>, onClick: () => { setDismissedSearch(query); requestAnimationFrame(() => searchInput.current?.focus()); } },
+      action: <ToastDismiss label="Dismiss no results notice" onClick={() => { setDismissedSearch(query); requestAnimationFrame(() => searchInput.current?.focus()); }} />,
     });
   }, [showNoResults, query]);
   useEffect(() => () => { if (aiOfflineToast.current !== undefined) toast.dismiss(aiOfflineToast.current); if (noResultsToast.current !== undefined) toast.dismiss(noResultsToast.current); }, []);
