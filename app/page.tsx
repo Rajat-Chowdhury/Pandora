@@ -5,7 +5,7 @@ import { Instrument_Serif, Manrope } from "next/font/google";
 import Link from "next/link";
 import { Download, Heart, Network, Share2, Sparkles } from "lucide-react";
 import { LandingDemo } from "@/components/landing-demo";
-import { LandingAurora } from "@/components/landing-aurora";
+import { LandingSky } from "@/components/landing-sky";
 import { LandingMotion } from "@/components/landing-motion";
 import { LandingSteps } from "@/components/landing-steps";
 import { LandingStories } from "@/components/landing-stories";
@@ -45,7 +45,7 @@ export default function Home() {
 
     <main id="main">
       <section className={`landing-hero ${manrope.variable} ${serif.variable}`} aria-labelledby="hero-title">
-        <LandingAurora />
+        <LandingSky />
         <div className="landing-hero-copy">
           <h1 id="hero-title">Everything you noticed, <span className="landing-flow">finally in one place.</span></h1>
           <p className="landing-lede">Save the sites and details you notice. AI tags them, and the graph brings them back when the next brief lands.</p>

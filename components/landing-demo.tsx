@@ -1,6 +1,5 @@
 "use client";
 
-import { LandingAurora } from "./landing-aurora";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { Component, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -58,7 +57,6 @@ export function LandingDemo({ items, rootColors }: { items: GraphItem[]; rootCol
   const search = (value: string) => { setDraft(value); setQuery(value.trim()); setFocus(null); };
 
   return <div ref={box} className="landing-demo-wrap">
-    <LandingAurora reflection />
     <div className="landing-demo">
       <div ref={canvas} className="landing-demo-canvas" role="group" aria-label={touch ? "Interactive sample graph. Tap nodes to inspect, swipe to scroll the page, or search below." : "Interactive sample graph. Scroll to zoom, drag nodes, or search below."}>
         {ready ? <DemoBoundary><Graph items={items} rootColors={rootColors} query={query} readOnly demoCards settleBeforeReveal loadingFallback={<Poster />} wheelZoom={!touch} gestures={!touch} focusId={focus} onApi={value => { api.current = value; }} /></DemoBoundary> : <Poster />}

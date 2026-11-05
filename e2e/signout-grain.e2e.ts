@@ -49,5 +49,7 @@ test("grain controls tune only the preview",async({page})=>{
   await expect(page.locator(".landing-tile-mesh canvas")).toBeVisible();
   await page.screenshot({path:"test-results/grain-tuning.png"});
   await page.goto("/");
-  await expect(page.locator(".landing-sky > .landing-grain")).toHaveCSS("opacity","0.2");
+  const mesh=page.locator(".landing-card-art-tags .landing-tile-mesh").first();
+  await mesh.scrollIntoViewIfNeeded();
+  await expect(mesh.locator(".gradient-grain")).toHaveCSS("opacity","0.2");
 });

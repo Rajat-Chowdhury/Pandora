@@ -11,12 +11,10 @@ for(const path of ["/tokens/welcome","/tokens/error","/missing-grain-preview","/
   await expect(texture).toHaveCSS("animation-name","none");
 });
 
-test("aurora and mesh cards share the approved preset without doubled texture",async({page})=>{
+test("mesh cards share the approved preset and the Waylume sky keeps only its own grain",async({page})=>{
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("/");
-  const sky=page.locator(".landing-sky > .landing-grain");
-  await expect(sky).toHaveCSS("opacity","0.2");
-  await expect(sky).toHaveCSS("background-size","200px auto");
+  await expect(page.locator(".landing-sky .landing-grain")).toHaveCount(0); // D-421
   const mesh=page.locator(".landing-card-art-tags .landing-tile-mesh").first();
   await mesh.scrollIntoViewIfNeeded();
   await expect(mesh.locator(".gradient-grain")).toHaveCount(1);

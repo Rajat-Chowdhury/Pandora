@@ -75,7 +75,9 @@ test("annotation layout and lighting remain usable with keyboard", async ({ page
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
-  await expect(page.locator(".landing-sky .landing-sky-canvas")).toHaveCount(1);
+  // D-422: the headless browser renders WebGL in software, so it gets the captured still image.
+  await expect(page.locator(".landing-sky")).toHaveAttribute("data-sky", "image");
+  await expect(page.locator(".landing-sky img")).toHaveJSProperty("complete", true);
   const widths = await page.locator(".landing-card").evaluateAll(cards => cards.map(card => card.getBoundingClientRect().width));
   expect(Math.max(...widths)-Math.min(...widths)).toBeLessThan(1);
   await page.getByRole("button", { name: "Your AI tags it" }).focus();

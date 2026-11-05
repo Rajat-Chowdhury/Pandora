@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated Waylume export, kept verbatim (D-421).
+    "components/waylume-background.tsx",
   ]),
 ]);
 
