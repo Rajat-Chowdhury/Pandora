@@ -46,6 +46,7 @@ const MAX_ZOOM = 12; // thumbnails (640px) stay sharp; titles stay readable
 // Screen px the fitted graph keeps clear of: header (brand, profile) on top, the dock below (D-39).
 const SAFE = { top: 96, bottom: 172, side: 64 };
 const HIT_PX = 14; // minimum on-screen hover radius, however far out you zoom
+const CHANGE_MS = 300; // added cards fade in and removed cards fade out over this long (D-426)
 const ZOOM_OUT_ROOM = 0.7; // at most zoomed out, the whole graph still fills 70% of the clear area
 const TAP_PX = 24; // finger-sized reach for a tap on touch screens (D-166)
 
@@ -190,13 +191,42 @@ export default function GraphCanvas({
   const pinned = useRef(false);
   const hideTimer = useRef<number | undefined>(undefined);
   const roots = useMemo(() => new Map(rootColors), [rootColors]);
+  const [reducedMotion] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches); // client-only component
   // Last settled positions, so re-tagging a link after a refresh doesn't reshuffle the whole layout.
   const [positions] = useState(() => new Map<string, { x: number; y: number }>());
+  // D-426: the simulation's live nodes, plus cards fading in (born) and removed cards fading out (gone).
+  // A time of Infinity means "not shown yet"; the effect below stamps the real start once the frame commits.
+  const [motion] = useState(() => ({ nodes: new Map<string, Node>(), born: new Map<string, number>(), gone: [] as { node: Node; at: number }[] }));
   const data = useMemo(() => {
     const graph = buildGraph(items, roots, display?.manual === false ? [] : links, { showTags: display?.tags ?? true, showOrphans: display?.orphans ?? true });
-    for (const n of graph.nodes) Object.assign(n, positions.get(n.id));
+    const live = motion.nodes, next = new Map(graph.nodes.map((n) => [n.id, n as Node]));
+    const fresh: Node[] = [];
+    // Carry each card's current position and speed, not the last settled snapshot, so an update mid-settle doesn't snap back.
+    for (const n of next.values()) {
+      const old = live.get(n.id) ?? positions.get(n.id);
+      if (old) Object.assign(n, { x: old.x, y: old.y, vx: (old as Node).vx ?? 0, vy: (old as Node).vy ?? 0 });
+      else fresh.push(n);
+    }
+    // New cards start on their tag (or a new tag on its parent) and grow out of the cluster instead of flying in from the centre.
+    fresh.forEach((n, i) => {
+      const parent = n.kind === "item" ? n.item?.tags[0] && tagNodeId(n.item.tags[0]) : n.path?.includes("/") && tagNodeId(n.path.slice(0, n.path.lastIndexOf("/")));
+      const anchor = parent ? next.get(parent) : undefined;
+      if (anchor?.x === undefined || anchor.y === undefined) return;
+      n.x = anchor.x + Math.cos(i * 2.4) * 8;
+      n.y = anchor.y + Math.sin(i * 2.4) * 8;
+    });
+    if (live.size && !reducedMotion) {
+      for (const n of fresh) motion.born.set(n.id, Infinity);
+      for (const [id, n] of live) if (!next.has(id) && n.x !== undefined) motion.gone.push({ node: n, at: Infinity });
+    }
+    motion.nodes = next;
     return graph;
-  }, [items, roots, links, positions, display?.manual, display?.tags, display?.orphans]);
+  }, [items, roots, links, positions, motion, reducedMotion, display?.manual, display?.tags, display?.orphans]);
+  useEffect(() => {
+    const now = performance.now();
+    for (const [id, at] of motion.born) if (at === Infinity) motion.born.set(id, now);
+    for (const g of motion.gone) if (g.at === Infinity) g.at = now;
+  }, [data, motion]);
   const adjacent = useMemo(() => neighbours(data.links), [data]);
   const fuzzy = useMemo(() => (matchesProp === undefined ? searchItems(items, query) : null), [items, query, matchesProp]);
   const matches = matchesProp === undefined ? fuzzy : matchesProp;
@@ -214,7 +244,7 @@ export default function GraphCanvas({
   const matchRef = useRef(matches);
   const images = useRef(new Map<string, { path: string | null; image: HTMLImageElement; fallback: HTMLCanvasElement; preview?: { src: string; card: HTMLCanvasElement }; baked?: { from: HTMLImageElement; card: HTMLCanvasElement } }>());
   const font = useRef("sans-serif");
-  const [reduced] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches); // client-only component
+  const reduced = reducedMotion;
   const fitted = useRef(false);
   const cameraTouched = useRef(false);
   const cameraBounds = useRef<{ x: number[]; y: number[] } | null>(null);
@@ -443,13 +473,16 @@ export default function GraphCanvas({
   // Visible graph area for this frame (set in onRenderFramePre); nodes outside it skip painting (D-145).
   const view = useRef<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
 
-  const paint = (node: Node, ctx: CanvasRenderingContext2D, scale: number) => {
+  const paint = (node: Node, ctx: CanvasRenderingContext2D, scale: number, fade = 1) => {
     const v = view.current, nx = node.x ?? 0, ny = node.y ?? 0, pad = 40 / scale; // room for labels and thumbnails
     if (v && (nx < v.x0 - pad || nx > v.x1 + pad || ny < v.y0 - pad || ny > v.y1 + pad)) return;
     const id = String(node.id);
     const faded = relatedRef.current && !relatedRef.current.has(id);
     const dimmed = faded || (focus.current && !focus.current.has(id));
-    const alpha = faded ? FADE : dimmed ? DIM : 1;
+    const born = motion.born.get(id);
+    const appear = born === undefined ? 1 : clamp((performance.now() - born) / CHANGE_MS);
+    if (born !== undefined && appear >= 1) motion.born.delete(id);
+    const alpha = (faded ? FADE : dimmed ? DIM : 1) * appear * fade;
     ctx.globalAlpha = alpha;
     const x = node.x ?? 0, y = node.y ?? 0;
 
@@ -658,7 +691,8 @@ export default function GraphCanvas({
           linkDirectionalArrowLength={display?.arrows ? 3 : 0}
           linkDirectionalArrowRelPos={1}
           // Layout work grows with node count; budget the invisible warm-up to ~300 ms and settle big graphs faster (D-145).
-          warmupTicks={Math.max(20, Math.round((reduced ? 300 : 140) * Math.min(1, 300 / data.nodes.length)))}
+          // After the first layout, updates skip the hidden warm-up so cards visibly move to their new places (D-426).
+          warmupTicks={positions.size && !reduced ? 0 : Math.max(20, Math.round((reduced ? 300 : 140) * Math.min(1, 300 / data.nodes.length)))}
           cooldownTicks={reduced ? 0 : data.nodes.length > 800 ? 60 : 90}
           d3AlphaDecay={data.nodes.length > 800 ? 0.05 : 0.0228}
           minZoom={minZoom}
@@ -699,7 +733,17 @@ export default function GraphCanvas({
             const a = g.screen2GraphCoords(0, 0), b = g.screen2GraphCoords(size.w, size.h);
             view.current = { x0: a.x, y0: a.y, x1: b.x, y1: b.y };
           }}
-          onRenderFramePost={positionPreview}
+          onRenderFramePost={(ctx, scale) => {
+            // Removed cards fade out where they were; they are no longer in the layout (D-426).
+            if (motion.gone.length) {
+              const now = performance.now();
+              motion.gone = motion.gone.filter((g) => now - g.at < CHANGE_MS);
+              for (const g of motion.gone) paint(g.node, ctx, scale, g.at === Infinity ? 1 : 1 - (now - g.at) / CHANGE_MS);
+              ctx.globalAlpha = 1;
+              if (motion.gone.length) redraw();
+            }
+            positionPreview();
+          }}
         />
       )}
 
