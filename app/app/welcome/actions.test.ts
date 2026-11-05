@@ -1,8 +1,10 @@
 import { beforeEach, expect, test, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ claims: vi.fn(), upsert: vi.fn(), from: vi.fn() }));
 vi.mock("@/lib/avatar", () => import("../../../lib/avatar"));
+vi.mock("@/lib/tags", () => import("../../../lib/tags"));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getClaims: mocks.claims }, from: mocks.from }) }));
 import { finishOnboarding, updateProfile } from "./actions";
+import { rootColor } from "../../../lib/tags";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -32,4 +34,11 @@ test("signed-out and failed writes return errors", async () => {
   expect(mocks.from).not.toHaveBeenCalled();
   mocks.upsert.mockResolvedValueOnce({ error: { message: "unavailable" } });
   expect(await updateProfile("Ada", "gaze/sprout", [])).toHaveProperty("error");
+});
+test("starter interests become coloured root tags after any existing roots", async () => {
+  const not = vi.fn().mockResolvedValue({ count: 2 });
+  mocks.from.mockImplementation((table: string) => table === "tags" ? { select: () => ({ not }), upsert: mocks.upsert } : { upsert: mocks.upsert });
+  expect(await finishOnboarding(["motion", "layout"])).toEqual({});
+  expect(not).toHaveBeenCalledWith("path", "like", "%/%");
+  expect(mocks.upsert).toHaveBeenCalledWith([{ path: "motion", color: rootColor(2) }, { path: "layout", color: rootColor(3) }], { onConflict: "user_id,path", ignoreDuplicates: true });
 });

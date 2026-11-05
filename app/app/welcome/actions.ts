@@ -2,6 +2,7 @@
 
 import { isAvatar } from "@/lib/avatar";
 import { createClient } from "@/lib/supabase/server";
+import { rootColor } from "@/lib/tags";
 import { cleanInterests, MAX_INTERESTS } from "./interests";
 
 async function signedIn() {
@@ -40,7 +41,9 @@ export async function finishOnboarding(input: string[]): Promise<{ error?: strin
   const { supabase, userId } = await signedIn();
   if (!userId) return { error: "Your session ended. Sign in again." };
   if (interests.length) {
-    const { error } = await supabase.from("tags").upsert(interests.map((path) => ({ path })), { onConflict: "user_id,path", ignoreDuplicates: true });
+    // Starter tags are roots, so each gets the next root colour like any new root (D-425).
+    const { count: roots } = await supabase.from("tags").select("*", { count: "exact", head: true }).not("path", "like", "%/%");
+    const { error } = await supabase.from("tags").upsert(interests.map((path, i) => ({ path, color: rootColor((roots ?? 0) + i) })), { onConflict: "user_id,path", ignoreDuplicates: true });
     if (error) return { error: "Couldn't add your starter tags. Try again." };
   }
   const { error } = await supabase.from("profiles").upsert({ id: userId, interests, onboarded_at: new Date().toISOString() });
