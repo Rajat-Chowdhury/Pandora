@@ -491,6 +491,8 @@
 .card-glow::after { z-index: 2; padding: 1px; background: radial-gradient(680px circle at var(--pointer-x, 50%) var(--pointer-y, 50%), var(--color-brand-ice), var(--color-brand-sky) 25%, var(--color-brand-blue) 45%, var(--color-brand-deep) 62%, transparent 75%); mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0); mask-composite: exclude; }
 @media (hover: hover) { .card-glow:hover::after, .landing-bento:hover > .card-glow::after, .landing-cards:hover > .card-glow::after, [data-card-glow-group]:hover > .card-glow::after { opacity: .42; } .card-glow:hover::before, .landing-cards:hover > .card-glow::before, [data-card-glow-group]:hover > .card-glow::before { opacity: .65; } }
 .card-glow:has(:focus-visible)::after { opacity: .42; }
+/* Feature tiles aren't clickable: they keep the border glow but drop the fill glow. */
+.landing-bento > .card-glow::before { display: none; }
 .card-glow:has(:focus-visible)::before { opacity: .65; }
 .reference-card :is([data-slot="button"], [data-card-actions] > a) { border-radius: var(--radius-lg); }
 @media (pointer: coarse) {
