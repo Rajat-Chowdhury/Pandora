@@ -149,3 +149,12 @@ for (const width of [390, 1280]) test(`shared resource card layout and edit acti
   expect(posts).toEqual([]);
 });
 
+
+test("a favourite heart fills pink, never a brand colour (D-444)", async ({ page }) => {
+  await page.goto("/#how-favourite");
+  const demo = page.locator("#how-favourite");
+  await demo.scrollIntoViewIfNeeded();
+  const heart = demo.locator('[data-favorite-toggle][aria-pressed="true"] svg'); // the demo favourites it by itself
+  await expect(heart).toHaveCSS("fill", "rgb(255, 102, 244)");
+  await expect(heart).toHaveCSS("color", "rgb(255, 102, 244)");
+});

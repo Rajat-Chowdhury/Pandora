@@ -30,7 +30,7 @@ export function ConnectedApps() {
       </div>
       <p className="text-xs leading-5 text-ink-muted">In Claude, open Settings, then Connectors, choose Add custom connector and paste this address.</p>
     </div>
-    {data.apps === null ? <p className="text-xs text-danger">Couldn’t load your connected apps. Reopen Settings to try again.</p>
+    {!data.apps ? <p className="text-xs text-danger">Couldn’t load your connected apps. Reopen Settings to try again.</p>
       : data.apps.length > 0 && <ul aria-label="Connected apps" className="space-y-2">
         {data.apps.map((app) => <li key={app.clientId} className="flex items-center gap-3 rounded-xl border bg-surface p-4">
           <div className="min-w-0 flex-1 text-sm">

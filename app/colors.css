@@ -146,6 +146,8 @@
   --color-coral-800: #810004;
   --color-coral-900: #4b0102;
   --color-coral-950: #3a0001;
+  /* pink: the favourite heart only. One approved value, so no ramp. */
+  --color-pink-400: #ff66f4;
   /* white & black: pure white and black, plus fixed-alpha cream (neutral-50), white and black. Alphas stay literal so they render exactly. */
   --color-white: #fff;
   --color-black: #000;
@@ -192,6 +194,7 @@
   --color-pressed: var(--color-white-a12);            /* selected, open or pressed controls */
   --color-focus: var(--color-white-a65);              /* focus outline */
   --color-danger: var(--color-coral-400);             /* errors always pair it with an icon and text */
+  --color-favorite: var(--color-pink-400);            /* a filled favourite heart, never a brand colour (D-444) */
   /* Brand: the Waylume prism stops (D-430). Cool ramp ice → sky → blue → deep; warm ramp lime → gold → orange → rust */
   --color-brand-ice: var(--color-ice-200);
   --color-brand-sky: var(--color-sky-400);
