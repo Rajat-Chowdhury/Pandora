@@ -42,7 +42,7 @@ for (const width of [390, 1280]) test(`popup headers and action rows stay fixed 
     await page.keyboard.press("Escape");
     await expect(profile).toBeFocused();
   }
-  await page.getByRole("radio", { name: "Popular", exact: true }).click();
+  await page.goto("/tokens/workspace?sample=1");
   await page.getByRole("button", { name: "Filters", exact: true }).click();
   const filters = page.getByRole("dialog", { name: "Filters", exact: true });
   await filters.getByRole("button", { name: "Advanced", exact: true }).click();

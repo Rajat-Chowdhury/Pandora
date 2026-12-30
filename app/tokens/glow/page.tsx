@@ -9,10 +9,10 @@ import { DockAura } from "@/components/dock-aura";
 import { SearchComposer } from "@/components/search-composer";
 import { Button } from "@/components/ui/button";
 import samples from "@/lib/landing-samples.json";
-import { toPopular } from "@/lib/popular";
+import { sampleGraph } from "@/lib/sample-graph";
 
 const Graph = dynamic(() => import("@/components/graph-canvas"), { ssr: false });
-const sample = toPopular(samples);
+const sample = sampleGraph(samples);
 const unchanged = () => {};
 
 export default function GlowPreview() {

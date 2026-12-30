@@ -1,13 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// The empty canvas has one action, the centred Add pill, and no dock (D-140). The Popular graph has nodes, so the dock is there.
+// The empty canvas has one action, the centred Add pill, and no dock (D-140). The sample library has nodes, so the dock is there.
 const showDock = async (page: Page) => {
-  const popular = page.getByRole("region", { name: "Workspace preview" }).getByRole("radio", { name: "Popular", exact: true });
-  // A click before hydration is lost; retry until the toggle really switched.
-  await expect(async () => {
-    await popular.click();
-    await expect(popular).toBeChecked({ timeout: 1000 });
-  }).toPass();
+  await page.goto("/tokens/workspace?sample=1");
+  await expect(page.getByRole("toolbar", { name: "Canvas tools" })).toBeVisible();
 };
 
 test("typing does not reset the glow motion", async ({ page }) => {
@@ -27,7 +23,6 @@ test("typing does not reset the glow motion", async ({ page }) => {
 
 test("dock light washes in and recedes instead of appearing instantly", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/tokens#workspace");
   await showDock(page);
   const search = page.getByRole("searchbox", { name: "Search inspirations", exact: true }); // D-132: always an input in the dock
   await search.click();
@@ -59,7 +54,6 @@ test("dock light washes in and recedes instead of appearing instantly", async ({
 
 test("processing light travels along composer borders and stops with motion preferences", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/tokens#workspace");
   await showDock(page);
   const workspace = page.locator(".workspace");
   const dock = page.getByRole("toolbar", { name: "Canvas tools" });
@@ -155,7 +149,6 @@ test("profile export offers downloads and handles failed requests", async ({ pag
 
 test("populated canvas keeps capture glow confined behind the dock", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/tokens#workspace");
   await showDock(page);
   const workspace = page.locator(".workspace");
   await page.getByRole("searchbox", { name: "Search inspirations", exact: true }).click();
@@ -203,7 +196,6 @@ test("populated canvas keeps capture glow confined behind the dock", async ({ pa
 });
 
 test("workspace dock and profile panels work with a keyboard", async ({ page }) => {
-  await page.goto("/tokens#workspace");
   await showDock(page);
   const workspace = page.getByRole("region", { name: "Workspace preview" });
   await expect(workspace.getByRole("toolbar", { name: "Canvas tools" })).toBeVisible();
@@ -236,7 +228,6 @@ test("workspace dock and profile panels work with a keyboard", async ({ page }) 
 test("workspace fits mobile and respects reduced motion", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/tokens#workspace");
   await showDock(page);
   const workspace = page.getByRole("region", { name: "Workspace preview" });
   const dock = workspace.getByRole("toolbar", { name: "Canvas tools" });
@@ -259,7 +250,6 @@ test("workspace fits mobile and respects reduced motion", async ({ page }) => {
 });
 
 test("tools open above the dock without blocking the graph", async ({ page }) => {
-  await page.goto("/tokens#workspace");
   await showDock(page);
   const workspace = page.getByRole("region", { name: "Workspace preview" });
   await expect(workspace.getByRole("searchbox")).toHaveCount(1); // D-132: search lives in the dock
@@ -281,7 +271,7 @@ test("tools open above the dock without blocking the graph", async ({ page }) =>
     expect(panelBounds!.y + panelBounds!.height).toBeLessThan(dockBounds!.y);
     await expect.poll(async () => Math.abs((await panel.boundingBox())!.width - (await workspace.getByRole("toolbar").boundingBox())!.width)).toBeLessThan(1);
     await expect(page.locator('[data-slot="dialog-overlay"]')).toHaveCount(0);
-    await expect(workspace.getByRole("region", { name: "Popular graph" })).toBeVisible();
+    await expect(workspace.getByRole("region", { name: "Graph canvas" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(trigger).toBeFocused();
   }
@@ -315,7 +305,6 @@ test("mesh has a safe fallback when WebGL is unavailable", async ({ page }) => {
 });
 
 test("Send retains the pointer cloud and dispersal alongside the Add pill", async ({ page }) => {
-  await page.goto("/tokens#workspace");
   await showDock(page);
   const workspace = page.getByRole("region", { name: "Workspace preview" });
   const add = workspace.getByRole("button", { name: "Add new" });
@@ -341,7 +330,6 @@ test("Send retains the pointer cloud and dispersal alongside the Add pill", asyn
 
 test("Add pill has a grey base and an aurora on hover and keyboard focus", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/tokens#workspace");
   await showDock(page);
   const add = page.getByRole("button", { name: "Add new", exact: true });
   await expect(add).toHaveText("Add");
@@ -368,16 +356,16 @@ test("Add pill has a grey base and an aurora on hover and keyboard focus", async
     const colors = (selector: string, pseudo: string) => [...new Set(getComputedStyle(el.querySelector(selector)!, pseudo).backgroundImage.match(/(?:oklch|lab|rgba?)\([^)]+\)/g))].filter(color => color !== "rgba(0, 0, 0, 0)").sort();
     return [colors(".workspace-dock", "::after"), colors(".workspace-add-opener", "::before"), colors(".workspace-add", "::before")];
   });
-  expect(palettes[0]).toHaveLength(3); // D-430: the cool ramp ice, sky, blue
+  expect(palettes[0]).toHaveLength(8); // D-435: the full brand spectrum
   expect(palettes[1]).toEqual(palettes[0]);
-  expect(palettes[2]).toEqual(palettes[0]);
+  expect(palettes[2]).toHaveLength(5); // D-434: the shared pointer cloud: sky, blue, deep, rust, orange
+  expect(palettes[0]).toEqual(expect.arrayContaining(palettes[2]));
   await add.press("Enter");
   await expect(page.getByRole("form", { name: "Add inspiration", exact: true })).toBeVisible();
 });
 
 test("Add submit shares the search cloud and ripple with keyboard and reduced-motion support", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/tokens#workspace");
   await showDock(page);
   const workspace = page.getByRole("region", { name: "Workspace preview" });
   await workspace.getByRole("button", { name: "Add new", exact: true }).click();
@@ -406,20 +394,21 @@ test("Add submit shares the search cloud and ripple with keyboard and reduced-mo
   await expect(ripple).toHaveCount(0);
 });
 
-test("source toggle, frosted profile menu and motion setting work", async ({ page }) => {
-  await page.goto("/tokens#workspace");
+test("view toggle, frosted profile menu and motion setting work", async ({ page }) => {
+  await showDock(page);
   const workspace = page.getByRole("region", { name: "Workspace preview" });
-  const popular = workspace.getByRole("radio", { name: "Popular", exact: true });
-  const yourTags = workspace.getByRole("radio", { name: "Your tags", exact: true });
-  await expect(yourTags).toBeChecked();
-  await yourTags.hover();
-  await expect(yourTags).toHaveCSS("color", "rgb(28, 28, 28)");
-  await expect(yourTags).toHaveCSS("background-image", /linear-gradient/);
-  await popular.click();
-  await expect(popular).toBeChecked();
-  await expect(workspace.getByRole("region", { name: "Popular graph" })).toBeVisible(); // the curated CollectUI graph (D-73)
-  await yourTags.click();
-  await expect(workspace.getByRole("heading", { name: "What inspired you?" })).toBeVisible();
+  const graph = workspace.getByRole("radio", { name: "Graph", exact: true });
+  const grid = workspace.getByRole("radio", { name: "Grid", exact: true });
+  await expect(graph).toBeChecked();
+  await graph.hover();
+  await expect(graph).toHaveCSS("color", "rgb(28, 28, 28)");
+  await expect(graph).toHaveCSS("background-image", /linear-gradient/);
+  await grid.click();
+  await expect(grid).toBeChecked();
+  await expect(workspace.getByRole("list", { name: "Saved links", exact: true }).getByRole("listitem").first()).toBeVisible();
+  await graph.click();
+  await expect(workspace.getByRole("list", { name: "Saved links", exact: true })).toHaveCount(0);
+  await page.goto("/tokens#workspace"); // the empty canvas keeps its mesh, which the motion setting stills
   await workspace.getByRole("button", { name: "Open profile menu" }).click();
   const menu = page.getByRole("menu");
   await expect(menu).toHaveCSS("padding", "8px");
@@ -440,7 +429,7 @@ test("source toggle, frosted profile menu and motion setting work", async ({ pag
   await page.keyboard.press("Space");
   await page.keyboard.press("Escape");
   await expect(workspace.locator('[data-mesh-field]')).toHaveCSS("transform", "none");
-  await showDock(page); // Filters lives in the dock, which the empty canvas doesn't have (D-140)
+  await showDock(page); // Filters lives in the dock
   await workspace.getByRole("button", { name: "Filters", exact: true }).click();
   const tags = page.getByRole("dialog", { name: "Filters", exact: true }).getByRole("switch", { name: "Tags", exact: true });
   await expect(tags).toBeEnabled(); // live since D-109, and kept in the URL
@@ -477,7 +466,6 @@ test("AI provider uses the shared dark dropdown with keyboard selection", async 
 
 test("force controls live in a collapsed keyboard-accessible Advanced section", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/tokens#workspace");
   await showDock(page);
   await page.getByRole("button", { name: "Filters", exact: true }).click();
   const panel = page.getByRole("dialog", { name: "Filters", exact: true });
@@ -519,7 +507,6 @@ test("empty mobile composer puts the text field above its controls", async ({ pa
 
 test("Add and Search morph the dock into round pills with compact AI status", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/tokens#workspace");
   await showDock(page);
   const shell = page.locator(".workspace-dock-shell");
   await expect(shell).toHaveCSS("transition-property", "max-width");
@@ -551,7 +538,6 @@ test("Add and Search morph the dock into round pills with compact AI status", as
 
 test("tag mode preserves the main draft, suggests tags and commits chips on Enter", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/tokens#workspace");
   await showDock(page);
   await page.getByRole("button", { name: "Add new", exact: true }).click();
   const form = page.getByRole("form", { name: "Add inspiration", exact: true });
@@ -590,7 +576,6 @@ test("tag mode preserves the main draft, suggests tags and commits chips on Ente
 
 test("Filters stay available for setup before drafting a search", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/tokens#workspace");
   await showDock(page);
   const dock = page.getByRole("toolbar", { name: "Canvas tools" }); // D-132: search and Filters share the dock
   const input = dock.getByRole("searchbox", { name: "Search inspirations", exact: true });
@@ -609,7 +594,6 @@ test("Filters stay available for setup before drafting a search", async ({ page 
 
 
 test("the AI hint opens Settings without losing the Add draft", async ({ page }) => {
-  await page.goto("/tokens#workspace");
   await showDock(page);
   await page.getByRole("button", { name: "Add new", exact: true }).click();
   const input = page.getByLabel("Links, and what they are", { exact: true });
@@ -637,8 +621,7 @@ test("tag input keeps focus on its composer instead of an inner outline", async 
 
 test("dock search is ready to type without opening a panel", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/tokens#workspace");
-  await page.getByRole("radio", { name: "Popular", exact: true }).click();
+  await page.goto("/tokens/workspace?sample=1");
   const dock = page.getByRole("toolbar", { name: "Canvas tools" });
   const search = dock.getByRole("searchbox", { name: "Search inspirations", exact: true });
   await expect(search).toBeVisible();
@@ -658,8 +641,7 @@ test("dock search is ready to type without opening a panel", async ({ page }) =>
 });
 
 test("new AI connection card and search stay usable", async ({ page }) => {
-  await page.goto("/tokens#workspace");
-  await page.getByRole("radio", { name: "Popular", exact: true }).click();
+  await page.goto("/tokens/workspace?sample=1");
   const dock = page.getByRole("toolbar", { name: "Canvas tools" });
   const search = dock.getByRole("searchbox");
   await expect(dock).toHaveCSS("border-top-left-radius", "9999px");
@@ -677,8 +659,7 @@ test("new AI connection card and search stay usable", async ({ page }) => {
 });
 
 test("AI offline notice opens Settings and stays dismissed during search", async ({ page }) => {
-  await page.goto("/tokens#workspace");
-  await page.getByRole("radio", { name: "Popular", exact: true }).click();
+  await page.goto("/tokens/workspace?sample=1");
   const notice = page.locator("[data-sonner-toast]").filter({hasText:"AI offline. Search still works."});
   const search = page.getByRole("toolbar", { name: "Canvas tools" }).getByRole("searchbox");
   await expect(notice).toBeVisible();
@@ -690,6 +671,7 @@ test("AI offline notice opens Settings and stays dismissed during search", async
   await expect(notice.getByRole("button", { name: "Dismiss AI offline notice" })).toHaveCSS("width", "28px");
   await notice.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Settings", exact: true })).toBeVisible();
+  await expect(notice).toHaveCount(0); // let it fade before the panel closes and brings it back
   await page.getByRole("dialog", { name: "Settings", exact: true }).getByRole("button", { name: "Apply", exact: true }).click(); // D-428
   await expect(page.getByRole("dialog", { name: "Settings", exact: true })).toHaveCount(0);
   await notice.getByRole("button", { name: "Dismiss AI offline notice" }).click();
@@ -757,7 +739,7 @@ for (const width of [1280, 360]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     let release!: () => void;
     const ready = new Promise<void>((resolve) => { release = resolve; });
-    await page.route("**/tokens", async (route) => {
+    await page.route(/\/tokens(\/workspace)?(\?.*)?$/, async (route) => {
       if (route.request().method() === "POST") await ready;
       await route.continue();
     });
@@ -777,8 +759,7 @@ for (const width of [1280, 360]) {
 }
 
 test("search shows matches on canvas and only notifies for no results", async ({ page }) => {
-  await page.goto("/tokens#workspace");
-  await page.getByRole("radio", { name: "Popular", exact: true }).click();
+  await page.goto("/tokens/workspace?sample=1");
   const search = page.getByRole("toolbar", { name: "Canvas tools" }).getByRole("searchbox");
   const notice = page.locator("[data-sonner-toast]").filter({hasText:"No results found."});
   await search.fill("motion");
@@ -799,14 +780,11 @@ test("search shows matches on canvas and only notifies for no results", async ({
   await expect(notice).toHaveCount(0);
 });
 
-test("search pager browses graph results while alternate view stays hidden", async ({ page }) => {
+test("search pager browses graph results", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/tokens?layout=grid#workspace");
-  await page.getByRole("radio", { name: "Popular", exact: true }).click();
+  await showDock(page);
   const dock = page.getByRole("toolbar", { name: "Canvas tools" });
   const search = dock.getByRole("searchbox");
-  await expect(page.getByRole("button", { name: /Show as (grid|graph)/ })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Grid", exact: true })).toHaveCount(0);
   await search.fill("pricing");
   await search.press("Enter");
   const counter = dock.getByRole("status", { name: "Search result position", exact: true });
@@ -853,17 +831,52 @@ test("Add with words but no link shows a bottom toast and keeps the text", async
   await expect(box).toHaveValue("a calm onboarding flow");
 });
 
-test("search results switch between the graph and a card grid (D-419)", async ({ page }) => {
-  await page.goto("/tokens/workspace");
+test("the grid shows every link, then the same search as the graph (D-440)", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await showDock(page);
   const dock = page.getByRole("toolbar", { name: "Canvas tools" });
-  const toGrid = dock.getByRole("button", { name: "Show results as a grid" });
-  await expect(toGrid).toHaveCount(0);
-  await dock.getByRole("searchbox").fill("motion");
-  await dock.getByRole("searchbox").press("Enter");
-  await toGrid.click();
-  const grid = page.getByRole("list", { name: "Search results" });
-  await expect(grid.locator(":scope > li")).toHaveCount(2);
+  await page.getByRole("radio", { name: "Grid", exact: true }).click();
+  const cards = page.getByRole("list", { name: "Saved links", exact: true }).locator(":scope > li");
+  expect(await cards.count()).toBeGreaterThan(20);
   await expect(page).toHaveURL(/layout=grid/);
-  await dock.getByRole("button", { name: "Show results on the graph" }).click();
-  await expect(grid).toHaveCount(0);
+  await expect(dock.getByRole("button", { name: "Reset view", exact: true })).toBeDisabled(); // nothing to fit
+  await dock.getByRole("searchbox").fill("pricing");
+  await dock.getByRole("searchbox").press("Enter");
+  await expect(cards).toHaveCount(3);
+  await dock.getByRole("button", { name: "Next search result" }).click();
+  await expect(cards.nth(1)).toBeInViewport();
+  await dock.getByRole("searchbox").fill("qzxvplm987654");
+  await dock.getByRole("searchbox").press("Enter");
+  await expect(page.getByText("No links here. Try another search or filter.", { exact: true })).toBeVisible();
+  await page.getByRole("radio", { name: "Graph", exact: true }).click();
+  await expect(page).not.toHaveURL(/layout=grid/);
+  await expect(dock.getByRole("button", { name: "Reset view", exact: true })).toBeEnabled();
+});
+
+for (const motion of ["no-preference", "reduce"] as const) test(`graph cards grow from their node and shrink back (D-439, ${motion})`, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: motion });
+  await showDock(page);
+  await page.evaluate(() => {
+    const seen: { scale: number; leaving: boolean }[] = [];
+    (window as unknown as { seen: typeof seen }).seen = seen;
+    const sample = () => {
+      const card = document.querySelector("[data-node-preview]");
+      if (card) seen.push({ scale: Number(getComputedStyle(card).scale) || 1, leaving: card.hasAttribute("data-leaving") });
+      requestAnimationFrame(sample);
+    };
+    sample();
+  });
+  const search = page.getByRole("toolbar", { name: "Canvas tools" }).getByRole("searchbox");
+  await search.fill("pricing");
+  await search.press("Enter");
+  const card = page.locator("[data-node-preview]");
+  await expect(card).toBeVisible();
+  await expect(card).toHaveCSS("scale", /^(1|none)$/);
+  await expect(card).toHaveCSS("opacity", "1");
+  await page.getByRole("region", { name: "Graph canvas" }).locator("canvas").click({ position: { x: 640, y: 40 } });
+  await expect(card).toHaveCount(0);
+  const seen = await page.evaluate(() => (window as unknown as { seen: { scale: number; leaving: boolean }[] }).seen);
+  const smallest = (leaving: boolean) => Math.min(1, ...seen.filter(frame => frame.leaving === leaving).map(frame => frame.scale));
+  if (motion === "reduce") expect([smallest(false), smallest(true)]).toEqual([1, 1]);
+  else { expect(smallest(false)).toBeLessThan(0.9); expect(smallest(true)).toBeLessThan(1); }
 });

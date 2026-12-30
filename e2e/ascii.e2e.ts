@@ -2,12 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("thumbnail-less graph cards show approved plain text immediately, including reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/tokens#workspace");
-  const popular = page.getByRole("radio", { name: "Popular", exact: true });
-  await expect(async () => {
-    await popular.click();
-    await expect(popular).toBeChecked({ timeout: 1000 });
-  }).toPass();
+  await page.goto("/tokens/workspace?sample=1");
   await page.getByRole("searchbox", { name: "Search inspirations", exact: true }).fill("pricing");
   await page.getByRole("searchbox", { name: "Search inspirations", exact: true }).press("Enter");
   const card = page.locator("[data-node-preview]");

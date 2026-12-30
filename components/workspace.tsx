@@ -15,16 +15,15 @@ import { undoToastOptions } from "@/lib/undo-toast";
 import { checkLinks, clearTags, saveItem } from "@/app/app/actions";
 import { addWithAi, getAiStatus, smartSearch, tagOrphans, tagPending } from "@/app/app/ai-actions";
 import { announceAiResult } from "@/lib/ai-notice";
-import { normalizeUrl } from "@/lib/url";
 import { captureAction } from "@/lib/analytics";
 
 import { WorkspaceMessages } from "@/components/workspace-messages";
 
-import { ChevronLeft, ChevronRight, CloudAlert, LayoutGrid, Network, RotateCcw, Search, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, CloudAlert, RotateCcw, Search, Trash2 } from "lucide-react";
 import { ItemGrid } from "@/components/item-grid";
 import { useQueryStates } from "nuqs";
 import { DockAura } from "@/components/dock-aura";
-import { TagViewTabs } from "@/components/tag-view-tabs";
+import { ViewTabs } from "@/components/view-tabs";
 import { WorkspaceLoader, WorkspaceStartup } from "@/components/workspace-loader";
 import { Button } from "@/components/ui/button";
 import { SearchComposer } from "@/components/search-composer";
@@ -41,7 +40,6 @@ import { searchItems, type GraphItem } from "@/lib/graph";
 import {localSearch} from "@/lib/local-search";
 import { graphView } from "@/lib/graph-view";
 import { readQueued, acknowledgeAdd } from "@/lib/pending-adds";
-import { mergePopular, toPopular, type PopularSeed } from "@/lib/popular";
 
 const WorkspaceMesh = dynamic(() => import("@/components/workspace-mesh"), { ssr: false });
 const GraphCanvas = dynamic(() => import("@/components/graph-canvas"), { ssr: false, loading: () => <WorkspaceLoader /> }); // canvas + d3 need the browser; first open only, so no delay
@@ -53,7 +51,7 @@ export function Workspace(props:WorkspaceProps) {
   return <TabSync account={props.accountId}><OfflineSync key={props.accountId} account={props.accountId} snapshot={props.library}>{props.accountId && <OperationSync/>}<WorkspaceBody {...props}/></OfflineSync></TabSync>;
 }
 function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, interests, signOutAction, library: given, identity }: WorkspaceProps) {
-  const {deleteItems,setFavorite}=useResourceActions();
+  const {deleteItems}=useResourceActions();
   const edits=usePendingEdits();
   const startup = useContext(WorkspaceStartup);
   const finishStartup = startup?.finish;
@@ -78,31 +76,12 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
   const [searchHeight, setSearchHeight] = useState(58);
   const [captureBusy, setCaptureBusy] = useState(false);
   const [keepAura, setKeepAura] = useState(false);
-  const [popularBusy, setPopularBusy] = useState(false);
   const [syncBusy, setSyncBusy] = useState(false);
-  const [tagView, setTagView] = useTabState("source","your-tags");
   const [backgroundMotion, setBackgroundMotion] = useTabState("background-motion",true);
   const [graph, setGraph] = useState<GraphApi | null>(null);
-  const [camera,setCamera]=useTabState<GraphCamera|null>(`${tagView}:camera`,null);
+  const [camera,setCamera]=useTabState<GraphCamera|null>("camera",null);
   const [focusId, setFocusId] = useState<string | null>(null); // a link to fly to once it's on the graph
-  const [popular, setPopular] = useState<(ReturnType<typeof toPopular> & { seed: PopularSeed[] }) | null>(null);
   const router = useRouter();
-  useEffect(() => {
-    // Loaded on first visit to Popular, so it stays out of the /app bundle.
-    let active = true;
-    if (tagView === "popular" && !popular) void Promise.all([
-      import("@/db/seed/collectui.json"),
-      fetch("/api/popular", { cache: "no-store", signal: AbortSignal.timeout(5000) }).then(async response => {
-        if (!response.ok) return [];
-        const body: { resources?: PopularSeed[] } = await response.json();
-        return Array.isArray(body.resources) ? body.resources : [];
-      }).catch(() => []),
-    ]).then(([{ default: curated }, published]) => {
-      const seed = mergePopular(curated, published);
-      if (active) setPopular({ ...toPopular(seed), seed });
-    });
-    return () => { active = false; };
-  }, [tagView, popular]);
   const [pendingDeletes, setPendingDeletes] = useState(() => new Set<string>());
   const deletions = useRef(new Map<string, () => boolean>());
   useEffect(() => {
@@ -111,21 +90,11 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
   }, []);
   const optimistic=useMemo(()=>edits.length?overlayEdits(library?.items??[],library?.links??[],edits):{items:library?.items??[],links:library?.links??[]},[library?.items,library?.links,edits]);
   const items=useMemo(()=>library?.items?optimistic.items.filter(item=>!pendingDeletes.has(item.id)):undefined,[library?.items,optimistic.items,pendingDeletes]);
-  const popularItems = useMemo(() => {
-    if (!popular) return [];
-    const favorites = new Map(items?.map(item => [normalizeUrl(new URL(item.url)), item.favorite]));
-    return popular.items.map(item => ({ ...item, favorite: favorites.get(normalizeUrl(new URL(item.url))) ?? false }));
-  }, [popular, items]);
   useEffect(() => {
     if (library && !items?.length) finishStartup?.();
   }, [library, items, finishStartup]);
   // The Search panel's result count and "did you mean" use the same search the graph dims by.
-  const searched = tagView === "popular" ? popular?.items : items;
-  const found = useMemo(() => searchItems(searched ?? [], submittedQuery), [searched, submittedQuery]);
-  const showMine = (id: string) => {
-    setTagView("your-tags");
-    setFocusId(id);
-  };
+  const found = useMemo(() => searchItems(items ?? [], submittedQuery), [items, submittedQuery]);
 
   // Filters panel, kept in the URL (D-109).
   const [view, setView] = useQueryStates(graphView, { history: "replace" });
@@ -181,9 +150,9 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
     setResultCursor(null);
     setSmart(null);
     setDismissedSearch(null);
-    const local=localSearch(searched??[],q);
+    const local=localSearch(items??[],q);
     if(local){setSmart({query:q,ids:local,reading:"Found without AI."});return;}
-    if (!aiReady || tagView !== "your-tags") return;
+    if (!aiReady) return;
     const operationId=searchOperation.begin();
     if(!operationId)return;
     setAsking(true);
@@ -202,28 +171,26 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
     }
   };
   const smartIds = useMemo(
-    () => (smart && tagView === "your-tags" && smart.query.trim() === submittedQuery.trim() ? new Set(smart.ids.filter((id) => items?.some((i) => i.id === id))) : null),
-    [smart, tagView, submittedQuery, items],
+    () => (smart && smart.query.trim() === submittedQuery.trim() ? new Set(smart.ids.filter((id) => items?.some((i) => i.id === id))) : null),
+    [smart, submittedQuery, items],
   );
   const searchHits = smartIds ?? found; // D-154: an empty AI answer stays empty, never padded with fuzzy matches
   // Dead / Untagged views narrow whatever search is active.
   const lit = useMemo(() => {
-    if (tagView !== "your-tags" || view.show === "all") return searchHits;
+    if (view.show === "all") return searchHits;
     const only = new Set((items ?? []).filter((i) => (view.show === "favorites" ? i.favorite : view.show === "dead" ? i.health === "dead" : !i.tags.length)).map((i) => i.id));
     return searchHits ? new Set([...only].filter((id) => searchHits.has(id))) : only;
-  }, [tagView, view.show, items, searchHits]);
+  }, [view.show, items, searchHits]);
 
   const [resultCursor, setResultCursor] = useTabState<{ key: string; id: string } | null>("search-cursor",null);
-  const resultKey = JSON.stringify([tagView, submittedQuery, view.show]);
+  const resultKey = JSON.stringify([submittedQuery, view.show]);
   const resultIds = useMemo(() => {
     if (!query.trim() || query.trim() !== submittedQuery || asking) return [];
-    const matches = tagView === "your-tags" ? lit : found;
-    return (searched ?? []).filter((item) => matches?.has(item.id)).map((item) => item.id);
-  }, [query, submittedQuery, asking, tagView, lit, found, searched]);
+    return (items ?? []).filter((item) => lit?.has(item.id)).map((item) => item.id);
+  }, [query, submittedQuery, asking, lit, items]);
   const resultIndex = Math.max(0, resultCursor?.key === resultKey ? resultIds.indexOf(resultCursor.id) : 0);
   const resultId = resultIds[resultIndex] ?? null;
-  // Search results can be read as a card grid over the graph; layout=grid shows nothing different without results.
-  const gridResults = view.layout === "grid" && tagView === "your-tags" && resultIds.length > 0;
+  const grid = view.layout === "grid"; // the same links, search and filter as cards (D-440)
   const navigateResult = (index: number) => {
     if (resultIds[index]) setResultCursor({ key: resultKey, id: resultIds[index] });
   };
@@ -284,7 +251,7 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
   const reviewAdded = (ids: string[]) => {
     if (!ids.length) return;
     setReview({ ids, index: 0 });
-    showMine(ids[0]);
+    setFocusId(ids[0]);
   };
   const reviewTo = (index: number) => {
     if (!review) return;
@@ -394,34 +361,9 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
     window.addEventListener("online", sync);
     return () => window.removeEventListener("online", sync);
   }, [accountId,router, setView]);
-  const addFromPopular = async (item: GraphItem, favorite?: boolean) => {
-    const seed = popular?.seed.find((s) => s.url === item.url);
-    if (!seed) return false;
-    const operationId=addOperation.begin();
-    if(!operationId){toast.info("Another Add is running. Wait for it to finish.");return false;}
-    setPopularBusy(true);
-    try {
-      const res = await saveItem({ ...seed, note: item.note ?? undefined, source: "popular", operationId });
-      if (!("id" in res) && !res.duplicateId) { toast.error(res.error); return false; }
-      const id = "id" in res ? res.id : res.duplicateId!;
-      if ("id" in res) captureAction("link_saved", 1);
-      if (favorite !== undefined) {
-        const result = await setFavorite(id, favorite);
-        if ("error" in result) { toast.error(result.error); refreshWorkspace(router); return false; }
-      }
-      toast.success("id" in res ? `Added “${item.title}” to your library` : "Already in your library", { action: { label: "Show", onClick: () => showMine(id) } });
-      refreshWorkspace(router);
-      return true;
-    } catch {
-      toast.error("Couldn’t save this reference. Try again."); return false;
-    } finally {
-      addOperation.finish(operationId);
-      setPopularBusy(false);
-    }
-  };
-  // Any graph with nodes on screen (yours, or Popular) gets the flat canvas: no full-screen mesh behind nodes (D-120).
-  const populated = Boolean(library?.itemCount) || (tagView === "popular" && !!popular) || !library; // flat canvas behind the loader too
-  const busy = captureBusy || popularBusy || syncBusy || asking || !!searchOperation.operation || !!addOperation.operation || tagging || (tagView === "popular" && !popular);
+  // A graph with nodes on screen gets the flat canvas: no full-screen mesh behind nodes (D-120).
+  const populated = Boolean(library?.itemCount) || !library; // flat canvas behind the loader too
+  const busy = captureBusy || syncBusy || asking || !!searchOperation.operation || !!addOperation.operation || tagging;
   useEffect(() => {
     // Keep the mesh through the existing fade, then release its WebGL context while idle.
     const timer = setTimeout(() => setKeepAura(busy), busy ? 0 : 900);
@@ -460,7 +402,7 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
     return () => window.removeEventListener("keydown", onKey);
   });
   // One Add pill everywhere (D-140): centred on the empty canvas, in the dock's place once there are nodes.
-  const empty = tagView === "your-tags" && !items?.length;
+  const empty = !items?.length;
   useEffect(() => {
     const shell = toastDock.current;
     if (!shell) return;
@@ -484,7 +426,7 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
       </>,
     });
   }, [showAiOffline, setPanel]);
-  const showNoResults = !empty && !panel && !busy && !!query.trim() && query.trim() === submittedQuery && dismissedSearch !== query && (tagView === "your-tags" ? lit : found)?.size === 0;
+  const showNoResults = !empty && !panel && !busy && !!query.trim() && query.trim() === submittedQuery && dismissedSearch !== query && lit?.size === 0;
   const noResultsToast = useRef<string | number | undefined>(undefined);
   useEffect(() => {
     if (noResultsToast.current !== undefined) toast.dismiss(noResultsToast.current);
@@ -500,34 +442,30 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
     library: items, // duplicates are caught before anything is sent (D-141)
     rootColors: library?.rootColors,
     initialUrl: library?.sharedUrl,
-    onSaved: showMine,
+    onSaved: setFocusId,
     onBulkAdded: reviewAdded,
     onBusyChange: setCaptureBusy,
     onSettings: () => { returnFocus.current = profileTrigger.current; setPanel("settings"); },
   };
   const panels = (<WorkspacePanels panel={panel} onClose={() => setPanel(null)} email={email} name={name} profileAvatar={profileAvatar} interests={interests} identity={identity} onReturnFocus={() => { if (returnFocus.current?.isConnected) returnFocus.current.focus(); else searchInput.current?.focus(); }} anchorRef={dock}
-        view={view} onViewChange={setView} counts={counts} onTagUntagged={aiReady ? tagUntagged : undefined} tagging={tagging} onRemoveDead={removeDead} onManageTags={tagView === "your-tags" && library?.existingTags.length ? () => { setPanel(null); setManagingTags(true); } : undefined} />);
+        view={view} onViewChange={setView} counts={counts} onTagUntagged={aiReady ? tagUntagged : undefined} tagging={tagging} onRemoveDead={removeDead} onManageTags={library?.existingTags.length ? () => { setPanel(null); setManagingTags(true); } : undefined} />);
   return (
     <div data-populated={populated} data-loading={busy} data-background-motion={backgroundMotion} className="workspace relative isolate flex h-full min-h-96 flex-col overflow-hidden bg-canvas">
       {!populated && <div aria-hidden="true" className="workspace-aura workspace-empty-aura pointer-events-none absolute -z-10"><WorkspaceMesh animated={backgroundMotion} /></div>}
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-4 p-4 sm:p-6 [&>*]:pointer-events-auto">
-        <TagViewTabs value={tagView} hintPopular={empty && !!library} onValueChange={(value) => { searchVersion.current++; setAsking(false); setSmart(null); setTagView(value); }} />
+        {library && empty ? <span /> : <ViewTabs value={view.layout} onValueChange={(layout) => void setView({ layout })} />}
         <ProfileMenu key={email} backgroundMotion={backgroundMotion} onBackgroundMotionChange={setBackgroundMotion} busy={busy} email={email} name={name} avatarUrl={avatarUrl} signOutAction={signOutAction} onPanel={(next) => { returnFocus.current = profileTrigger.current; setPanel(next); }} triggerRef={profileTrigger} />
       </header>
-      {(tagView === "popular" && !popular) || (tagView === "your-tags" && !library) ? (
+      {!library ? (
         <section aria-label="Graph canvas" className="relative flex-1">
-          {/* Your tags is the first thing you see: no delay. A switch to Popular shows it only past 400 ms. */}
-          <WorkspaceLoader key={tagView} delay={tagView === "popular" ? 400 : 0} label={tagView === "popular" ? "Loading Popular" : undefined} />
+          <WorkspaceLoader />
         </section>
-      ) : tagView === "popular" && popular ? (
-        <section aria-label="Popular graph" className="relative isolate flex-1">
-          <GraphCanvas key="popular" items={popularItems} rootColors={popular.rootColors} query={submittedQuery} matches={found} focusId={resultId} onApi={setGraph} camera={camera} onCameraChange={setCamera} onAdd={addFromPopular} />
-        </section>
-      ) : tagView === "your-tags" && items?.length ? (
+      ) : items?.length ? (
         <section aria-label="Graph canvas" className="relative isolate flex-1">
-          <GraphCanvas onReady={finishStartup} key="mine" camera={camera} onCameraChange={setCamera} items={items} links={optimistic.links} rootColors={library!.rootColors} existingTags={library!.existingTags} query={submittedQuery} onApi={setGraph} focusId={focusId ?? resultId} onFocused={() => setFocusId(null)} review={review} onReview={reviewTo} onDelete={deleteNode} matches={lit} display={view} />
-          {gridResults && <div className="absolute inset-0 z-30 overflow-y-auto overscroll-contain bg-canvas px-4 pb-40 pt-24 sm:px-6">
-            <ItemGrid items={resultIds.flatMap((id) => items.filter((i) => i.id === id))} rootColors={library!.rootColors} existingTags={library!.existingTags} onDelete={deleteNode} />
+          {/* Kept running under the grid, so switching back keeps the camera and layout. */}
+          <div className="absolute inset-0" inert={grid}><GraphCanvas onReady={finishStartup} camera={camera} onCameraChange={setCamera} items={items} links={optimistic.links} rootColors={library.rootColors} existingTags={library.existingTags} query={submittedQuery} onApi={setGraph} focusId={focusId ?? resultId} onFocused={() => setFocusId(null)} review={review} onReview={reviewTo} onDelete={deleteNode} matches={lit} display={view} /></div>
+          {grid && <div className="absolute inset-0 z-30 overflow-y-auto overscroll-contain bg-canvas px-4 pb-40 pt-24 sm:px-6 animate-in fade-in duration-200 motion-reduce:animate-none">
+            <ItemGrid items={lit ? items.filter((i) => lit.has(i.id)) : items} rootColors={library.rootColors} existingTags={library.existingTags} currentId={focusId ?? resultId} onDelete={deleteNode} />
           </div>}
         </section>
       ) : (
@@ -555,17 +493,16 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
           // Closing the pill brings the dock back; focus returns to where you were (Add new, usually).
           onOpenChange={(open) => (open ? openPanel("add") : (setPanel(null), requestAnimationFrame(() => returnFocus.current?.focus())))}
         />
-        {accountId && library && <WorkspaceMessages key={accountId} account={accountId} count={items?.length ?? 0} blocked={busy || !!panel || !!query.trim() || !!review || managingTags || shortcutsOpen || !graph || !!startup?.loading || tagView !== "your-tags" || !!edits.length || !!pendingDeletes.size} />}
+        {accountId && library && <WorkspaceMessages key={accountId} account={accountId} count={items?.length ?? 0} blocked={busy || !!panel || !!query.trim() || !!review || managingTags || shortcutsOpen || !graph || !!startup?.loading || !!edits.length || !!pendingDeletes.size} />}
         {asking && <p role="status" className="sr-only">Your AI is reading it…</p>}
         <div hidden={panel === "add"}>
           <SearchComposer value={query} onChange={updateQuery} onSubmit={() => void submitSearch()} pending={asking || !!searchOperation.operation} onStop={()=>void searchOperation.stop()} stopping={searchOperation.operation?.status==="cancel_requested"}
             onAdd={() => openPanel("add")} onFilters={() => openPanel(panel === "filters" ? null : "filters")} filtersOpen={panel === "filters"}
-            onFit={() => graph?.fit()} canFit={!!graph} inputRef={searchInput} dockRef={dock} onHeight={setSearchHeight}>
+            onFit={() => graph?.fit()} canFit={!!graph && !grid} inputRef={searchInput} dockRef={dock} onHeight={setSearchHeight}>
           {resultIds.length > 0 && <div role="group" aria-label="Search result navigation" className="flex shrink-0 items-center gap-0.5">
             <Button variant="ghost" size="icon" className="size-8" type="button" aria-label="Previous search result" title="Go back" tooltipDelay={1000} disabled={resultIndex === 0} onClick={() => navigateResult(resultIndex - 1)}><ChevronLeft aria-hidden /></Button>
             <span role="status" aria-label="Search result position" className="min-w-10 text-center font-mono text-xs tabular-nums">{resultIndex + 1} / {resultIds.length}</span>
             <Button variant="ghost" size="icon" className="size-8" type="button" aria-label="Next search result" disabled={resultIndex === resultIds.length - 1} onClick={() => navigateResult(resultIndex + 1)}><ChevronRight aria-hidden /></Button>
-            {tagView === "your-tags" && <Button variant="ghost" size="icon" className="size-8" type="button" aria-label={gridResults ? "Show results on the graph" : "Show results as a grid"} title={gridResults ? "Graph" : "Grid"} tooltipDelay={1000} aria-pressed={gridResults} onClick={() => void setView({ layout: gridResults ? "graph" : "grid" })}>{gridResults ? <Network aria-hidden /> : <LayoutGrid aria-hidden />}</Button>}
           </div>}
           </SearchComposer>
         </div>

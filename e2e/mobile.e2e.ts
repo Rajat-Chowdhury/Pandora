@@ -72,7 +72,7 @@ for (const [width, height] of [[320, 568], [390, 844], [568, 320], [768, 1024]])
     await settings.getByRole("button", { name: "Close", exact: true }).tap();
     await expect(settings).toBeHidden();
     const workspace = page.getByRole("region", { name: "Workspace preview" });
-    await workspace.getByRole("radio", { name: "Popular", exact: true }).tap();
+    await page.goto("/tokens/workspace?sample=1");
     const search = workspace.getByRole("searchbox", { name: "Search inspirations", exact: true });
     await expect(search).toBeVisible();
     await workspace.getByRole("button", { name: "Filters", exact: true }).tap();

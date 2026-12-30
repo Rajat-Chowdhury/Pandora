@@ -104,11 +104,11 @@ The workspace currently exposes only the graph. Alternate-view controls and G sh
 - FR-35 Use a library mesh gradient: vibrant for an empty workspace and a faint 10% glow with saved items. Keep a safe CSS fallback if WebGL is unavailable (D-50).
 - FR-36 Only Add traces its border with coral/pink colour; other workspace/tool buttons use simple hover with a subtle coral glow. Remove Add’s double inset edge, preserve visible keyboard focus, and disable tracing motion with reduced motion (D-51/D-53).
 - FR-37 Add’s hover trail covers the entire border once over 800ms, holds while hovered/focused, and resets on leave. It never loops. The 44px-high profile trigger is a fully rounded pill containing an account avatar and a chevron on the right; show UserRound if no photo is available (D-52/D-53).
-- FR-38 Popular / Your tags toggles a curated launch catalogue plus approved monthly community discoveries versus the private graph. Discovery participation is off by default; only eligible future independent saves count. A private monthly shortlist of up to twenty resources with at least five independent savers is manually reviewed in Supabase. Approved public metadata can publish; private notes/titles/tags and identities never do. Curated resources remain the launch and empty/error fallback (D-368; supersedes D-55's pending state).
+- FR-38 Graph / Grid shows the same links, search and filters as a graph or as editable cards; the choice is kept in the URL (D-440). Popular was dropped.
 - FR-39 Dark chrome has a frosted blur with a solid fallback. Dock tool panels match the dock’s width; profile menu has uniform inset spacing, stable hover bounds and red Sign out (D-56).
 - FR-40 Add’s fill stays stable on hover; non-Add hover glows are subdued. Checked controls and keyboard focus use coral, with a visible focus glow that remains legible on light controls (D-57/D-59).
 - FR-41 The mesh gently drifts, with a Background motion setting to pause it and automatic reduced-motion handling (D-58).
-- FR-42 The graph header has no brand icon/text. Popular / Your tags sits at the left, profile at the right; the selected segment matches Add’s pastel gradient (D-60).
+- FR-42 The graph header has no brand icon/text. Graph / Grid sits at the left, profile at the right; the selected segment matches Add’s pastel gradient (D-60).
 
 - FR-43 Populated libraries use a darker flat canvas with no full-screen mesh. A localized blue/pink/coral mesh wash appears behind the dock only while Add or Search is open, and disappears on close or switching to other tools. Empty libraries retain the mesh (D-71/D-72). This supersedes FR-30/FR-35 populated wash guidance.
 
@@ -119,7 +119,7 @@ The workspace currently exposes only the graph. Alternate-view controls and G sh
 
 - FR-47 Checked switches/toggles/checkboxes and selected tag tabs share a soft mesh-derived gradient accent. Selected hover stays readable; open tool buttons remain grey (D-76).
 
-- FR-48 Empty personal canvas presents a central design-link composer. Submitting a valid URL opens the existing Add preview/tag/save flow with the link filled in. Popular remains its own curated graph (D-79).
+- FR-48 Empty personal canvas presents a central design-link composer. Submitting a valid URL opens the existing Add preview/tag/save flow with the link filled in. (D-79).
 
 - FR-49 Bottom activity glow uses the smooth blue/cyan Gemini talk reference with no ASCII texture; empty-state colours and control accents stay as approved (D-83, supersedes FR-46).
 - FR-50 Node preview cards are 288px wide where space permits, with comfortable padding and viewport containment/internal scrolling (D-84).
@@ -133,7 +133,7 @@ The workspace currently exposes only the graph. Alternate-view controls and G sh
 
 - FR-55 Bottom glow blends three independently moving, softly blurred wave layers using the approved blue/pink/coral mesh palette. Motion stays anchored horizontally; retain the 400ms entrance delay and reduced-motion/Background motion controls (D-91).
 
-- FR-56 Dock glow is visible only while canvas work is pending, including submitted AI search, adding/saving/tagging/importing, Popular loading and queued sync. Editing a search draft or opening a tool alone never activates it; completion/error clears it (D-110/D-173).
+- FR-56 Dock glow is visible only while canvas work is pending, including submitted AI search, adding/saving/tagging/importing, and queued sync. Editing a search draft or opening a tool alone never activates it; completion/error clears it (D-110/D-173).
 - FR-57 AI provider/model dropdowns use the shared shadcn Select, with dark menu styling and keyboard selection (D-111).
 
 - FR-58 Empty composer is a single rounded row with inline transparent field, plus and submit actions (D-122).

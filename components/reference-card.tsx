@@ -2,7 +2,7 @@
 import { refreshWorkspace } from "@/lib/tab-sync";
 
 import { useEffect, useRef, useState, useTransition, type ComponentProps, type ReactNode } from "react";
-import { ExternalLink, MoreVertical, Pencil, Plus, Sparkles, Trash2 , RotateCcw } from "lucide-react";
+import { ExternalLink, MoreVertical, Pencil, Sparkles, Trash2 , RotateCcw } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -21,13 +21,11 @@ import type { GraphItem } from "@/lib/graph";
 import { tagColor } from "@/lib/tags";
 
 /** One resource-card presentation for live graph popups and local landing scenes. */
-export function ReferenceCard({ item, roots, headerActions, favoriteAction, tagContent, onReady, floating = false, editable = false, existingTags = [], onSaved, onDelete, onEdit, onSaveTags, onRetag, onCollect, ...props }: Omit<ComponentProps<"div">, "children"> & {
+export function ReferenceCard({ item, roots, headerActions, favoriteAction, onReady, floating = false, editable = false, existingTags = [], onSaved, onDelete, onEdit, onSaveTags, onRetag, ...props }: Omit<ComponentProps<"div">, "children"> & {
   item: GraphItem;
-  onCollect?: (favorite?: boolean) => Promise<boolean>;
   roots: Map<string, string>;
   headerActions?: ReactNode;
   favoriteAction?: ReactNode;
-  tagContent?: ReactNode;
   onReady?: (image: HTMLImageElement | HTMLVideoElement) => void;
   floating?: boolean;
   editable?: boolean;
@@ -40,7 +38,6 @@ export function ReferenceCard({ item, roots, headerActions, favoriteAction, tagC
 }) {
   const {setItemTags}=useResourceActions();
   const router = useRouter();
-  const [collectedFavorite, setCollectedFavorite] = useState(item.favorite ?? false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(item.tags);
   const [error, setError] = useState("");
@@ -72,13 +69,9 @@ export function ReferenceCard({ item, roots, headerActions, favoriteAction, tagC
     toast.success(`Tagged with AI: ${tags.join(", ")}`, { ...(item.tags.length ? undoToastOptions() : {duration:10_000}), action: item.tags.length ? { label: "Undo", onClick: restore } : undefined });
   });
   const retagButton=<RetagButton retagging={retagging} stopping={stopping} onClick={retag} disabled={saving}/>;
-  const collect = (favorite?: boolean) => start(async () => {
-    try { if (await onCollect?.(favorite) && favorite !== undefined) setCollectedFavorite(favorite); }
-    catch { toast.error("Couldn't save this reference. Try again."); }
-  });
-  const favorite = favoriteAction ?? (onCollect ? <FavoriteToggle title={item.title} on={collectedFavorite} disabled={saving} onToggle={() => collect(!collectedFavorite)} /> : editable ? <FavoriteButton itemId={item.id} title={item.title} favorite={item.favorite} /> : null);
+  const favorite = favoriteAction ?? (editable ? <FavoriteButton itemId={item.id} title={item.title} favorite={item.favorite} /> : null);
   const picture = <div data-card-image className="relative"><LinkThumb key={item.id} path={item.thumb} src={item.preview} host={item.host} seed={item.id} onReady={onReady} />{favorite && <div className="absolute top-2 right-2">{favorite}</div>}</div>;
-  const menu = editable && !onCollect ? <DropdownMenu.Root modal={false}>
+  const menu = editable ? <DropdownMenu.Root modal={false}>
         <DropdownMenu.Trigger asChild><Button variant="ghost" size="icon" className="shrink-0" aria-label={`Options for ${item.title}`}><MoreVertical aria-hidden className="size-4" /></Button></DropdownMenu.Trigger>
         <DropdownMenu.Portal><DropdownMenuContent onEscapeKeyDown={event => event.stopPropagation()} className="min-w-44">
           {editable && <DropdownMenuItem disabled={saving || retagging} onSelect={edit}><Pencil aria-hidden className="size-4" />Edit</DropdownMenuItem>}
@@ -100,10 +93,10 @@ export function ReferenceCard({ item, roots, headerActions, favoriteAction, tagC
     {error && <p role="alert" className="text-xs text-danger">{error}</p>}
     <div>{retagButton}</div><div className="grid grid-cols-2 gap-2"><Button variant="outline" size="sm" disabled={retagging} onClick={() => { setDraft(item.tags); setEditing(false); setError(""); }}>Cancel</Button><Button size="sm" disabled={retagging || draft.join() === item.tags.join()} onClick={save}>{saving ? "Saving…" : "Save tags"}</Button></div>
   </fieldset> : item.tags.length ? <ReferenceTags tags={item.tags} roots={roots} onEdit={edit} /> : <div className="flex items-center gap-2"><Button variant="ghost" size="sm" disabled={retagging} onClick={edit}>Add tags</Button>{!retagging && <RetagButton compact retagging={false} stopping={false} disabled={saving} onClick={retag} label="Tag with AI"/>}</div> : <ReferenceTags tags={item.tags} roots={roots} />;
-  const content = <>{picture}{heading}{retagging && !editing && retagButton}{editable && (item.health === "dead" || item.health === "suspect") && <p className="px-1 text-xs text-danger">{item.health === "dead" ? "This link looks dead: it wasn't found on two checks a day apart." : "This link didn't answer the last check. It's re-checked tomorrow."}</p>}{tags}{!editing && tagContent && <div className={item.tags.length ? "pt-2" : undefined}>{tagContent}</div>}</>;
+  const content = <>{picture}{heading}{retagging && !editing && retagButton}{editable && (item.health === "dead" || item.health === "suspect") && <p className="px-1 text-xs text-danger">{item.health === "dead" ? "This link looks dead: it wasn't found on two checks a day apart." : "This link didn't answer the last check. It's re-checked tomorrow."}</p>}{tags}</>;
   return <div {...props} aria-label={item.title} className={`reference-card ${floating ? "pointer-events-auto absolute top-0 left-0 z-20 max-h-[calc(100%-1.5rem)] overflow-hidden overscroll-contain" : "relative"} flex w-72 max-w-[calc(100%-1.5rem)] flex-col gap-2 rounded-xl border bg-surface-raised p-3 shadow-lg *:shrink-0 ${props.className ?? ""}`}>
     {floating ? <PopupBody className="reference-card-body space-y-2 p-0" style={{ flex: "0 1 auto", maskImage: "none" }}>{content}</PopupBody> : content}
-    {!editing && <div data-card-actions className={`flex shrink-0 items-center gap-2 ${editable && item.tags.length && !tagContent ? "mt-2" : ""}`}>
+    {!editing && <div data-card-actions className={`flex shrink-0 items-center gap-2 ${editable && item.tags.length ? "mt-2" : ""}`}>
       <a href={item.url} target="_blank" rel="noopener noreferrer" className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-ink text-sm text-canvas shadow-inset">Open <ExternalLink aria-hidden className="size-3.5" /></a>
     </div>}
   </div>;
@@ -112,11 +105,6 @@ export function ReferenceCard({ item, roots, headerActions, favoriteAction, tagC
 export function ReferenceTags({ tags, roots, onEdit }: { tags: string[]; roots: Map<string, string>; onEdit?: () => void }) {
   if (!tags.length) return null;
   return <ul aria-label="Tags" className="flex flex-wrap gap-1 px-1">{tags.map(name => <li key={name} className="flex items-center">{onEdit ? <button type="button" className="inline-flex min-h-6 items-center rounded-full" aria-label={`Edit tag ${name}`} onClick={onEdit}><TagChip name={name} color={tagColor(name, roots)} /></button> : <TagChip name={name} color={tagColor(name, roots)} />}</li>)}</ul>;
-}
-
-export function AddToMine({ onAdd }: { onAdd: () => Promise<void> }) {
-  const [adding, startAdding] = useTransition();
-  return <Button variant="outline" size="sm" className="w-full gap-1.5" disabled={adding} onClick={() => startAdding(onAdd)}><Plus aria-hidden className="size-3.5" />{adding ? "Adding…" : "Add to mine"}</Button>;
 }
 
 /** The same saved-card controls, with all demonstration edits kept in this component. */

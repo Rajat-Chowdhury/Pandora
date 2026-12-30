@@ -2,38 +2,31 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check } from "lucide-react";
 import { AddTextField } from "@/components/add-text-field";
 import { AiStatusIcon } from "@/components/ai-status-icon";
 import { AddComposer } from "@/components/add-composer";
 import { DockAura } from "@/components/dock-aura";
 import { FavoriteToggle } from "@/components/favorite-button";
-import { ReferenceCard, AddToMine } from "@/components/reference-card";
+import { ReferenceCard } from "@/components/reference-card";
 import { SearchComposer } from "@/components/search-composer";
 import { Button } from "@/components/ui/button";
-import { TagViewTabs } from "@/components/tag-view-tabs";
-import { LinkThumb } from "@/components/link-thumb";
 import samples from "@/lib/landing-samples.json";
 import { searchItems } from "@/lib/graph";
-import { toPopular } from "@/lib/popular";
+import { sampleGraph } from "@/lib/sample-graph";
 
 const Graph = dynamic(() => import("@/components/graph-canvas"), { ssr: false });
 const Mesh = dynamic(() => import("@/components/workspace-mesh"), { ssr: false });
-const { items, rootColors } = toPopular(samples);
+const { items, rootColors } = sampleGraph(samples);
 const sample = items[8];
-const popularSample = items[11];
 const favouriteSample = items[14];
 const graphItems = items.slice(0, 24);
 const scenePadding = { top: 40, bottom: 40, side: 36 };
-const backdropItems = [0, 8, 13, 14, 21, 35].map(index => items[index]);
-const backdropPositions = [[14, 16], [86, 16], [12, 50], [88, 50], [14, 84], [86, 84]];
 const roots = new Map(rootColors);
 const tags = [...new Set(items.flatMap(item => item.tags))];
 const STEPS = [
   { id: "save", title: "Save a link", body: "Paste a link with a few words and any tags you already have in mind." },
   { id: "tag", title: "Your AI tags it", body: "Your AI connects the reference to related tags. Hover a node to take a closer look." },
   { id: "find", title: "Find it again", body: "Search in plain words, or follow a tag back to the reference you remember." },
-  { id: "popular", title: "Explore Popular", body: "Find something new in Popular and add it to your own collection." },
   { id: "favourite", title: "Mark your favourite resources", body: "Heart the references you keep coming back to, so they are always close at hand." },
 ];
 
@@ -61,24 +54,8 @@ export function LandingSteps() {
       <Scene index={0}>{active => <SaveDemo active={active} />}</Scene>
       <Scene index={1}>{active => <>{active && <Graph items={graphItems} rootColors={rootColors} query="" readOnly demoCards existingTags={tags} wheelZoom={false} gestures={false} padding={scenePadding} focusId={sample.id} focusOverview />}<p className="landing-flow-hint">Hover or tap nodes to inspect</p></>}</Scene>
       <Scene index={2}>{active => <FindDemo active={active} onAdd={() => pick(0)} />}</Scene>
-      <Scene index={3}>{active => <>{active && <PopularBackdrop />}<PopularDemo /></>}</Scene>
-      <Scene index={4}>{() => <FavouriteDemo />}</Scene>
+      <Scene index={3}>{() => <FavouriteDemo />}</Scene>
     </div>
-  </div>;
-}
-
-/** Six shared thumbnail cards give this illustration a web without running another simulation. */
-function PopularBackdrop() {
-  return <div aria-hidden inert className="landing-flow-popular-graph pointer-events-none absolute inset-0">
-    <svg className="absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-      {backdropPositions.map(([x, y], index) => <line key={index} x1={x} y1={y} x2="50" y2="50" stroke="var(--line-strong)" strokeWidth=".15" />)}
-      {[12, 50, 88].map(y => <circle key={y} cx="50" cy={y} r=".7" fill="var(--color-canvas-graph)" stroke="var(--color-brand-blue)" strokeWidth=".2" />)}
-      <path d="M50 12V88" stroke="var(--line-strong)" strokeWidth=".15" />
-    </svg>
-    {backdropItems.map((item, index) => <div key={item.id} className="landing-popular-mini" style={{ left: backdropPositions[index][0] + "%", top: backdropPositions[index][1] + "%" }}>
-      <LinkThumb src={item.preview} host={item.host} seed={item.id} />
-      <p>{item.tags[0]}</p>
-    </div>)}
   </div>;
 }
 
@@ -93,7 +70,7 @@ function Scene({ index, children }: { index: number; children: (active: boolean)
     return () => observer.disconnect();
   }, []);
   return <div className="landing-flow-step"><div className="landing-mobile-step-copy"><h3>{STEPS[index].title}</h3><p>{STEPS[index].body}</p></div><section ref={ref} id={"how-" + STEPS[index].id} className={"landing-flow-scene landing-flow-" + STEPS[index].id} aria-label={STEPS[index].title + " demo"}>
-    {(index === 0 || index === 2 || index === 4) && active && <div aria-hidden className="workspace-aura workspace-empty-aura landing-flow-mesh pointer-events-none absolute -z-10"><Mesh /></div>}
+    {(index === 0 || index === 2 || index === 3) && active && <div aria-hidden className="workspace-aura workspace-empty-aura landing-flow-mesh pointer-events-none absolute -z-10"><Mesh /></div>}
     {/* Static collections reserve their intrinsic height before a visitor jumps past them. */}
     {seen || index >= 3 ? children(active) : <p className="landing-flow-hint">{STEPS[index].title}</p>}
   </section></div>;
@@ -136,14 +113,6 @@ function FindDemo({ active, onAdd }: { active: boolean; onAdd: () => void }) {
   </div>;
 }
 
-function PopularDemo() {
-  const [added, setAdded] = useState(false);
-  return <div className="landing-flow-collection workspace">
-    <TagViewTabs value="popular" onValueChange={() => {}} popularOnly />
-    <ReferenceCard item={popularSample} roots={roots} onCollect={async () => { setAdded(true); return true; }} tagContent={added ? <Button variant="outline" size="sm" className="h-auto min-h-8 whitespace-normal" disabled><Check aria-hidden />Added to your demo collection</Button> : <AddToMine onAdd={async () => { setAdded(true); }} />} />
-    <p role="status" className="landing-flow-status">{added ? "One reference added locally. No account needed to try it." : "A little inspiration from the community."}</p>
-  </div>;
-}
 function FavouriteDemo() {
   const [favorite, setFavorite] = useState(false);
   const [cardTags, setCardTags] = useState(favouriteSample.tags);

@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-for (const width of [320, 768, 1440]) test(`five local walkthrough scenes at ${width}px`, async ({ page }) => {
+for (const width of [320, 768, 1440]) test(`four local walkthrough scenes at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 1000 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   const writes: string[] = [], errors: string[] = [];
   page.on("request", request => { if (request.method() === "POST") writes.push(request.url()); });
   page.on("pageerror", error => errors.push(error.message));
   await page.goto("/");
-  await expect(page.locator(".landing-flow-scene")).toHaveCount(5);
+  await expect(page.locator(".landing-flow-scene")).toHaveCount(4);
   await expect(page.locator(".landing-flow-number")).toHaveCount(0);
   await expect(page.locator(".landing-flow-scene canvas")).toHaveCount(0);
   await expect(page.locator("#how").getByRole("textbox")).toHaveCount(0);
@@ -43,19 +43,9 @@ for (const width of [320, 768, 1440]) test(`five local walkthrough scenes at ${w
   await expect(page.getByRole("dialog", { name: "Filters", exact: true })).toHaveCount(0);
   await find.screenshot({ path: `test-results/flow-find-${width}.png` });
 
-  const popular = page.locator("#how-popular");
-  await popular.scrollIntoViewIfNeeded();
-  await expect(graph.locator("canvas")).toHaveCount(0);
-  await expect(popular.getByRole("radio", { name: "Your tags" })).toBeDisabled();
-  await expect(popular.getByRole("radio", { name: "Popular", exact: true })).toBeChecked();
-  await expect(popular.locator("canvas")).toHaveCount(0);
-  await expect(popular.locator(".landing-popular-mini")).toHaveCount(6);
-  await expect(popular.locator("img[src='/landing-thumbnails/12.jpg']")).toBeVisible();
-  await popular.getByRole("button", { name: "Add to mine" }).click();
-  await expect(popular.getByRole("status")).toContainText("One reference added locally");
-
   const favourite = page.locator("#how-favourite");
   await favourite.scrollIntoViewIfNeeded();
+  await expect(graph.locator("canvas")).toHaveCount(0);
   const heart = favourite.getByRole("button", { name: /from favourites/ });
   await expect(heart).toHaveAttribute("aria-pressed", "true");
   await expect(favourite.locator("img[src='/landing-thumbnails/15.jpg']")).toBeVisible();

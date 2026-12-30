@@ -43,8 +43,7 @@ test("phone landing actions and Add use the same touch feedback", async ({ page 
   const footer = page.getByRole("contentinfo");
   await footer.getByRole("link", { name: "Log in", exact: true }).scrollIntoViewIfNeeded();
   await tapGlow(footer.getByRole("link", { name: "Log in", exact: true }));
-  await page.goto("/tokens#workspace");
-  await page.getByRole("radio", { name: "Popular", exact: true }).click();
+  await page.goto("/tokens/workspace?sample=1");
   const add = page.locator(".workspace-add-opener").first();
   await add.scrollIntoViewIfNeeded();
   await tapGlow(add, true);

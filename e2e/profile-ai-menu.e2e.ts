@@ -12,7 +12,7 @@ const cases = [
 for (const connection of cases) test(`profile menu identifies ${connection.provider ?? "Pandora"} and groups AI controls`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.route("**/tokens", async route => {
+  await page.route(/\/tokens(\/workspace)?(\?.*)?$/, async route => {
     const action = route.request().headers()["next-action"];
     if (!action) return route.continue();
     const manifest = JSON.parse(readFileSync(".next/dev/server/server-reference-manifest.json", "utf8"));

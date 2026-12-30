@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 test("dock aura moves and responds to reduced motion and the motion setting", async ({ page }) => {
   let release!: () => void;
   const gate = new Promise<void>((resolve) => { release = resolve; });
-  await page.route("**/tokens", async (route) => {
+  await page.route(/\/tokens(\/workspace)?(\?.*)?$/, async (route) => {
     const action = route.request().headers()["next-action"];
     if (!action) return route.continue();
     const manifest = JSON.parse(readFileSync(".next/dev/server/server-reference-manifest.json", "utf8"));
@@ -13,12 +13,7 @@ test("dock aura moves and responds to reduced motion and the motion setting", as
     await route.fulfill({ contentType: "text/x-component", body: '0:{"a":"$@1","f":"","b":"development"}\n1:{"error":"Preview unavailable."}\n' });
   });
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/tokens#workspace");
-  const popular = page.getByRole("radio", { name: "Popular", exact: true });
-  await expect(async () => {
-    await popular.click();
-    await expect(popular).toBeChecked({ timeout: 1000 });
-  }).toPass();
+  await page.goto("/tokens/workspace?sample=1");
   const field = page.locator(".workspace-dock-shell [data-mesh-field]");
   await expect(field).toHaveCount(0);
   await page.getByRole("button", { name: "Add new", exact: true }).click();

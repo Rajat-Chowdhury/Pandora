@@ -16,8 +16,7 @@ test("empty and populated composers share the dock glass", async ({ page }) => {
   await expect(add).toBeVisible();
   const empty = await add.evaluate(glass);
   expect(empty.blur).toBe("blur(20px) saturate(1.1)");
-  const popular = workspace.getByRole("radio", { name: "Popular", exact: true });
-  await expect(async () => { await popular.click(); await expect(popular).toBeChecked({ timeout: 1000 }); }).toPass();
+  await page.goto("/tokens/workspace?sample=1");
   const dock = workspace.getByRole("toolbar", { name: "Canvas tools" });
   await expect(dock).toBeVisible();
   expect(await dock.evaluate(glass)).toEqual(empty);
@@ -28,12 +27,7 @@ test("empty and populated composers share the dock glass", async ({ page }) => {
 
 for (const width of [360, 1280]) test(`composer controls align at the bottom at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 800 });
-  await page.goto("/tokens#workspace");
-  const popular = page.getByRole("radio", { name: "Popular", exact: true });
-  await expect(async () => {
-    await popular.click();
-    await expect(popular).toBeChecked({ timeout: 1000 });
-  }).toPass();
+  await page.goto("/tokens/workspace?sample=1");
   const dock = page.getByRole("toolbar", { name: "Canvas tools" });
   const search = dock.getByRole("searchbox");
   const add = dock.getByRole("button", { name: "Add new" });

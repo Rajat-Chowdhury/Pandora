@@ -149,29 +149,3 @@ for (const width of [390, 1280]) test(`shared resource card layout and edit acti
   expect(posts).toEqual([]);
 });
 
-for (const width of [390, 1280]) test(`popular demo uses local app card controls at ${width}px`, async ({ page }) => {
-  await page.setViewportSize({ width, height: 1000 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  const posts: string[] = [];
-  page.on("request", request => { if (request.method() === "POST") posts.push(request.url()); });
-  await page.goto("/#how-popular");
-  const popularDemo = page.locator("#how-popular");
-  await popularDemo.scrollIntoViewIfNeeded();
-  const popularCard = popularDemo.locator(".reference-card");
-  await expect(popularCard.getByRole("button", { name: /^Options for / })).toHaveCount(0);
-  const tags = (await popularCard.getByRole("list", { name: "Tags", exact: true }).boundingBox())!;
-  const add = (await popularCard.getByRole("button", { name: "Add to mine", exact: true }).boundingBox())!;
-  const saved = page.locator("#how-favourite .reference-card");
-  const savedTags = (await saved.getByRole("list", { name: "Tags", exact: true }).boundingBox())!;
-  const savedAction = (await saved.getByRole("link", { name: "Open", exact: true }).boundingBox())!;
-  expect(add.y - tags.y - tags.height).toBe(savedAction.y - savedTags.y - savedTags.height);
-  expect(add.y - tags.y - tags.height).toBe(16);
-  expect((await popularCard.getByRole("link", { name: "Open", exact: true }).boundingBox())!.y - add.y - add.height).toBe(8);
-  const popularHeart = popularCard.locator("[data-favorite-toggle]");
-  await popularHeart.click();
-  await expect(popularHeart).toHaveAttribute("aria-pressed", "true");
-  await expect(popularCard.getByRole("button", { name: "Added to your demo collection", exact: true })).toBeVisible();
-  await popularHeart.click();
-  await expect(popularHeart).toHaveAttribute("aria-pressed", "false");
-  expect(posts).toEqual([]);
-});

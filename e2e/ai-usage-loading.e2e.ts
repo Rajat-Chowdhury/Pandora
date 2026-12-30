@@ -7,7 +7,7 @@ for (const panel of ["Settings", "Pandora AI usage"]) for (const warm of [false,
   let blocked = !warm;
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
-  await page.route("**/tokens", async route => {
+  await page.route(/\/tokens(\/workspace)?(\?.*)?$/, async route => {
     const action = route.request().headers()["next-action"];
     if (!action) return route.continue();
     const manifest = JSON.parse(readFileSync(".next/dev/server/server-reference-manifest.json", "utf8"));

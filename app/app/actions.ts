@@ -12,7 +12,7 @@ import { normalizeUrl, parseUrl } from "@/lib/url";
 
 type Fail = { error: string };
 export type LinkPreview = Preview & { url: string; duplicate: { id: string; title: string | null } | null };
-export type SaveInput = { url: string; title?: string; description?: string; note?: string; image?: string | null; favicon?: string | null; siteName?: string; tags: string[]; source?: "capture" | "import" | "popular"; /** Saved untagged while the AI was down; tag it when the AI is back (D-103). */ needsTag?: boolean; operationId?: string; /** The AI's sentence on what the page looks like (D-415). */ visual?: string };
+export type SaveInput = { url: string; title?: string; description?: string; note?: string; image?: string | null; favicon?: string | null; siteName?: string; tags: string[]; source?: "capture" | "import"; /** Saved untagged while the AI was down; tag it when the AI is back (D-103). */ needsTag?: boolean; operationId?: string; /** The AI's sentence on what the page looks like (D-415). */ visual?: string };
 
 async function session() {
   const supabase = await createClient();
@@ -63,7 +63,7 @@ async function saveItemInside(input:SaveInput): Promise<{id:string}|(Fail&{dupli
   if (existing) return { error: "Already saved.", duplicateId: existing.id };
   const capacity = await saveCapacity(supabase);
   if (capacity) return { error: capacity };
-  if (input.source !== undefined && !["capture", "import", "popular"].includes(input.source)) return { error: "Unknown save source." };
+  if (input.source !== undefined && !["capture", "import"].includes(input.source)) return { error: "Unknown save source." };
   if (!input.title && !await sharedRateLimit(supabase,"preview")) return { error: LIMIT_MESSAGE };
   const meta = input.title ? null : await getPreview(url);
   const clip = (s: string | null | undefined, n: number) => typeof s==="string" ? s.trim().slice(0,n) || null : null;
@@ -196,7 +196,7 @@ async function attachTags(supabase: Awaited<ReturnType<typeof createClient>>, it
     const {error}=await replaceTags([]);
     return error ? "Could not update tags." : null;
   }
-  // Every save path (typed, AI, import, Popular) folds similar words onto one branch (D-75).
+  // Every save path (typed, AI, import) folds similar words onto one branch (D-75).
   const [{ data: mine }, { data: aliasRows }] = await Promise.all([supabase.from("tags").select("path"), supabase.from("tag_aliases").select("alias,tags(path)")]);
   const existing = (mine ?? []).map((t) => t.path);
   // A merged-away name (D-147) goes straight to the tag it was merged into.

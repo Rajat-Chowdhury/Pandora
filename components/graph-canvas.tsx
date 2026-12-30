@@ -1,9 +1,9 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import ForceGraph2D, { type ForceGraphMethods, type NodeObject } from "react-force-graph-2d";
-import { ReferenceCard, DemoReferenceCard, AddToMine } from "@/components/reference-card";
+import { ReferenceCard, DemoReferenceCard } from "@/components/reference-card";
 import { LinkThumb } from "@/components/link-thumb";
 import { thumbSrc } from "@/lib/thumb-src";
 import { Button } from "@/components/ui/button";
@@ -48,6 +48,7 @@ const MAX_ZOOM = 12; // thumbnails (640px) stay sharp; titles stay readable
 const SAFE = { top: 96, bottom: 172, side: 64 };
 const HIT_PX = 14; // minimum on-screen hover radius, however far out you zoom
 const CHANGE_MS = 300; // added cards fade in and removed cards fade out over this long (D-426)
+const CARD_LEAVE_MS = 140; // matches [data-leaving] in reference-card.css
 const ZOOM_OUT_ROOM = 0.7; // at most zoomed out, the whole graph still fills 70% of the clear area
 const TAP_PX = 24; // finger-sized reach for a tap on touch screens (D-166)
 
@@ -71,7 +72,6 @@ export default function GraphCanvas({
   loadingFallback,
   padding = SAFE,
   onFocused,
-  onAdd,
   links,
   review,
   onReview,
@@ -109,8 +109,6 @@ export default function GraphCanvas({
   /** Clearance for the controls surrounding this particular graph. */
   padding?: typeof SAFE;
   onFocused?: () => void;
-  /** Read-only graph (Popular, D-73): cards offer "Add to mine" instead of tag editing. */
-  onAdd?: (item: GraphItem, favorite?: boolean) => Promise<boolean>;
   /** Manual links between items, e.g. a website and its components (D-100). */
   links?: { source: string; target: string }[];
   /** Links just added in bulk: their cards show "3 / 20" with previous/next (D-104). */
@@ -142,6 +140,13 @@ export default function GraphCanvas({
   const card = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [active, setActive] = useState<Node | null>(null); // hovered or pinned item with a card
+  const [shown, setShown] = useState<Node | null>(null); // the active card, kept briefly while it shrinks away
+  if (active && shown !== active) setShown(active);
+  useEffect(() => {
+    if (active || !shown) return;
+    const timer = setTimeout(() => setShown(null), CARD_LEAVE_MS);
+    return () => clearTimeout(timer);
+  }, [active, shown]);
   const previewSize = useRef<{ node: Node | null; width: number; height: number; dirty: boolean }>({ node: null, width: 0, height: 0, dirty: true });
   const positionPreview = useCallback(() => {
     const element = card.current, canvas = box.current, graph = fg.current;
@@ -162,13 +167,16 @@ export default function GraphCanvas({
     if (previewSize.current.dirty || previewSize.current.node !== active || previewSize.current.width !== width) {
       // Measure without the previous card's clamp or scrollbar affecting the new thumbnail's aspect ratio.
       element.style.maxHeight = "none";
-      previewSize.current = { node: active, width, height: Math.ceil(element.getBoundingClientRect().height) + 1, dirty: false };
+      previewSize.current = { node: active, width, height: element.offsetHeight + 1, dirty: false };
     }
     const placement = cardPosition(anchor, width, previewSize.current.height, bounds, obstacles);
     element.style.maxHeight = placement.height + "px";
     element.style.overflowY = placement.height < previewSize.current.height ? "auto" : "hidden";
     element.style.transform = `translate(${placement.x}px, ${placement.y}px)`;
+    // The CSS scale applies outside this transform, so the card grows from (and back into) its node (D-439).
+    element.style.transformOrigin = `${anchor.x}px ${anchor.y}px`;
   }, [active]);
+  useLayoutEffect(positionPreview, [positionPreview]); // placed before its first paint
   useEffect(() => {
     if (!active) return;
     let frame = 0;
@@ -606,7 +614,7 @@ export default function GraphCanvas({
   };
 
   const Card = demoCards ? DemoReferenceCard : ReferenceCard;
-  const item = active?.item;
+  const item = shown?.item;
   const reviewAt = item && review ? review.ids.indexOf(item.id) : -1;
 
   useEffect(()=>{
@@ -754,8 +762,8 @@ export default function GraphCanvas({
         </div>
       )}
       {item && (
-        <Card key={item.id} ref={card} item={item} roots={roots} floating editable={!onAdd && !readOnly} existingTags={existingTags}
-          data-node-preview role="dialog"
+        <Card key={item.id} ref={card} item={item} roots={roots} floating editable={!readOnly} existingTags={existingTags}
+          data-node-preview role="dialog" data-leaving={!active || undefined} inert={!active}
           onPointerDownCapture={() => { blockPreviewClick.current = false; }}
           onClickCapture={event => { if (blockPreviewClick.current && event.detail) { event.preventDefault(); event.stopPropagation(); } }}
           onPointerEnter={() => window.clearTimeout(hideTimer.current)}
@@ -777,15 +785,13 @@ export default function GraphCanvas({
               </nav>
             )}
           </>}
-          onCollect={onAdd ? favorite => onAdd(item, favorite) : undefined}
-          tagContent={onAdd ? <AddToMine onAdd={async () => { await onAdd(item); }} /> : undefined}
           onSaved={() => { follow.current = { id: item.id, open: false }; pinned.current = false; setFocus(null); setActive(null); }}
-          onDelete={!onAdd && onDelete ? () => { pinned.current = false; setFocus(null); setActive(null); onDelete(item); } : undefined}
+          onDelete={onDelete ? () => { pinned.current = false; setFocus(null); setActive(null); onDelete(item); } : undefined}
         />
       )}
 
       {/* The canvas isn't navigable by screen readers; the same links as a list (AGENTS rule 5). */}
-      <ul className="sr-only" aria-label={onAdd ? "Popular inspirations" : "Saved inspirations"}>
+      <ul className="sr-only" aria-label="Saved inspirations">
         {items.filter((i) => !matches || matches.has(i.id)).map((i) => (
           <li key={i.id}>
             <a href={i.url} target="_blank" rel="noopener noreferrer">{i.title}</a> — {i.tags.join(", ") || "untagged"}

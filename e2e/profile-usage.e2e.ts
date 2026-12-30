@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("profile ring shows real allowance, warns when low and refreshes on opening", async ({ page }) => {
   let used = 48;
-  await page.route("**/tokens", async route => {
+  await page.route(/\/tokens(\/workspace)?(\?.*)?$/, async route => {
     if (!route.request().headers()["next-action"]) return route.continue();
     const response = await route.fetch();
     const body = (await response.text()).replaceAll('"connected":false,"shared":null', `"connected":true,"status":"ok","connections":[],"shared":{"used":${used},"limit":60}`);

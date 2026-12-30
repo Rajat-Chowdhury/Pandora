@@ -16,8 +16,8 @@ vi.mock("@/lib/db", () => ({ createClient: async () => ({
 import { saveItem } from "./actions";
 beforeEach(()=>{m.rpc.mockReset().mockResolvedValue({data:"saved",error:null});});
 test("all saves use the owned operation insert with distinct provenance",async()=>{
- for(const source of [undefined,"popular","import"] as const)expect(await saveItem({url:"https://example.com/a",title:"Example",tags:[],source})).toEqual({id:"saved"});
- expect(m.rpc.mock.calls.map(([,args])=>args.p_item.save_source)).toEqual(["capture","popular","import"]);
+ for(const source of [undefined,"import"] as const)expect(await saveItem({url:"https://example.com/a",title:"Example",tags:[],source})).toEqual({id:"saved"});
+ expect(m.rpc.mock.calls.map(([,args])=>args.p_item.save_source)).toEqual(["capture","import"]);
  expect(m.rpc.mock.calls[0]).toMatchObject(["insert_operation_item",{p_user:"user",p_operation:"operation"}]);
 });
 test("missing migrations and other insert failures refuse without an unguarded fallback",async()=>{

@@ -3,9 +3,7 @@ import { expect, test } from "@playwright/test";
 for (const width of [360, 1280]) test(`search sends explicitly and expands multiline drafts at ${width}px`, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width, height: 900 });
-  await page.goto("/tokens#workspace");
-  const popular = page.getByRole("radio", { name: "Popular", exact: true });
-  await expect(async () => { await popular.click(); await expect(popular).toBeChecked({ timeout: 1000 }); }).toPass();
+  await page.goto("/tokens/workspace?sample=1");
   const dock = page.getByRole("toolbar", { name: "Canvas tools" });
   const input = dock.getByRole("searchbox", { name: "Search inspirations", exact: true });
   const send = dock.getByRole("button", { name: "Send search query", exact: true });
@@ -32,7 +30,7 @@ for (const width of [360, 1280]) test(`search sends explicitly and expands multi
   const filters = page.getByRole("dialog", { name: "Filters", exact: true });
   await expect(filters.getByText("Show all your saved links, including dead links and links without tags.")).toBeVisible();
   const filterBounds = (await filters.boundingBox())!;
-  await expect(popular.locator("..")).toHaveClass(/workspace-top-tabs/);
+  await expect(page.getByRole("radiogroup", { name: "View", exact: true })).toHaveClass(/workspace-top-tabs/);
   await show.getByRole("radio", { name: "Everything", exact: true }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(show.getByRole("radio", { name: /Favourites/ })).toBeFocused();

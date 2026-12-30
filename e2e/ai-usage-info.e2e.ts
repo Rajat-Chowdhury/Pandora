@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 for (const width of [390, 1280]) test(`AI usage cards on the landing page, empty collection and profile at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.route("**/tokens", async route => {
+  await page.route(/\/tokens(\/workspace)?(\?.*)?$/, async route => {
     const action = route.request().headers()["next-action"];
     if (!action) return route.continue();
     const manifest = JSON.parse(readFileSync(".next/dev/server/server-reference-manifest.json", "utf8"));
@@ -145,7 +145,8 @@ for (const width of [390, 1280]) test(`AI usage cards on the landing page, empty
   await expect(dialog.getByRole("button", { name: "Close", exact: true })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(profile).toBeFocused();
-  await workspace.getByRole("radio", { name: "Popular", exact: true }).click();
+  await page.goto("/tokens/workspace?sample=1");
+  await expect(page.getByRole("toolbar", { name: "Canvas tools" })).toBeVisible();
   await expect(workspace.locator("[data-ai-usage-info]")).toHaveCount(0);
 });
 

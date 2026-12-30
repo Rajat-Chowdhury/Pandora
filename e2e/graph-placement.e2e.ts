@@ -35,16 +35,14 @@ for (const width of [390, 1280]) test(`preview avoids dock, notices and screen e
 test("empty space between top tabs and profile reaches the graph canvas", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/tokens#workspace");
-  const popular = page.getByRole("radio", { name: "Popular", exact: true });
-  await expect(async () => { await popular.click(); await expect(popular).toBeChecked({ timeout: 1000 }); }).toPass();
+  await page.goto("/tokens/workspace?sample=1");
   await page.locator(".workspace").scrollIntoViewIfNeeded();
-  await expect(page.getByRole("region", { name: "Popular graph", exact: true }).locator("canvas")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Graph canvas", exact: true }).locator("canvas")).toBeVisible();
   expect(await page.locator(".workspace header").evaluate(header => {
     const r = header.getBoundingClientRect();
     return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.tagName;
   })).toBe("CANVAS");
-  await expect(popular).toBeEnabled();
+  await expect(page.getByRole("radio", { name: "Grid", exact: true })).toBeEnabled();
   await expect(page.getByRole("button", { name: /profile|account/i }).first()).toBeEnabled();
 });
 

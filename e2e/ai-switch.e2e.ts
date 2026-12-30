@@ -5,7 +5,7 @@ test("a failed selected AI prompts a manual choice without switching to a health
   await page.emulateMedia({ reducedMotion: "reduce" });
   let selected = "gemini";
   const choices: string[] = [];
-  await page.route("**/tokens", async route => {
+  await page.route(/\/tokens(\/workspace)?(\?.*)?$/, async route => {
     const action = route.request().headers()["next-action"];
     if (!action) return route.continue();
     const manifest = JSON.parse(readFileSync(".next/dev/server/server-reference-manifest.json", "utf8"));

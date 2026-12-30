@@ -43,7 +43,6 @@ Priorities: **P0** = v1 must ship · **P1** = v1 if time, else v1.1 · **P2** = 
 | Keyboard shortcuts + `?` cheatsheet | P1 | D-109; built |
 | Add pill in natural language (links + context), replacing the dock | P0 | D-121; built |
 | Flat canvas whenever nodes show; moving mesh on the empty canvas | P1 | D-120; built |
-| Popular graph (curated CollectUI set) with Add to mine | P1 | D-73; built |
 | Edit tags on any node from its card; fly to a link right after saving it | P0 | Phase 3; built |
 | Re-tag library (reviewed suggestions) | P1 | Phase 7c, D-66 |
 | Monthly dead-link check + review list | P1 | Phase 7d, D-67, no AI |
@@ -83,7 +82,7 @@ Priorities: **P0** = v1 must ship · **P1** = v1 if time, else v1.1 · **P2** = 
 | Empty mesh and populated capture glow | P0 | D-71; Paper mesh only while empty, flat dark populated canvas, continuous blue/cyan dock glow with shoreline reveal and pending-work waves (D-83–D-86) |
 | Add-only coral border trace | P0 | D-51–D-53; one growing sweep, holds fully covered; other buttons use a faint coral hover glow |
 | Rounded profile pill | P0 | D-53; 44px high, account avatar with UserRound fallback, chevron on right; round instead of squircle |
-| Popular / Your tags selector | P0 | D-55; curated resources versus personal graph; curated collection pending |
+| Graph / Grid view toggle | P0 | D-440; built. Popular was dropped |
 | Frosted chrome and dock-width panels | P0 | D-56; blur with solid fallback, evenly padded profile menu, red Sign out |
 | Shared control interaction states | P0 | D-62; soft translucent hover, white active controls, neutral keyboard outline; Add keeps its pastel fill and hover trace |
 | Pausable mesh drift | P0 | D-58; subtle GSAP motion, Settings switch, automatic reduced-motion override |

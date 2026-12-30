@@ -35,8 +35,6 @@ test("phone reference cards retain desktop action heights and tight tag rows", a
     metrics.push(await tags.evaluate(list => ({ gap: getComputedStyle(list).gap, heights: Array.from(list.querySelectorAll("li")).map(item => item.getBoundingClientRect().height) })));
     if (touch) {
       await page.screenshot({ path: "test-results/mobile-tag-card.png" });
-      await page.locator("#how-popular").scrollIntoViewIfNeeded();
-      expect((await page.locator("#how-popular").getByRole("button", { name: "Add to mine", exact: true }).boundingBox())!.height).toBe(32);
       await page.locator(".landing-bento-hero").scrollIntoViewIfNeeded();
       await expect(page.locator("[data-feature-graph-items]")).toHaveAttribute("data-feature-graph-items", "6");
       await expect(page.locator(".landing-bento-hero canvas")).toBeVisible();

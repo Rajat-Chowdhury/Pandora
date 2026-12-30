@@ -10,11 +10,11 @@ import { AiStatusIcon } from "@/components/ai-status-icon";
 import { SearchComposer } from "@/components/search-composer";
 import { LandingMesh } from "@/components/landing-mesh";
 import samples from "@/lib/landing-samples.json";
-import { toPopular } from "@/lib/popular";
+import { sampleGraph } from "@/lib/sample-graph";
 import "./landing-product-art.css";
 
 const Graph = dynamic(() => import("@/components/graph-canvas"), { ssr: false });
-const { items, rootColors } = toPopular(samples);
+const { items, rootColors } = sampleGraph(samples);
 const roots = new Map(rootColors);
 const graphItems = items.slice(0, 24);
 const unchanged = () => {};

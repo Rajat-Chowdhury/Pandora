@@ -339,7 +339,6 @@
 .landing-flow-collection .landing-flow-status { min-height: 4.8em; }
 .landing-flow-hint { position: absolute; bottom: 20px; inset-inline: 16px; text-align: center; pointer-events: none; }
 .landing-flow-collection { width: min(330px, calc(100% - 40px)); display: flex; flex-direction: column; align-items: center; gap: 20px; padding-block: 52px 24px; }
-.landing-flow-popular-graph { opacity: .5; }
 .landing-flow-results { padding: 16px 12px; display: grid; gap: 10px; font-size: 12px; color: var(--color-ink-muted); }
 .landing-flow-results li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .landing-flow-scene:focus-within { overflow: visible; z-index: 2; }
@@ -368,8 +367,6 @@
   .landing-cards > .landing-card > h3 { margin-top: auto; }
   .landing-cards > .landing-card > .landing-card-art { height: 400px; flex-shrink: 0; }
 }
-.landing-popular-mini { position: absolute; width: clamp(56px, 14%, 88px); transform: translate(-50%, -50%); padding: 4px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--color-surface); }
-.landing-popular-mini p { margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: var(--color-ink-muted); }
 
 @media (prefers-reduced-motion: no-preference) { .landing-flow[data-sweep] { animation-delay: 0s; } }
 

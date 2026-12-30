@@ -17,7 +17,7 @@ for (const width of [360, 1280]) test(`AI connection cards, model menus and inli
   let statusGate: Promise<void> | null = new Promise((resolve) => { releaseStatus = resolve; });
   let releaseModels!: () => void;
   const modelsGate = new Promise<void>((resolve) => { releaseModels = resolve; });
-  await page.route("**/tokens", async (route) => {
+  await page.route(/\/tokens(\/workspace)?(\?.*)?$/, async (route) => {
     const action = route.request().headers()["next-action"];
     if (!action) return route.continue();
     // Mock the existing server-action boundary; no keys, paid calls or database writes leave this browser.

@@ -30,7 +30,7 @@ test.describe("phone reading flow", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     await expect(page.locator(".landing-step-list")).toBeHidden();
-    await expect(page.locator(".landing-mobile-step-copy:visible")).toHaveCount(5);
+    await expect(page.locator(".landing-mobile-step-copy:visible")).toHaveCount(4);
     const graph = page.locator("#how-tag");
     await graph.scrollIntoViewIfNeeded();
     await expect(graph.locator("canvas").first()).toBeVisible();

@@ -2,3 +2,15 @@
 .reference-card-body::-webkit-scrollbar { display: none; }
 .reference-card [data-card-image] [data-favorite-toggle][aria-pressed="false"] { color: var(--color-ink-strong); }
 .reference-card [data-card-image] [data-favorite-toggle] svg { filter: drop-shadow(0 1px 2px var(--color-canvas)); }
+/* The graph's card grows out of its node and shrinks back into it (D-439); transform-origin is the node. */
+.reference-card[data-node-preview] {
+  scale: 1; opacity: 1;
+  transition: scale 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease-out, pointer-events 0s 200ms allow-discrete;
+  /* Until it clears the pointer it must not catch it, or leaving it again would close the card. */
+  @starting-style { scale: 0.25; opacity: 0; pointer-events: none; }
+}
+.reference-card[data-node-preview][data-leaving] { scale: 0.6; opacity: 0; pointer-events: none; transition: scale 140ms ease-in, opacity 120ms ease-in; }
+@media (prefers-reduced-motion: reduce) {
+  .reference-card[data-node-preview], .reference-card[data-node-preview][data-leaving] { scale: 1; transition: opacity 100ms ease-out; }
+  @starting-style { .reference-card[data-node-preview] { scale: 1; } }
+}

@@ -9,7 +9,7 @@ import { LandingSky } from "@/components/landing-sky";
 import { LandingMotion } from "@/components/landing-motion";
 import { LandingSteps } from "@/components/landing-steps";
 import { LandingStories } from "@/components/landing-stories";
-import { toPopular } from "@/lib/popular";
+import { sampleGraph } from "@/lib/sample-graph";
 import seed from "@/lib/landing-samples.json";
 import { LandingBubble } from "@/components/landing-bubble";
 import { LandingMesh } from "@/components/landing-mesh";
@@ -25,7 +25,7 @@ export const metadata = {
   description: "Save the sites and details you love. AI tags them, and a graph or a plain-language search brings them back when the next brief lands.",
 };
 
-const sample = toPopular(seed);
+const sample = sampleGraph(seed);
 // The hero type from rajatchowdhury.vercel.app (D-201): Manrope headline, Instrument Serif italic accent words.
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-hero", display: "swap" });
 const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: "italic", variable: "--font-hero-serif", display: "swap" });

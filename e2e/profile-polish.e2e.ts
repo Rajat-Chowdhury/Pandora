@@ -18,7 +18,7 @@ for (const width of [360, 390, 559, 560, 1280]) test(`editable profile and polis
   await page.setViewportSize({ width, height: 1000 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   let saved: unknown[] | undefined;
-  await page.route("**/tokens", async route => {
+  await page.route(/\/tokens(\/workspace)?(\?.*)?$/, async route => {
     const action = route.request().headers()["next-action"];
     if (!action) return route.continue();
     const manifest = JSON.parse(readFileSync(".next/dev/server/server-reference-manifest.json", "utf8"));
@@ -53,7 +53,7 @@ for (const width of [360, 390, 559, 560, 1280]) test(`editable profile and polis
     const sections = Array.from(body.children).map(child => child.getBoundingClientRect());
     return sections.slice(1).map((section, i) => section.top - sections[i].bottom);
   });
-  expect(sectionGaps).toHaveLength(4); // Includes the explicit community-discovery preference.
+  expect(sectionGaps).toHaveLength(3);
   for (const gap of sectionGaps) expect(gap).toBeGreaterThanOrEqual(39);
   for (const name of ["Cancel", "Save changes"]) {
     await expect(editor.getByRole("button", { name, exact: true })).toHaveCSS("border-radius", "8px");
