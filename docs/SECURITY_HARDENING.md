@@ -68,3 +68,11 @@ The hosted Gaze-only constraint and existing portraits already satisfied 2026102
 All nine post-commit checks passed: seven ledger records, ten RLS-enabled new tables, legacy configurable limiter revoked, server-only AI accounting, restricted operation control, twelve enabled write guards, 1 MB WebP bucket bounds, removed client thumbnail write policies, unchanged 52-link/49-tag/one-profile counts. PostgREST public Popular RPC returned 200; anonymous reads of workspace_operations and ai_reservations returned 401. Saved verification image: test-results/supabase-migrations-applied.png (ignored local artifact).
 
 No saved content was deleted, no discovery signals were backfilled, no AI calls or uploads were made and no backup/paid service was configured. Independent-connection contention, real signed-in app/provider/Storage flows and CRON_SECRET configuration remain separate checks. This note updates the earlier local-only status; it does not claim those remaining checks passed.
+
+## Dependency advisories (2026-12-30)
+
+`npm audit` went from 33 advisories to 6. Next moved to 16.4.6 (the patched release on the same minor line); vite, dompurify, semver and the development tools moved within their existing ranges.
+
+- `overrides` in `package.json` lift `css-what` and `parse5` to patched majors beneath `cheerio` only. Remove them once cheerio ships a release that uses patched versions. `lib/link-preview.test.ts` runs the real parser to catch an incompatible override.
+- All 6 remaining entries are one package, `domutils` 3.2.2, reported again for each parent up to `open-graph-scraper`. No 3.x fix exists, and cheerio 1.2.0 (the latest) cannot run on 4.x: it calls `domutils.isTag`, which 4.x removed. npm's suggested downgrade of open-graph-scraper to 4.11.0 was not taken.
+- **The exposure is real.** `getPreview` parses pages chosen by users. Measured locally: 100 KB of nested `<div>` takes 3 s, almost all in domutils `find()`, and 500 KB takes over 25 s. The parse is synchronous, so the fetch timeout cannot stop it, and the 2 MB cap allows it. Access is limited to signed-in accounts under the preview rate limit, plus the monthly Popular job. It costs server time; it does not expose data. The lasting fix is to stop using cheerio for previews.
