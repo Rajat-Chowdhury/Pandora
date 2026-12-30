@@ -7,7 +7,7 @@ vi.mock("./db", () => ({ adminDb: () => ({}) }));
 vi.mock("./thumbs", () => ({ putThumb }));
 vi.mock("./safe-fetch", () => ({ safeFetch: vi.fn() }));
 const { safeFetch } = await import("./safe-fetch");
-const { storeThumbnail } = await import("./link-preview");
+const { getPreview, storeThumbnail } = await import("./link-preview");
 const { thumbnailPalette } = await import("./ascii");
 afterEach(() => vi.clearAllMocks());
 
@@ -33,4 +33,13 @@ test("an unusable capture leaves the saved node with its immediate neutral ASCII
   const q = { eq: () => q, maybeSingle: async () => ({ data: { id: "i" } }) };
   expect(await storeThumbnail({ from: () => ({ select: () => q }) } as never, "u", "i", "https://example.com/image")).toBeNull();
   expect(putThumb).not.toHaveBeenCalled();
+});
+
+// Runs the real HTML parser: package.json overrides two packages beneath cheerio, which must stay compatible with it.
+test("a page's tags and fallbacks become a preview", async () => {
+  const page = (html: string) => vi.mocked(safeFetch).mockResolvedValueOnce({ body: Buffer.from(html), contentType: "text/html", url: new URL("https://example.com/work/") } as never);
+  page('<head><meta property="og:title" content="A &amp; B"><meta property="og:image" content="/a.png"><meta name="keywords" content="grid, type"><link rel="icon" href="/f.ico"></head>');
+  expect(await getPreview(new URL("https://example.com/work/"))).toMatchObject({ title: "A & B", image: "https://example.com/a.png", favicon: "https://example.com/f.ico", keywords: ["grid", "type"] });
+  page('<head><title>Plain</title><meta name="description" content="About"></head><h1>Hi</h1><img src="i.png">');
+  expect(await getPreview(new URL("https://example.com/work/"))).toMatchObject({ title: "Plain", description: "About", image: "https://example.com/work/i.png" });
 });
