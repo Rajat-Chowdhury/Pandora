@@ -4,9 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { asciiThumbSrc, thumbnailPalette, type ThumbnailPalette } from "@/lib/ascii";
 import { AsciiThumbnail } from "@/components/ascii-thumbnail";
-
-const STORAGE = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/thumbs/`;
-export const thumbSrc = (path: string) => STORAGE + path;
+import { thumbSrc } from "@/lib/thumb-src";
 
 /** ASCII first; the real thumbnail replaces it after decoding. */
 export function LinkThumb({ path, src, host, seed, className, onReady }: { path?: string | null; src?: string | null; host: string; seed?: string; className?: string; onReady?: (image: HTMLImageElement | HTMLVideoElement) => void }) {

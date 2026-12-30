@@ -1,17 +1,17 @@
 # Monthly Popular — operator and Claude handoff
 
-Approved by the user on 23 October 2026 (D-368). There is deliberately no admin page at launch: use the private Supabase review tables.
+Approved by the user on 23 October 2026 (D-368). There is deliberately no admin page at launch: use the private review tables in the Neon console.
 
 ## Rollout status and boundaries
 
 Commit and push to main authorized on 23 October 2026. **Hosted migrations were authorized and applied on 24 October 2026. Production cron-secret configuration remains separate; do not configure it implicitly.** The pushed build has a successful Vercel status. No existing saves are backfilled.
 
-Migration: `supabase/migrations/20261023000002_popular_monthly.sql`. Before it is applied, Profile reports discovery unavailable and Popular retains the curated launch collection. D-369/D-370 supersede the earlier save compatibility retry: new saves and AI work fail closed until all required safety migrations are applied.
+Migration: `db/migrations/20261023000002_popular_monthly.sql`. Before it is applied, Profile reports discovery unavailable and Popular retains the curated launch collection. D-369/D-370 supersede the earlier save compatibility retry: new saves and AI work fail closed until all required safety migrations are applied.
 
 After authorization:
 
-1. Apply the migration through the normal Supabase workflow. Regenerate `lib/database.types.ts`; used tables/functions have been updated locally to match this migration.
-2. Set a new random **server-only** `CRON_SECRET` (32+ characters) in Vercel. Existing server-only `SUPABASE_SECRET_KEY` must also be available. Never put these values in `NEXT_PUBLIC_*`, source, chat, screenshots or client code.
+1. Apply the migration with `db/migrate.mjs` (docs/NEON_SETUP.md). Update `lib/database.types.ts`; used tables/functions have been updated locally to match this migration.
+2. Set a new random **server-only** `CRON_SECRET` (32+ characters) in Vercel. Existing server-only `DATA_API_URL` and `DATA_API_PRIVATE_KEY` must also be available. Never put these values in `NEXT_PUBLIC_*`, source, chat, screenshots or client code.
 3. Deploy. `vercel.json` schedules `/api/cron/popular` on day 1 at 06:00 UTC (11:30 IST), authenticated by Vercel's Bearer header. This local checkout does not activate a production job.
 4. Verify opt-in defaults off, new opted-in captures generate signals, and anonymous/normal authenticated roles cannot read raw signals or moderation tables.
 5. Review the first real shortlist before publishing discoveries. Empty months are expected at launch; curated content remains available.
@@ -37,7 +37,7 @@ Public reads select the greatest published month. The curated baseline is always
 
 The job returns 401 for incorrect authorization, 503 for missing configuration and 500 for processing failure. Logs contain only the month and a generic failure, not URLs/credentials. Check Vercel logs monthly and retry a failed protected job after resolving its cause. No automatic notification service is configured.
 
-## Your review workflow in Supabase
+## Your review workflow in Neon
 
 Use the dashboard **as the project owner**. All these tables have RLS and no browser-user access:
 
@@ -84,7 +84,7 @@ SQL preparation doesn't fetch metadata. Retry the protected scheduled route for 
 ## Implementation and privacy boundaries
 
 - `get_published_popular()` is the only public DB read path: approved + featured page URL/title/description/image/site/tags. It never returns counts or account data.
-- `/api/popular` additionally allowlists response fields and disables caching. Workspace merges discoveries first with `supabase/seed/collectui.json`, normalising duplicate URLs.
+- `/api/popular` additionally allowlists response fields and disables caching. Workspace merges discoveries first with `db/seed/collectui.json`, normalising duplicate URLs.
 - Landing demo mutations remain local and never contribute discovery signals.
 - Opt-out erases raw discovery records; frozen aggregate scores and independently reviewed public metadata can remain. Profile explains signal removal; Privacy explains aggregate retention.
 - Rollback: remove/disable the cron, disable capture with `alter table public.items disable trigger record_discovery_save`, and redeploy the earlier app. Retain additive tables for recovery; don't drop raw signals/reviews without a backup and explicit authorization.

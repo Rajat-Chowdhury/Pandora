@@ -7,7 +7,9 @@ vi.mock("@/lib/link-preview", () => ({ getPreview: async () => ({ title: "Public
 vi.mock("@/lib/link-health", () => ({}));
 vi.mock("@/lib/safe-fetch", () => ({}));
 vi.mock("@/lib/rate-limit", () => ({ sharedRateLimit: async () => true, saveCapacity: async () => null }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({
+vi.mock("@/lib/thumb-src", () => ({}));
+vi.mock("@/lib/thumbs", () => ({ removeThumbs: vi.fn() }));
+vi.mock("@/lib/db", () => ({ createClient: async () => ({
   auth: { getClaims: async () => ({ data: { claims: { sub: "user" } } }) },
   from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({data:null}) }) }) }),
 }) }));

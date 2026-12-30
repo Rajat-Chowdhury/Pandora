@@ -33,7 +33,7 @@ function installPlatform(): Platform | null {
 }
 function installed() { return matchMedia("(display-mode: standalone), (display-mode: minimal-ui)").matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone); }
 
-/** Business preferences only: account cooldowns in Supabase; installation state in this browser. */
+/** Business preferences only: account cooldowns in the database; installation state in this browser. */
 export function WorkspaceMessages({ account, count, blocked }: { account: string; count: number; blocked: boolean }) {
   const [state, setState] = useState<MessageState | null>(null);
   const [device, setDevice] = useState<DeviceMessageState | null>(null);

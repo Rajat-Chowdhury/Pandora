@@ -2,7 +2,8 @@ import { beforeEach, expect, test, vi } from "vitest";
 import sharp from "sharp";
 
 const { getClaims, safeFetch, rateLimit } = vi.hoisted(() => ({ getClaims: vi.fn(), safeFetch: vi.fn(), rateLimit: vi.fn() }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getClaims } }) }));
+vi.mock("@/lib/db", () => ({ createClient: async () => ({ auth: { getClaims } }) }));
+vi.mock("@/lib/thumb-src", () => ({ thumbSrc: (path: string) => `https://files.test/thumbs/${path}` }));
 vi.mock("@/lib/safe-fetch", () => ({ safeFetch }));
 vi.mock("@/lib/rate-limit", () => ({ sharedRateLimit: rateLimit }));
 vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
@@ -16,7 +17,6 @@ beforeEach(() => {
   vi.resetAllMocks();
   getClaims.mockResolvedValue({ data: { claims: { sub: user } } });
   rateLimit.mockReturnValue(true);
-  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
 });
 test("only a signed-in owner's stored thumbnail may be sampled", async () => {
   expect((await GET(request("https://localhost/private"))).status).toBe(400);
@@ -35,7 +35,7 @@ test("samples the fixed storage origin and returns cached palette metadata for o
   expect(response.status).toBe(200);
   expect(response.headers.get("content-type")).toContain("application/json");
   expect(response.headers.get("cache-control")).toContain("private");
-  expect(safeFetch.mock.calls[0][0]).toBe(`https://example.supabase.co/storage/v1/object/public/thumbs/${path}`);
+  expect(safeFetch.mock.calls[0][0]).toBe(`https://files.test/thumbs/${path}`);
   expect(await response.json()).toEqual({ background: expect.stringMatching(/^#[0-9a-f]{6}$/), foreground: "#f7f4ed" });
 });
 

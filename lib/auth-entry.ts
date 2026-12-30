@@ -2,8 +2,7 @@ export type AccountIdentity = { provider: "google" | "github" | "dribbble"; acco
 
 /** The verified session's signup provider; a Dribbble username is never treated as email. */
 export function accountIdentity(claims: { email?: unknown; app_metadata?: Record<string, unknown>; user_metadata?: Record<string, unknown> }): AccountIdentity | undefined {
-  const raw = claims.app_metadata?.provider;
-  const provider = raw === "custom:dribbble" ? "dribbble" : raw;
+  const provider = claims.app_metadata?.provider;
   if (provider !== "google" && provider !== "github" && provider !== "dribbble") return;
   const meta = claims.user_metadata ?? {};
   const email = typeof claims.email === "string" ? claims.email.trim() : "";

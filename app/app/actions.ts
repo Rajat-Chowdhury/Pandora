@@ -5,7 +5,8 @@ import { getPreview, storeThumbnail, type Preview } from "@/lib/link-preview";
 import { classifyProbe, isDue, nextHealth, type Health } from "@/lib/link-health";
 import { sharedRateLimit, saveCapacity, LIMIT_MESSAGE } from "@/lib/rate-limit";
 import { safeFetch } from "@/lib/safe-fetch";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db";
+import { removeThumbs } from "@/lib/thumbs";
 import { canonicalTag, rootColor, slugifyTagPath, tagAncestors } from "@/lib/tags";
 import { normalizeUrl, parseUrl } from "@/lib/url";
 
@@ -108,7 +109,7 @@ export async function deleteItems(ids: string[]): Promise<{ deleted: number } | 
   const { data, error } = await supabase.from("items").delete().in("id", ids).select("thumb_path");
   if (error) return { error: "Couldn't delete. Try again." };
   const thumbs = (data ?? []).flatMap((i) => (i.thumb_path ? [i.thumb_path] : []));
-  if (thumbs.length) await supabase.storage.from("thumbs").remove(thumbs); // links and tags go with the items (on delete cascade)
+  await removeThumbs(supabase, thumbs); // links and tags go with the items (on delete cascade)
   return { deleted: data?.length ?? 0 };
 }
 

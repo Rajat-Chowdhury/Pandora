@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 const { insert, getClaims, createClient, rateLimit } = vi.hoisted(() => ({
   insert: vi.fn(), getClaims: vi.fn(), createClient: vi.fn(), rateLimit: vi.fn(),
 }));
-vi.mock("@/lib/supabase/server", () => ({ createClient }));
+vi.mock("@/lib/db", () => ({ createClient }));
 vi.mock("@/lib/rate-limit", () => ({ sharedRateLimit: rateLimit, LIMIT_MESSAGE: "Request limit reached or safety checks unavailable. Please try again shortly." }));
 import { submitFeedback } from "./feedback";
 

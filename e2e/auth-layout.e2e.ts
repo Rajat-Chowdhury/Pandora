@@ -41,44 +41,35 @@ test("Google button is generic without third-party scripts and keeps its coloure
   await expect(google).toBeFocused();
 });
 
-test("Google action opens the account chooser with PKCE and a safe callback", async ({ page, context }) => {
-  await page.route("**/auth/v1/authorize?**", route => route.fulfill({ body: "OAuth redirect intercepted" }));
-  await page.route("https://accounts.google.com/o/oauth2/v2/auth?**", route => route.fulfill({ body: "OAuth redirect intercepted" }));
-  await page.goto("/login?next=%2F%2Fevil.example");
-  const request = page.waitForRequest(request => request.url().includes("/auth/v1/authorize?") || request.url().startsWith("https://accounts.google.com/o/oauth2/v2/auth?"));
-  await page.getByRole("button", { name: "Continue with Google", exact: true }).click();
-  const url = new URL((await request).url());
-  expect(url.searchParams.get("prompt")).toBe("select_account");
-  expect(url.searchParams.get("code_challenge_method")?.toLowerCase()).toBe("s256");
-  expect(url.searchParams.get("code_challenge")).toBeTruthy();
-  const direct = url.hostname === "accounts.google.com";
-  const callback = new URL(url.searchParams.get(direct ? "redirect_uri" : "redirect_to")!);
-  expect(callback.origin).toBe("http://localhost:3100");
-  if (direct) {
-    expect(callback.pathname).toBe("/auth/google");
-    const cookie = (await context.cookies("http://localhost:3100/auth/google")).find(cookie => cookie.name === "pandora-google")!;
-    expect(cookie.httpOnly).toBe(true);
-    expect(JSON.parse(decodeURIComponent(cookie.value)).next).toBe("/app");
-  } else {
-    expect(url.searchParams.get("provider")).toBe("google");
-    expect(callback.pathname).toBe("/auth/callback");
-    expect(callback.searchParams.get("next")).toBe("/app");
-  }
-});
-
-for (const [label, provider] of [["GitHub", "github"], ["Dribbble", "custom:dribbble"]]) test(`${label} uses Supabase PKCE and preserves the destination`, async ({ page }) => {
-  await page.route("**/auth/v1/authorize?**", route => route.fulfill({ body: "OAuth redirect intercepted" }));
+for (const [label, authorize, path, scope] of [
+  ["Google", "https://accounts.google.com/o/oauth2/v2/auth", "/auth/google", "openid"],
+  ["GitHub", "https://github.com/login/oauth/authorize", "/auth/callback/github", "user:email"],
+  ["Dribbble", "https://dribbble.com/oauth/authorize", "/auth/callback/dribbble", "public"],
+]) test(`${label} sign-in uses PKCE, a safe callback and preserves the destination`, async ({ page, context }) => {
+  await page.route(authorize + "?**", route => route.fulfill({ body: "OAuth redirect intercepted" }));
   await page.goto("/login?next=%2Fapp%3Fshow%3Dfavorites");
-  const request = page.waitForRequest(request => request.url().includes("/auth/v1/authorize?"));
+  const request = page.waitForRequest(request => request.url().startsWith(authorize));
   await page.getByRole("button", { name: `Continue with ${label}`, exact: true }).click();
   const url = new URL((await request).url());
-  expect(url.searchParams.get("provider")).toBe(provider);
   expect(url.searchParams.get("code_challenge_method")?.toLowerCase()).toBe("s256");
   expect(url.searchParams.get("code_challenge")).toBeTruthy();
-  const callback = new URL(url.searchParams.get("redirect_to")!);
-  expect(callback.origin).toBe("http://localhost:3100");
-  expect(callback.pathname).toBe("/auth/callback");
-  expect(callback.searchParams.get("next")).toBe("/app?show=favorites");
+  expect(url.searchParams.get("scope")).toContain(scope);
+  if (label === "Google") expect(url.searchParams.get("prompt")).toBe("select_account");
+  expect(url.searchParams.get("redirect_uri")).toBe(`http://localhost:3100${path}`);
+  const state = (await context.cookies()).find(cookie => cookie.name.startsWith("pandora.") && cookie.name.includes("state"))!;
+  expect(state.httpOnly).toBe(true);
+  await expect(page.getByText("OAuth redirect intercepted")).toBeVisible();
+  // A cancelled consent returns to sign-in with the destination intact.
+  await page.goto(`${path}?error=access_denied&state=${url.searchParams.get("state")}`);
+  await expect(page).toHaveURL(/\/login\?/);
+  expect(new URL(page.url()).searchParams.get("next")).toBe("/app?show=favorites");
+  await expect(page.locator(".auth-error-toast")).toBeVisible();
+});
+
+test("a callback this browser did not start never signs anyone in", async ({ page, context }) => {
+  await page.goto("/auth/google?code=stolen&state=forged");
+  await expect(page).toHaveURL(/\/login\?error=/);
+  expect((await context.cookies()).some(cookie => cookie.name.includes("session"))).toBe(false);
 });
 
 test("auth modes replace history so Back returns to the landing page", async ({ page }) => {

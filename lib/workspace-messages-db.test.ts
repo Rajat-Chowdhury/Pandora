@@ -15,7 +15,7 @@ test("message preferences enforce visits, eligibility, cooldowns, legacy answers
       insert into auth.users values ('${a}'),('${b}'); insert into profiles(id) select id from auth.users;
       insert into items(user_id) select '${a}'::uuid from generate_series(1,10);
       update profiles set share_prompted_at=now()-interval '1 day' where id='${b}';`);
-    await db.exec(readFileSync("supabase/migrations/20261025000001_workspace_messages.sql", "utf8"));
+    await db.exec(readFileSync("db/migrations/20261025000001_workspace_messages.sql", "utf8"));
     const call = async (user: string, event: string, kind: string | null = null) => {
       await db.query("select set_config('request.jwt.claim.sub',$1,false)", [user]);
       await db.exec("set role authenticated");

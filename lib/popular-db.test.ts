@@ -14,7 +14,7 @@ test("monthly discovery enforces opt-in, independent votes, moderation and datab
       create table public.items(id uuid primary key default gen_random_uuid(), user_id uuid references auth.users,
         url text not null, url_normalized text, favorite boolean not null default false);
     `);
-    await db.exec(readFileSync("supabase/migrations/20261023000002_popular_monthly.sql", "utf8"));
+    await db.exec(readFileSync("db/migrations/20261023000002_popular_monthly.sql", "utf8"));
     const users = Array.from({ length: 7 }, (_, i) => `00000000-0000-0000-0000-${String(i + 1).padStart(12, "0")}`);
     for (const id of users) {
       await db.query("insert into auth.users values ($1)", [id]);

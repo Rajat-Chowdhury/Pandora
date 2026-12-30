@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 vi.mock("@/lib/popular-month", () => import("../../../../lib/popular-month"));
-const m = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn(), getPreview: vi.fn(), createClient: vi.fn() }));
-vi.mock("@supabase/supabase-js", () => ({ createClient: m.createClient }));
+const m = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn(), getPreview: vi.fn(), adminDb: vi.fn() }));
+vi.mock("@/lib/db", () => ({ adminDb: m.adminDb }));
 vi.mock("@/lib/link-preview", () => ({ getPreview: m.getPreview }));
 import { GET } from "./route";
 const secret = "a-long-random-server-only-cron-secret";
 beforeEach(() => {
-  vi.stubEnv("CRON_SECRET", secret); vi.stubEnv("SUPABASE_SECRET_KEY", "server-key"); vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
-  m.createClient.mockReset().mockReturnValue({ rpc: m.rpc, from: m.from });
+  vi.stubEnv("CRON_SECRET", secret);
+  m.adminDb.mockReset().mockReturnValue({ rpc: m.rpc, from: m.from });
   m.rpc.mockReset().mockResolvedValue({ error: null });
   m.from.mockReset().mockReturnValue({ select: () => ({ eq: async () => ({ data: [] }) }) });
   m.getPreview.mockReset();
@@ -15,7 +15,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 test("cron fails closed for missing configuration and incorrect credentials", async () => {
   expect((await GET(new Request("https://app.test/api/cron/popular"))).status).toBe(401);
-  expect(m.createClient).not.toHaveBeenCalled();
+  expect(m.rpc).not.toHaveBeenCalled();
   vi.stubEnv("CRON_SECRET", "");
   expect((await GET(new Request("https://app.test/api/cron/popular"))).status).toBe(503);
   expect(m.rpc).not.toHaveBeenCalled();

@@ -10,8 +10,8 @@ test("shared AI reservations enforce a fixed UTC allowance, release failures and
       create schema auth; create table auth.users(id uuid primary key);
       create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
       grant usage on schema auth,public to anon,authenticated,service_role;`);
-    await db.exec(readFileSync("supabase/migrations/20261021010000_shared_ai_usage.sql", "utf8"));
-    await db.exec(readFileSync("supabase/migrations/20261023000003_atomic_ai_allowance.sql", "utf8"));
+    await db.exec(readFileSync("db/migrations/20261021010000_shared_ai_usage.sql", "utf8"));
+    await db.exec(readFileSync("db/migrations/20261023000003_atomic_ai_allowance.sql", "utf8"));
     await db.query("insert into auth.users values ($1)", [user]);
     await db.query("select set_config('request.jwt.claim.sub',$1,false)", [user]);
     await db.exec("set timezone='Pacific/Auckland';");

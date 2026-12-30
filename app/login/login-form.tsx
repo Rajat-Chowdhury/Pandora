@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { formFeedback } from "@/lib/form-feedback";
 import { fillDigits } from "@/lib/otp";
 import { Input } from "@/components/ui/input";
-import { sendReset, setNewPassword, signInWithGoogle, signInWithProvider, signInWithPassword, signUp, verifyCode, type AuthState } from "./actions";
+import { sendReset, setNewPassword, signInWithProvider, signInWithPassword, signUp, verifyCode, type AuthState } from "./actions";
 
 const MODES = {
   signin: { action: signInWithPassword, submit: "Sign in", busy: "Signing in…", password: "current-password" },
@@ -35,7 +35,7 @@ function OAuthButton({ provider, label }: { provider: string; label: string }) {
 
 function OAuthForm({ next }: { next?: string }) {
   return <div className="auth-form auth-oauth space-y-3">
-    {[["google", "Google"], ["github", "GitHub"], ["custom:dribbble", "Dribbble"]].map(([provider, label]) => <form key={provider} action={provider === "google" ? signInWithGoogle : signInWithProvider}>
+    {[["google", "Google"], ["github", "GitHub"], ["dribbble", "Dribbble"]].map(([provider, label]) => <form key={provider} action={signInWithProvider}>
       <input type="hidden" name="next" value={next ?? ""} />
       <input type="hidden" name="provider" value={provider} />
       <OAuthButton provider={provider} label={label} />
@@ -53,7 +53,8 @@ function PasswordForm({ mode, next }: { mode: AuthMode; next?: string }) {
     <div aria-hidden className="flex items-center gap-3 text-xs text-ink-muted">
       <span className="h-px flex-1 bg-hairline" /> or <span className="h-px flex-1 bg-hairline" />
     </div>
-    <form action={signInWithGoogle}>
+    <form action={signInWithProvider}>
+      <input type="hidden" name="provider" value="google" />
       <input type="hidden" name="next" value={next ?? ""} />
       <Button type="submit" className="workspace-add-opener glow-ring h-10 w-full rounded-full">
         <Image src="/google.svg" alt="" aria-hidden width={20} height={20} className="absolute left-4" />Continue with Google

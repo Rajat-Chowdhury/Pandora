@@ -1,8 +1,8 @@
 import "server-only";
 import ogs from "open-graph-scraper";
 import sharp from "sharp";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "./database.types";
+import { adminDb, type Db } from "./db";
+import { putThumb } from "./thumbs";
 import type { AiImage } from "./ai";
 import { pageScrub } from "./page-text";
 import { safeFetch } from "./safe-fetch";
@@ -85,10 +85,10 @@ export async function aiScreenshot(imageUrl: string | null | undefined): Promise
  * Copies a remote image into our storage as a 640px WebP (D-13: no link rot, same-origin for the ASCII canvas).
  * Returns the storage path and up to five dominant colours for search (D-415), or null — the UI then shows the generated placeholder (D-12).
  */
-export async function storeThumbnail(supabase: SupabaseClient<Database>, userId: string, itemId: string, imageUrl: string) {
+export async function storeThumbnail(supabase: Db, userId: string, itemId: string, imageUrl: string) {
   try {
-    const key=process.env.SUPABASE_SECRET_KEY;
-    if (!key) return null;
+    const admin = adminDb();
+    if (!admin) return null;
     const { data: item, error: ownershipError }=await supabase.from("items").select("id").eq("id",itemId).eq("user_id",userId).maybeSingle();
     if (ownershipError || !item) return null;
     const body = await fetchImage(imageUrl);
@@ -98,13 +98,10 @@ export async function storeThumbnail(supabase: SupabaseClient<Database>, userId:
     const { data, info } = await sharp(webp).resize({ width: 64, height: 64, fit: "inside" }).flatten({ background: "white" }).removeAlpha().toColourspace("srgb").raw().toBuffer({ resolveWithObject: true });
     const palette = imagePalette(data, info.width, info.height);
     const path = `${userId}/${itemId}-${palette.background.slice(1)}-${palette.foreground.slice(1)}.webp`;
-    // Plain insert: each item id is a new path, and upsert would also need a SELECT policy on storage.objects.
-    const admin=createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!,key,{ auth:{persistSession:false,autoRefreshToken:false} });
-    const { error } = await admin.storage.from("thumbs").upload(path, webp, { contentType: "image/webp", cacheControl: "31536000" }) // one path per link, never rewritten;
-    if (error) throw error;
+    await putThumb(supabase, admin, path, webp); // one path per link, never rewritten
     return { path, colors: imageColours(data, info.width, info.height) };
   } catch (err) {
-    console.error("Thumbnail capture unavailable", err instanceof Error ? err.name : "error");
+    console.error("Thumbnail capture unavailable", err instanceof Error ? err.message : "error");
     return null;
   }
 }

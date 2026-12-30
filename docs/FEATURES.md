@@ -7,7 +7,7 @@ Priorities: **P0** = v1 must ship · **P1** = v1 if time, else v1.1 · **P2** = 
 |---|---|---|
 | Paste URL → metadata preview → save | P0 | ⌘K / `N` from anywhere |
 | Server metadata fetch (title, desc, og:image, favicon, site) | P0 | SSRF-safe, 5 s timeout |
-| og:image copied to Supabase Storage | P0 | Prevents link-rot + enables ASCII canvas sampling (same-origin) |
+| og:image copied to Neon Object Storage | P0 | Prevents link-rot + enables ASCII canvas sampling (same-origin) |
 | Generated ASCII placeholder thumbnail | P0 | Domain initials + favicon, deterministic per domain |
 | Duplicate URL detection | P0 | Normalise (strip `utm_*`, trailing slash, `www.`) |
 | PWA install + Web Share Target | P0 | Android Chrome; iOS falls back to paste |

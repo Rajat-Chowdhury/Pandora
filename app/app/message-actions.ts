@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db";
 import type { MessageKind, MessageState } from "@/lib/workspace-messages";
 
 export async function workspaceMessage(event: "visit" | "show" | "dismiss" | "shared", kind?: MessageKind): Promise<MessageState | null> {

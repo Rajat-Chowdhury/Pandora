@@ -1,5 +1,6 @@
 "use server";
-import {createClient} from "@/lib/supabase/server";
+import {createClient} from "@/lib/db";
+import {removeThumbs} from "@/lib/thumbs";
 import type {ResourceEdit} from "@/lib/offline-edits";
 import type {Json} from "@/lib/database.types";
 import {canonicalTag,slugifyTagPath,rootColor} from "@/lib/tags";
@@ -23,6 +24,6 @@ export async function replayEdit(edit:ResourceEdit):Promise<{ok:true;state:strin
   const {data:item}=edit.field==="delete"?await supabase.from("items").select("thumb_path").eq("id",edit.item).maybeSingle():{data:null};
   const result=await supabase.rpc("replay_resource_edit",{p_id:edit.id,p_item:edit.item,p_field:edit.field,p_value:value,p_at:edit.at,p_roots:roots});
   if(result.error)return {error:result.error.code==="P0001"?result.error.message:"Couldn't sync this edit. Retry shortly."};
-  if(result.data==="applied" && item?.thumb_path)await supabase.storage.from("thumbs").remove([item.thumb_path]);
+  if(result.data==="applied" && item?.thumb_path)await removeThumbs(supabase,[item.thumb_path]);
   return {ok:true,state:result.data};
 }

@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { PKCE_COOKIE, pkceChallenge, pkceVerifier } from "@/lib/secret-box";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db";
 
 /** "Connect AI": sends the signed-in user to OpenRouter's OAuth PKCE consent (D-64). */
 export async function GET(request: NextRequest) {

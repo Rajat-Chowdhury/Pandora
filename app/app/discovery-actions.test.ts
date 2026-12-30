@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 const m = vi.hoisted(() => ({ signedIn: true, rpc: vi.fn(), maybeSingle: vi.fn() }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({
+vi.mock("@/lib/db", () => ({ createClient: async () => ({
   auth: { getClaims: async () => ({ data: m.signedIn ? { claims: { sub: "user" } } : null }) },
   rpc: m.rpc, from: () => ({ select: () => ({ maybeSingle: m.maybeSingle }) }),
 }) }));

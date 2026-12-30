@@ -13,7 +13,9 @@ const chain = (table: string, single = false): unknown => new Proxy({}, {
     : prop === "update" ? (row: unknown) => { m.updates.push(row); return chain(table); }
     : prop === "maybeSingle" ? () => chain(table, true) : () => chain(table, single),
 });
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getClaims: async () => ({ data: { claims: { sub: "user-1" } } }) }, from: chain }) }));
+vi.mock("@/lib/thumb-src", () => ({}));
+vi.mock("@/lib/thumbs", () => ({ removeThumbs: vi.fn() }));
+vi.mock("@/lib/db", () => ({ createClient: async () => ({ auth: { getClaims: async () => ({ data: { claims: { sub: "user-1" } } }) }, from: chain }) }));
 vi.mock("@/lib/ai", () => ({ runJson: m.runJson, runAi: vi.fn(), listModels: vi.fn(), sharedAiEnabled: () => true, PROVIDERS: [], AI_MESSAGES: {}, SHARED_DAILY_CALLS: 60, AiError: class {} }));
 vi.mock("@/lib/link-preview", () => ({ aiScreenshot: async () => null, getPreview: async () => ({ title: "T", description: "", siteName: "S", text: "", image: null, favicon: null }) }));
 vi.mock("@/lib/secret-box", () => ({ open: vi.fn(), seal: vi.fn() }));

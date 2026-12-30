@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db";
 
 export async function getDiscoveryPreference(): Promise<{ enabled: boolean; error?: string }> {
   const supabase = await createClient();

@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db";
 import { sharedRateLimit, LIMIT_MESSAGE } from "@/lib/rate-limit";
 import { readExportRows, serializeGraph, type GraphExport } from "@/lib/export";
 

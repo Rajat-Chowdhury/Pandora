@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import seed from "../supabase/seed/collectui.json";
+import seed from "../db/seed/collectui.json";
 import { mergePopular, toPopular } from "./popular";
 
 test("approved discoveries precede curated fallback without duplicate URLs", () => {

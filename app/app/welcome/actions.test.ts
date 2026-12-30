@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ claims: vi.fn(), upsert: vi.fn(), from: vi.fn() }));
 vi.mock("@/lib/avatar", () => import("../../../lib/avatar"));
 vi.mock("@/lib/tags", () => import("../../../lib/tags"));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getClaims: mocks.claims }, from: mocks.from }) }));
+vi.mock("@/lib/db", () => ({ createClient: async () => ({ auth: { getClaims: mocks.claims }, from: mocks.from }) }));
 import { finishOnboarding, updateProfile } from "./actions";
 import { rootColor } from "../../../lib/tags";
 

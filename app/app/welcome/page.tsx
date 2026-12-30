@@ -4,7 +4,7 @@ import { accountIdentity } from "@/lib/auth-entry";
 import { AiConnectNotice } from "@/components/ai-connect-notice";
 import { avatarChoices, isAvatar } from "@/lib/avatar";
 import { safeNext } from "@/lib/safe-next";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db";
 import { Onboarding } from "./onboarding";
 
 export const metadata = { title: "Welcome · Pandora" };

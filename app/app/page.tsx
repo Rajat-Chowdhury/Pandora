@@ -6,7 +6,8 @@ import { Workspace } from "@/components/workspace";
 import { WorkspaceScreen } from "@/components/workspace-loader";
 import type { GraphItem } from "@/lib/graph";
 import { avatarSrc, isAvatar } from "@/lib/avatar";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db";
+import { THUMBS_URL } from "@/lib/thumb-src";
 import { readExportRows } from "@/lib/export";
 import { signOut } from "../login/actions";
 import { accountIdentity } from "@/lib/auth-entry";
@@ -15,7 +16,7 @@ export const metadata = { title: "Graph · Pandora" };
 
 export default function AppPage({ searchParams }: PageProps<"/app">) {
   // Thumbnails load on hover (D-158): an open connection to storage makes that first image fast.
-  preconnect(process.env.NEXT_PUBLIC_SUPABASE_URL!, { crossOrigin: "anonymous" });
+  preconnect(THUMBS_URL, { crossOrigin: "anonymous" });
   return <main className="h-dvh"><WorkspaceScreen><Suspense fallback={null}><SignedInWorkspace searchParams={searchParams} /></Suspense></WorkspaceScreen></main>;
 }
 

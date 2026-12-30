@@ -6,7 +6,7 @@ for (const width of [390, 1280]) test(`content-coloured ASCII precedes the origi
   page.on("request", request => requests.push(request.url()));
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
-  await page.route("**/storage/v1/object/public/thumbs/**", async route => {
+  await page.route("**/thumbs/**", async route => {
     if (!route.request().url().includes("1450f0-ffffff")) return route.abort();
     await gate;
     await route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="blue"/></svg>' });

@@ -2,8 +2,8 @@ import { afterEach, expect, test, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("./ai-work",()=>({withAiWork:async (_db:unknown,work:()=>Promise<unknown>)=>work()}));
-const { adminRpc } = vi.hoisted(() => ({ adminRpc: vi.fn() }));
-vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ rpc: adminRpc }) }));
+const { adminRpc, configured } = vi.hoisted(() => ({ adminRpc: vi.fn(), configured: { ready: true } }));
+vi.mock("./db", () => ({ adminDb: () => configured.ready ? { rpc: adminRpc } : undefined }));
 vi.mock("./secret-box", () => ({ open: (sealed: string) => sealed })); // keys in these tests are plain
 const { AI_MESSAGES, classify, complete, listModels, redact, runAi } = await import("./ai");
 
@@ -116,7 +116,6 @@ test("an exhausted selected provider never calls another connection or Pandora",
 
 test("Pandora AI reserves before fetching, releases failure and charges once with included repair", async () => {
   vi.stubEnv("OMNIROUTE_URL", "https://ai.test/v1"); vi.stubEnv("OMNIROUTE_KEY", "k");
-  vi.stubEnv("SUPABASE_SECRET_KEY", "server-key"); vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://db.test");
   const empty = { order: () => empty, then: (done: (r: { data: [] }) => void) => done({ data: [] }) };
   const supabase = { from: () => ({ select: () => empty }), auth: { getClaims: async () => ({ data: { claims: { sub: "verified-user" } } }) } };
   let used=59; let held=false; let fail=true;
@@ -142,7 +141,7 @@ test("Pandora AI reserves before fetching, releases failure and charges once wit
   adminRpc.mockResolvedValue({error:{message:"unavailable"}});
   expect(await runAi(supabase as never,"sys","hi")).toMatchObject({ok:false,reason:"unavailable"});
   expect(fetch).toHaveBeenCalledTimes(calls);
-  vi.stubEnv("SUPABASE_SECRET_KEY", "");
+  configured.ready = false;
   expect(await runAi(supabase as never,"sys","hi")).toMatchObject({ok:false,reason:"unavailable"});
   expect(fetch).toHaveBeenCalledTimes(calls);
 });

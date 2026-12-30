@@ -12,7 +12,9 @@ vi.mock("@/lib/ai-tags",()=>({}));
 vi.mock("@/lib/openrouter-usage",()=>({}));
 vi.mock("@/lib/url",()=>({}));
 vi.mock("./actions",()=>({}));
-vi.mock("@/lib/supabase/server",()=>({createClient:async()=>({
+vi.mock("@/lib/thumb-src", () => ({}));
+vi.mock("@/lib/thumbs", () => ({ removeThumbs: vi.fn() }));
+vi.mock("@/lib/db",()=>({createClient:async()=>({
   rpc:async (_name:string,args:{p_key:string})=>({data:m.cache.get(args.p_key)??null}),
   auth:{getClaims:async()=>({data:{claims:{sub:"owner"}}})},
   from:()=>({select:()=>({order:()=>({limit:async()=>({data:[{id:"i",title:"Reference",url:"https://example.com",description:"",site_name:"Example",created_at:"2026-10-23",item_tags:[]}]})})})}),

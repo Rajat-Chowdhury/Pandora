@@ -1,16 +1,16 @@
 import {afterEach,beforeEach,expect,test,vi} from "vitest";
-const m=vi.hoisted(()=>({rpc:vi.fn(),claims:vi.fn()}));
+const m=vi.hoisted(()=>({rpc:vi.fn(),claims:vi.fn(),ready:true}));
 vi.mock("server-only",()=>({}));
-vi.mock("@supabase/supabase-js",()=>({createClient:()=>({rpc:m.rpc})}));
+vi.mock("./db",()=>({adminDb:()=>m.ready?{rpc:m.rpc}:undefined}));
 import {withWorkspaceOperation,currentOperation,checkOperation,operationSignal} from "./workspace-operation";
 const db={auth:{getClaims:m.claims}} as never;
 const id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 beforeEach(()=>{
-  vi.stubEnv("SUPABASE_SECRET_KEY","server");vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL","https://db.test");
+  m.ready=true;
   m.claims.mockResolvedValue({data:{claims:{sub:"owner"}}});
   m.rpc.mockReset().mockImplementation(async name=>({data:name==="finish_workspace_operation"?null:"running"}));
 });
-afterEach(()=>{vi.useRealTimers();vi.unstubAllEnvs();});
+afterEach(()=>{vi.useRealTimers();});
 test("owns the context, reuses nested work and always releases its Add lock",async()=>{
   expect(await withWorkspaceOperation(db,"add",id,async()=>{
     expect(currentOperation()).toMatchObject({id,user:"owner"});
@@ -26,7 +26,7 @@ test("invalid IDs, unavailable protection, busy Adds and early stops never run w
   for(const data of ["busy","cancelled",null]){
     m.rpc.mockResolvedValueOnce({data});await withWorkspaceOperation(db,"add",id,work);
   }
-  vi.stubEnv("SUPABASE_SECRET_KEY","");await withWorkspaceOperation(db,"add",id,work);
+  m.ready=false;await withWorkspaceOperation(db,"add",id,work);
   expect(work).not.toHaveBeenCalled();
 });
 test("a stop aborts pending IO and prevents subsequent work",async()=>{

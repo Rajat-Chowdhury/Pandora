@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db";
 
 export async function GET() {
   const supabase = await createClient();

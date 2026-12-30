@@ -18,9 +18,9 @@ test("fixed limits and resource budgets protect direct API writes and preserve d
       grant usage on schema public,auth,storage to anon,authenticated,service_role;
       grant insert,update,delete on storage.objects to authenticated;
     `);
-    for(const file of readdirSync("supabase/migrations").sort()) {
+    for(const file of readdirSync("db/migrations").sort()) {
       if(file.includes("reset_account_lookup")) continue;
-      await db.exec(readFileSync(`supabase/migrations/${file}`,"utf8"));
+      await db.exec(readFileSync(`db/migrations/${file}`,"utf8"));
     }
     await db.query("insert into auth.users values($1),($2)",[u,other]);
     await db.query("select set_config('request.jwt.claim.sub',$1,false)",[u]);

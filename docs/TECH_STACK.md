@@ -8,8 +8,8 @@ Rule: **public, maintained libraries over custom code; nothing added "for later"
 | Styling | **Tailwind CSS v4** | Lovable system is Tailwind-based; CSS-first tokens via `@theme` | CSS modules |
 | Components | **shadcn/ui (Radix primitives)** | Same foundation as Lovable; we own the code; accessible by default | MUI, Chakra |
 | Icons | **lucide-react** | Explicit user choice, D-37; https://lucide.dev/icons/. Single icon family, default 2px stroke, accessible labels for icon-only actions | Additional icon libraries |
-| Backend | **Supabase** — Postgres, Auth, Storage | Cloud + login with one service; RLS for per-user data; free tier fits | Firebase, custom API |
-| Auth | Supabase Auth — **Google + GitHub + Dribbble OAuth** (custom OAuth2; D-348); email/password paused (D-345), via `@supabase/ssr` | Your choice; cookie sessions and PKCE work with App Router | NextAuth |
+| Backend | **Neon** — Postgres, Data API, Object Storage (D-438) | Same Postgres rules and queries as before; free tier sleeps and wakes by itself instead of pausing | Supabase (paused when idle), Cloudflare D1 (would need a rewrite) |
+| Auth | **Better Auth** in the app — Google + GitHub + Dribbble OAuth (D-348, D-438); no email/password | Self-hosted, supports Dribbble, keeps account ids | Neon managed auth (no custom OAuth) |
 | Graph | **react-force-graph-2d** (d3-force on canvas) | Closest to Obsidian's look/feel; custom node painting; handles thousands of nodes | sigma.js (WebGL, heavier API), React Flow (not force-directed), cytoscape |
 | Fuzzy search | **Fuse.js** (client-side) | All nodes are already in memory for the graph | Postgres FTS — `shortcut:` revisit past ~10k items |
 | Metadata fetch | **open-graph-scraper** on HTML fetched by `lib/safe-fetch.ts` (undici + SSRF guard), in server actions (D-40/D-41) | Maintained, handles og/twitter/meta tags | Hand-rolled regex |
@@ -28,7 +28,7 @@ Rule: **public, maintained libraries over custom code; nothing added "for later"
 | Lint/format | ESLint (next config) + Prettier | | Biome (fine, but default is simpler) |
 | Hosting | **Vercel** | Native Next.js; Analytics | |
 
-## Data model (Supabase / Postgres)
+## Data model (Neon / Postgres)
 
 ```sql
 items (
@@ -36,7 +36,7 @@ items (
   url text, url_normalized text,          -- unique (user_id, url_normalized)
   title text, description text, note text,
   site_name text, favicon_url text,
-  thumb_path text,                         -- Supabase Storage path; null => generated placeholder
+  thumb_path text,                         -- path in the `thumbs` bucket; null => generated placeholder
   created_at timestamptz
 )
 
@@ -53,7 +53,7 @@ profiles (id → auth.users, display_name, avatar, interests[], onboarded_at)  -
 
 - Parent tags are **derived from `path`** — inserting `a/b/c` upserts `a`, `a/b`, `a/b/c`. No `parent_id` column to keep in sync.
 - RLS: `user_id = auth.uid()` on items/tags; join tables check that **both** sides belong to the caller.
-- Source of truth: `supabase/migrations/`.
+- Source of truth: `db/migrations/` (setup: `docs/NEON_SETUP.md`).
 - Storage bucket `thumbs/` — public read, path `{user_id}/{item_id}.webp`.
 
 ## Graph shape (client)

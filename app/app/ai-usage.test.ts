@@ -5,7 +5,9 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const m = vi.hoisted(() => ({ claims: vi.fn(), from: vi.fn(), select: vi.fn(), eq: vi.fn(), single: vi.fn(), allowed: vi.fn() }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getClaims: m.claims }, from: m.from }) }));
+vi.mock("@/lib/thumb-src", () => ({}));
+vi.mock("@/lib/thumbs", () => ({ removeThumbs: vi.fn() }));
+vi.mock("@/lib/db", () => ({ createClient: async () => ({ auth: { getClaims: m.claims }, from: m.from }) }));
 vi.mock("@/lib/secret-box", () => ({ open: (value: string) => value, seal: vi.fn() }));
 vi.mock("@/lib/rate-limit", () => ({ sharedRateLimit: m.allowed, saveCapacity: async () => null, LIMIT_MESSAGE: "Try again shortly" }));
 vi.mock("@/lib/ai", () => ({ AI_MESSAGES: {}, AiError: class {}, listModels: vi.fn(), PROVIDERS: ["gemini", "openai"], runAi: vi.fn(), runJson: vi.fn(), SHARED_DAILY_CALLS: 60, sharedAiEnabled: vi.fn() }));

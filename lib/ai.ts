@@ -1,7 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "./database.types";
+import { adminDb, type AdminDb, type Db } from "./db";
 import { open } from "./secret-box";
 import { SHARED_DAILY_CALLS } from "./ai-usage";
 import { withAiWork } from "./ai-work";
@@ -215,11 +214,11 @@ export async function complete(provider: Provider | "omniroute", key: string, mo
  * `only` tests a specific provider without changing the selection. Never throws on provider failure.
  * A model that can't read images (a 400) is asked again without them, so screenshots never cost a working setup.
  */
-export async function runAi(supabase: SupabaseClient<Database>, system: string, prompt: string, opts: AiOptions = {}, only?: Provider): Promise<AiResult> {
+export async function runAi(supabase: Db, system: string, prompt: string, opts: AiOptions = {}, only?: Provider): Promise<AiResult> {
   return withAiWork(supabase,()=>runSelectedAi(supabase,system,prompt,opts,only));
 }
 
-async function runSelectedAi(supabase: SupabaseClient<Database>, system: string, prompt: string, opts: AiOptions, only?: Provider): Promise<AiResult> {
+async function runSelectedAi(supabase: Db, system: string, prompt: string, opts: AiOptions, only?: Provider): Promise<AiResult> {
   let query = supabase.from("ai_connections").select("user_id,provider,model,key_ciphertext,status,position,checked_at").order("position");
   if (only) query = query.eq("provider", only);
   // Position zero is the explicit selection; no zero means Pandora AI. Never skip a failed selection.
@@ -260,17 +259,15 @@ async function runSelectedAi(supabase: SupabaseClient<Database>, system: string,
  * Reserve a daily slot before contacting Pandora AI; only the server can charge or release it (D-369).
  * The included JSON repair follows an already charged response and needs no second slot.
  */
-async function askShared(supabase: SupabaseClient<Database>, system: string, prompt: string, opts: AiOptions): Promise<AiResult> {
-  let admin: SupabaseClient<Database> | undefined;
+async function askShared(supabase: Db, system: string, prompt: string, opts: AiOptions): Promise<AiResult> {
+  let admin: AdminDb | undefined;
   let reservation: string | undefined;
   const ask = (o: AiOptions) => complete("omniroute", process.env.OMNIROUTE_KEY!, process.env.OMNIROUTE_MODEL || "auto", system, prompt, o);
   try {
     if (!opts.repair) {
       const { data: claims, error: authError } = await supabase.auth.getClaims();
-      const key = process.env.SUPABASE_SECRET_KEY;
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      if (authError || !claims?.claims.sub || !key || !url) throw new AiError("unavailable");
-      admin = createClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+      admin = adminDb();
+      if (authError || !claims?.claims.sub || !admin) throw new AiError("unavailable");
       const operation=currentOperation();
       const { data, error } = operation
         ? await admin.rpc("reserve_operation_ai",{p_user:claims.claims.sub,p_operation:operation.id})
@@ -310,7 +307,7 @@ async function askShared(supabase: SupabaseClient<Database>, system: string, pro
  * runAi for JSON answers: parses with `parse`, and if the model wrapped or broke the JSON, asks once more for the bare
  * object. Different models drift differently; one repair turn makes every connected model usable.
  */
-export async function runJson<T>(supabase: SupabaseClient<Database>, system: string, prompt: string, parse: (raw: string) => T | null, opts: AiOptions = {}): Promise<{ ok: true; value: T; model: string; switched?: AiSwitch } | { ok: false; reason: AiReason; message: string }> {
+export async function runJson<T>(supabase: Db, system: string, prompt: string, parse: (raw: string) => T | null, opts: AiOptions = {}): Promise<{ ok: true; value: T; model: string; switched?: AiSwitch } | { ok: false; reason: AiReason; message: string }> {
   const first = await runAi(supabase, system, prompt, { ...opts, json: true });
   if (!first.ok) return first;
   const value = parse(first.text);

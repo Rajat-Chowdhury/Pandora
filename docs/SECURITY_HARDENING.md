@@ -1,5 +1,7 @@
 # Launch abuse controls — Claude/operator handoff
 
+> D-438: Pandora now runs on Neon. Supabase, `SUPABASE_SECRET_KEY` and `supabase/migrations` below describe the earlier rollout; the same rules now live in `db/migrations`. See `NEON_SETUP.md`.
+
 User-approved on 23 October 2026, D-369. The user subsequently authorized committing and pushing today's work to main on 23 October 2026. Hosted migrations were subsequently authorized and applied on 24 October 2026; production environment configuration and real-account/provider smoke tests were not changed or performed. The other security session was stopped before implementation continued here.
 
 ## Policies

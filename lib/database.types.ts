@@ -1,4 +1,4 @@
-// Generated from the Supabase project schema (Supabase MCP generate_typescript_types). Regenerate after migrations.
+// Started from generated types; edit by hand to match db/migrations.
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
@@ -169,6 +169,8 @@ export type Database = {
       hit_rate_limit: { Args: { p_key: string; p_limit: number; p_window_seconds: number }; Returns: boolean }
       check_rate_limit: { Args: { p_operation: string }; Returns: boolean }
       save_capacity: { Args: Record<string, never>; Returns: string }
+      record_thumb: { Args: { p_path: string }; Returns: undefined }
+      remove_thumbs: { Args: { p_paths: string[] }; Returns: string[] }
       begin_ai_work: { Args: { p_user_id: string }; Returns: string | null }
       end_ai_work: { Args: { p_id: string }; Returns: undefined }
       replace_item_tags: { Args: { p_item_id: string; p_tag_ids: string[] }; Returns: undefined }

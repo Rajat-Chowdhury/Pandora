@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db";
 import { sharedRateLimit, LIMIT_MESSAGE } from "@/lib/rate-limit";
 
 export type FeedbackState = { ok?: boolean; message?: string };

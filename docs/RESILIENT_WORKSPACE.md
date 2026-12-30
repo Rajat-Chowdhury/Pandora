@@ -1,5 +1,7 @@
 # Resilient workspace — D-371
 
+> D-438: Pandora now runs on Neon. Supabase, `SUPABASE_SECRET_KEY` and `supabase/migrations` below describe the earlier rollout; the same rules now live in `db/migrations`. See `NEON_SETUP.md`.
+
 24 October 2026 handoff for Claude and future maintenance.
 
 ## Entry and sessions

@@ -11,7 +11,8 @@ import { aiScreenshot, getPreview } from "@/lib/link-preview";
 import { sharedRateLimit, saveCapacity, LIMIT_MESSAGE } from "@/lib/rate-limit";
 import { parseOpenRouterUsage, type OpenRouterUsage } from "@/lib/openrouter-usage";
 import { open, seal } from "@/lib/secret-box";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db";
+import { thumbSrc } from "@/lib/thumb-src";
 import { normalizeUrl, parseUrl, repeatedImages } from "@/lib/url";
 import { saveItem, setItemTags } from "./actions";
 
@@ -264,7 +265,7 @@ async function tagExisting(supabase: Awaited<ReturnType<typeof createClient>>, i
   const existing = (rows ?? []).map((r) => r.path);
   const pages = items.map((i) => ({ url: i.url, title: i.title ?? i.url, description: (i.description ?? "").slice(0, 400), siteName: i.site_name ?? undefined, ...(i.note ? { designerSaid: i.note.slice(0, 300) } : {}) })); // your words when you saved it (D-157)
   // Already-saved links have our own stored thumbnail: show it to the AI too (D-153).
-  const shots = await Promise.all(items.map((i) => aiScreenshot(i.thumb_path ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/thumbs/${i.thumb_path}` : null)));
+  const shots = await Promise.all(items.map((i) => aiScreenshot(i.thumb_path ? thumbSrc(i.thumb_path) : null)));
   const withImage = shots.flatMap((s, i) => (s ? [i] : []));
   const prompt = tagBatchPrompt(pages, existing, { examples: await recentExamples(supabase), withImage });
   const res = await runJson(supabase, TAG_SYSTEM, prompt, (raw) => withVisuals(raw, items.length, existing), { images: shots.filter((s) => s !== null), maxTokens: 8000 });

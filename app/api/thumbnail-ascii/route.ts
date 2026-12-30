@@ -3,12 +3,13 @@ import { cacheLife } from "next/cache";
 import { imagePalette, thumbnailPalette } from "@/lib/ascii";
 import { safeFetch } from "@/lib/safe-fetch";
 import { sharedRateLimit } from "@/lib/rate-limit";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db";
+import { thumbSrc } from "@/lib/thumb-src";
 
 async function preview(path: string) {
   "use cache";
   cacheLife("days");
-  const image = await safeFetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/thumbs/${path}`, { maxBytes: 8_000_000, timeoutMs: 5000 });
+  const image = await safeFetch(thumbSrc(path), { maxBytes: 8_000_000, timeoutMs: 5000 });
   const { data, info } = await sharp(image.body, { limitInputPixels: 40_000_000 })
     .resize({ width: 64, height: 64, fit: "inside" }).flatten({ background: "white" }).removeAlpha().toColourspace("srgb").raw().toBuffer({ resolveWithObject: true });
   return imagePalette(data, info.width, info.height);

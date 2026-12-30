@@ -1,7 +1,7 @@
 "use server";
 
 import { isAvatar } from "@/lib/avatar";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db";
 import { rootColor } from "@/lib/tags";
 import { cleanInterests, MAX_INTERESTS } from "./interests";
 

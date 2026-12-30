@@ -91,7 +91,7 @@ function WorkspaceBody({ accountId, email, name, avatarUrl, profileAvatar, inter
     // Loaded on first visit to Popular, so it stays out of the /app bundle.
     let active = true;
     if (tagView === "popular" && !popular) void Promise.all([
-      import("@/supabase/seed/collectui.json"),
+      import("@/db/seed/collectui.json"),
       fetch("/api/popular", { cache: "no-store", signal: AbortSignal.timeout(5000) }).then(async response => {
         if (!response.ok) return [];
         const body: { resources?: PopularSeed[] } = await response.json();

@@ -1,11 +1,10 @@
 import "server-only";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "./database.types";
+import { adminDb, type AdminDb, type Db } from "./db";
 
 export type OperationKind="add"|"search"|"retag";
-type Operation={kind:OperationKind;id:string;user:string;admin:SupabaseClient<Database>;signal:AbortSignal};
+type Operation={kind:OperationKind;id:string;user:string;admin:AdminDb;signal:AbortSignal};
 const context=new AsyncLocalStorage<Operation>();
 export const currentOperation=()=>context.getStore();
 export const validOperationId=(id:unknown):id is string=>typeof id==="string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
@@ -16,21 +15,20 @@ export function operationSignal(timeout:number){
   return signal?AbortSignal.any([signal,AbortSignal.timeout(timeout)]):AbortSignal.timeout(timeout);
 }
 
-export async function withWorkspaceOperation<T extends object>(supabase:SupabaseClient<Database>,kind:OperationKind,id:string|undefined,work:()=>Promise<T>):Promise<T|{error:string;cancelled?:true}> {
+export async function withWorkspaceOperation<T extends object>(supabase:Db,kind:OperationKind,id:string|undefined,work:()=>Promise<T>):Promise<T|{error:string;cancelled?:true}> {
   const parent=currentOperation();
   if(parent){checkOperation();return work();}
   if(id!==undefined && !validOperationId(id))return {error:"Invalid operation. Try again."};
   const token=id??randomUUID();
   const controller=new AbortController();
   let timer:ReturnType<typeof setInterval>|undefined;
-  let admin:SupabaseClient<Database>|undefined;
+  let admin:AdminDb|undefined;
   let user:string|undefined;
   let started=false,failed=false;
   try {
     const auth=await supabase.auth.getClaims();user=auth.data?.claims.sub;
-    const key=process.env.SUPABASE_SECRET_KEY,url=process.env.NEXT_PUBLIC_SUPABASE_URL;
-    if(auth.error || !user || !key || !url)return {error:"Operation safety checks are unavailable. Try again shortly."};
-    admin=createClient<Database>(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+    admin=adminDb();
+    if(auth.error || !user || !admin)return {error:"Operation safety checks are unavailable. Try again shortly."};
     const result=await admin.rpc("begin_workspace_operation",{p_user:user,p_id:token,p_kind:kind});
     if(result.error) return {error:"Operation safety checks are unavailable. Try again shortly."};
     if(result.data==="cancelled")return {error:"Stopped.",cancelled:true};

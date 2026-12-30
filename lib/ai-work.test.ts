@@ -1,15 +1,14 @@
-import { beforeEach, afterEach, expect, test, vi } from "vitest";
-const m=vi.hoisted(()=>({rpc:vi.fn(),claims:vi.fn()}));
+import { beforeEach, expect, test, vi } from "vitest";
+const m=vi.hoisted(()=>({rpc:vi.fn(),claims:vi.fn(),ready:true}));
 vi.mock("server-only",()=>({}));
-vi.mock("@supabase/supabase-js",()=>({createClient:()=>({rpc:m.rpc})}));
+vi.mock("./db",()=>({adminDb:()=>m.ready?{rpc:m.rpc}:undefined}));
 import { withAiWork } from "./ai-work";
 const db={auth:{getClaims:m.claims}} as never;
 beforeEach(()=>{
-  vi.stubEnv("SUPABASE_SECRET_KEY","server");vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL","https://db.test");
+  m.ready=true;
   m.claims.mockResolvedValue({data:{claims:{sub:"verified-user"}}});
   m.rpc.mockReset().mockImplementation(async(name)=>({data:name==="begin_ai_work"?"lease":null}));
 });
-afterEach(()=>vi.unstubAllEnvs());
 test("verifies identity, leases before work and releases success or thrown failures",async()=>{
   const work=vi.fn(async()=>({ok:true as const,text:"OK",model:"personal"}));
   expect(await withAiWork(db,work)).toMatchObject({ok:true});
@@ -25,7 +24,7 @@ test("unavailable protection or exhausted in-flight leases never reaches the pro
   }
   m.claims.mockResolvedValueOnce({data:null});
   expect(await withAiWork(db,work)).toMatchObject({ok:false});
-  vi.stubEnv("SUPABASE_SECRET_KEY","");
+  m.ready=false;
   expect(await withAiWork(db,work)).toMatchObject({ok:false});
   expect(work).not.toHaveBeenCalled();
 });

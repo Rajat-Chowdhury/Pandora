@@ -16,7 +16,7 @@ Read before coding: `docs/REQUIREMENTS.md` → `docs/DECISIONS.md` → the relev
 7. **Test what can break.** Pure logic in `lib/` (url, tags, safe-fetch, graph, ascii) gets Vitest tests. UI gets the Playwright smoke test.
 
 ## Stack
-Next.js (App Router) · React 19 · TypeScript · Tailwind v4 · shadcn/ui (Radix) · Supabase (Postgres, Auth, Storage) · react-force-graph-2d · Fuse.js · nuqs · GSAP · @paper-design/shaders-react · Vitest · Playwright · Vercel.
+Next.js (App Router) · React 19 · TypeScript · Tailwind v4 · shadcn/ui (Radix) · Neon (Postgres, Data API, Object Storage) · Better Auth · react-force-graph-2d · Fuse.js · nuqs · GSAP · @paper-design/shaders-react · Vitest · Playwright · Vercel.
 Details and the reason for each choice: `docs/TECH_STACK.md`.
 
 ## Layout (target)
@@ -29,8 +29,8 @@ app/
   manifest.ts
 components/ui/               shadcn (generated, edit freely)
 components/                  app components
-lib/  url.ts tags.ts safe-fetch.ts link-preview.ts graph.ts ascii.ts supabase/
-supabase/migrations/
+lib/  url.ts tags.ts safe-fetch.ts link-preview.ts graph.ts ascii.ts auth.ts db.ts thumbs.ts
+db/base.sql, db/migrations/, db/migrate.mjs
 docs/
 ```
 

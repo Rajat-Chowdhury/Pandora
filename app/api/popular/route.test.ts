@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 const m = vi.hoisted(() => ({ rpc: vi.fn() }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: m.rpc }) }));
+vi.mock("@/lib/db", () => ({ createClient: async () => ({ rpc: m.rpc }) }));
 import { GET } from "./route";
 beforeEach(() => m.rpc.mockReset());
 test("public catalogue explicitly allowlists public metadata and omits review/account data", async () => {

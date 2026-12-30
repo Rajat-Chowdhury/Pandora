@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 const m=vi.hoisted(()=>({claims:vi.fn(),limit:vi.fn(),from:vi.fn()}));
-vi.mock("@/lib/supabase/server",()=>({createClient:async()=>({auth:{getClaims:m.claims},from:m.from})}));
+vi.mock("@/lib/db",()=>({createClient:async()=>({auth:{getClaims:m.claims},from:m.from})}));
 vi.mock("@/lib/rate-limit",()=>({sharedRateLimit:m.limit,LIMIT_MESSAGE:"Request limit or safety checks unavailable."}));
 vi.mock("@/lib/export",()=>import("../../../lib/export"));
 import { GET } from "./route";
