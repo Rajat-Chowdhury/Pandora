@@ -14,3 +14,51 @@
   .reference-card[data-node-preview], .reference-card[data-node-preview][data-leaving] { scale: 1; transition: opacity 100ms ease-out; }
   @starting-style { .reference-card[data-node-preview] { scale: 1; } }
 }
+
+/* Grid tiles (D-441): the picture is the card; details rise over it on hover, keyboard focus or an open menu. */
+.reference-tile {
+  position: relative; isolation: isolate; overflow: hidden; border-radius: 20px; background: var(--color-surface);
+  outline: 2px solid transparent; outline-offset: 3px; transition: outline-color 200ms ease-out;
+}
+.reference-tile::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; border: 1px solid var(--color-hairline); pointer-events: none; }
+.reference-tile[data-current], .reference-tile:has(> a:focus-visible) { outline-color: var(--color-focus); }
+.reference-tile > a { z-index: 1; outline: none; }
+.reference-tile img, .reference-tile video { scale: 1; transition: scale 600ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms; }
+.reference-tile [data-tile-favorite] { z-index: 3; transition: opacity 200ms ease-out; }
+.reference-tile [data-tile-favorite] [data-favorite-toggle] { border-radius: 999px; background: var(--color-glass); }
+.reference-tile [data-tile-favorite] [data-favorite-toggle][aria-pressed="true"] svg { fill: var(--color-ink-strong); color: var(--color-ink-strong); }
+.reference-tile [data-tile-details] {
+  position: absolute; inset: auto 0 0; z-index: 3; display: grid; gap: 10px; padding: 44px 14px 14px; pointer-events: none;
+}
+.reference-tile [data-tile-details]::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(to top, color-mix(in oklch, var(--color-canvas) 94%, transparent), color-mix(in oklch, var(--color-canvas) 82%, transparent) 62%, transparent);
+  backdrop-filter: blur(14px); mask-image: linear-gradient(to top, black 66%, transparent);
+}
+.reference-tile [data-tile-details] :is(button, [role="status"]) { pointer-events: auto; }
+.reference-tile [data-tile-tags] > ul { flex-wrap: nowrap; overflow: hidden; padding: 0; mask-image: linear-gradient(to right, black 88%, transparent); }
+.reference-tile [data-tile-tags] li { flex-shrink: 0; }
+.reference-tile [data-tile-actions] > button { width: 36px; height: 36px; border-radius: 999px; background: var(--color-subtle); }
+@media (hover: hover) {
+  .reference-tile [data-tile-details] > *, .reference-tile [data-tile-details]::before, .reference-tile [data-tile-favorite]:not([data-on]) { opacity: 0; }
+  .reference-tile [data-tile-details]::before { transition: opacity 220ms ease-out; }
+  .reference-tile [data-tile-details] > * { translate: 0 10px; transition: opacity 180ms ease-out, translate 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .reference-tile:is(:hover, :focus-within, :has([data-state="open"]), :has([data-busy])) {
+    & [data-tile-details] > *, & [data-tile-details]::before, & [data-tile-favorite] { opacity: 1; }
+    & [data-tile-details] > * { translate: 0 0; }
+    & [data-tile-details] > :nth-child(2) { transition-delay: 40ms; }
+    & img, & video { scale: 1.035; }
+  }
+  .reference-tile:not(:hover, :focus-within, :has([data-state="open"]), :has([data-busy])) [data-tile-details] button { pointer-events: none; }
+}
+/* Editing opens the full card over its neighbours, so the wall doesn't reflow. */
+[data-item] > .reference-card:not(.reference-tile) { position: absolute; inset: 0 0 auto; z-index: 10; scroll-margin: 96px 0 176px; }
+/* Touch has no hover: a slim caption stays, and tapping the picture opens the link. */
+@media (hover: none) {
+  .reference-tile [data-tile-details] { grid-template-columns: 1fr auto; align-items: end; padding: 40px 8px 8px 14px; }
+  .reference-tile [data-tile-open], .reference-tile [data-tile-tags]:not([data-busy] *) { display: none; }
+  .reference-tile [data-tile-actions] > button { width: 44px; height: 44px; background: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reference-tile img, .reference-tile video, .reference-tile [data-tile-details] > * { transition: opacity 100ms ease-out; scale: 1 !important; translate: 0 0 !important; transition-delay: 0s !important; }
+}

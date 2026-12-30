@@ -21,13 +21,15 @@ import type { GraphItem } from "@/lib/graph";
 import { tagColor } from "@/lib/tags";
 
 /** One resource-card presentation for live graph popups and local landing scenes. */
-export function ReferenceCard({ item, roots, headerActions, favoriteAction, onReady, floating = false, editable = false, existingTags = [], onSaved, onDelete, onEdit, onSaveTags, onRetag, ...props }: Omit<ComponentProps<"div">, "children"> & {
+export function ReferenceCard({ item, roots, headerActions, favoriteAction, onReady, floating = false, tile = false, editable = false, existingTags = [], onSaved, onDelete, onEdit, onSaveTags, onRetag, ...props }: Omit<ComponentProps<"div">, "children"> & {
   item: GraphItem;
   roots: Map<string, string>;
   headerActions?: ReactNode;
   favoriteAction?: ReactNode;
   onReady?: (image: HTMLImageElement | HTMLVideoElement) => void;
   floating?: boolean;
+  /** The grid's picture-first tile: details and actions rise over the picture on hover or focus (D-441). */
+  tile?: boolean;
   editable?: boolean;
   existingTags?: string[];
   onSaved?: () => void;
@@ -48,9 +50,12 @@ export function ReferenceCard({ item, roots, headerActions, favoriteAction, onRe
   const persistTags = onSaveTags ?? ((tags: string[]) => setItemTags(item.id, tags));
   useEffect(() => {
     if (!editing) return;
-    const frame = requestAnimationFrame(() => editor.current?.querySelector("input")?.focus({ preventScroll: true }));
+    const frame = requestAnimationFrame(() => {
+      editor.current?.querySelector("input")?.focus({ preventScroll: true });
+      if (tile) editor.current?.closest(".reference-card")?.scrollIntoView({ block: "nearest" });
+    });
     return () => cancelAnimationFrame(frame);
-  }, [editing]);
+  }, [editing, tile]);
   const restore = async () => {
     const result = await persistTags(item.tags).catch(() => ({ error: "Couldn't restore tags. Try again." }));
     if ("error" in result) return void toast.error(result.error);
@@ -93,7 +98,27 @@ export function ReferenceCard({ item, roots, headerActions, favoriteAction, onRe
     {error && <p role="alert" className="text-xs text-danger">{error}</p>}
     <div>{retagButton}</div><div className="grid grid-cols-2 gap-2"><Button variant="outline" size="sm" disabled={retagging} onClick={() => { setDraft(item.tags); setEditing(false); setError(""); }}>Cancel</Button><Button size="sm" disabled={retagging || draft.join() === item.tags.join()} onClick={save}>{saving ? "Saving…" : "Save tags"}</Button></div>
   </fieldset> : item.tags.length ? <ReferenceTags tags={item.tags} roots={roots} onEdit={edit} /> : <div className="flex items-center gap-2"><Button variant="ghost" size="sm" disabled={retagging} onClick={edit}>Add tags</Button>{!retagging && <RetagButton compact retagging={false} stopping={false} disabled={saving} onClick={retag} label="Tag with AI"/>}</div> : <ReferenceTags tags={item.tags} roots={roots} />;
-  const content = <>{picture}{heading}{retagging && !editing && retagButton}{editable && (item.health === "dead" || item.health === "suspect") && <p className="px-1 text-xs text-danger">{item.health === "dead" ? "This link looks dead: it wasn't found on two checks a day apart." : "This link didn't answer the last check. It's re-checked tomorrow."}</p>}{tags}</>;
+  const health = !editable ? null : item.health === "dead" ? "This link looks dead: it wasn't found on two checks a day apart." : item.health === "suspect" ? "This link didn't answer the last check. It's re-checked tomorrow." : null;
+  if (tile && !editing) return <div {...props} aria-label={item.title} className={`reference-card reference-tile ${props.className ?? ""}`}>
+    <LinkThumb key={item.id} path={item.thumb} src={item.preview} host={item.host} seed={item.id} onReady={onReady} className="rounded-none border-0" />
+    <a href={item.url} target="_blank" rel="noopener noreferrer" className="absolute inset-0 rounded-[inherit]" aria-label={`Open ${item.title}`} />
+    {health && <p className="pointer-events-none absolute top-3 left-3 rounded-full bg-glass px-2 py-0.5 text-[11px] leading-4 text-danger">{item.health === "dead" ? "Dead link" : "Not answering"}<span className="sr-only">. {health}</span></p>}
+    {favorite && <div data-tile-favorite data-on={item.favorite || undefined} className="absolute top-2 right-2">{favorite}</div>}
+    <div data-tile-details data-busy={retagging || undefined}>
+      <div className="min-w-0">
+        <p className="truncate text-sm leading-snug">{item.title}</p>
+        <div className="mt-1 flex min-h-6 items-center gap-2">
+          <p className="min-w-0 max-w-1/2 shrink-0 truncate text-xs text-ink-muted">{item.host}</p>
+          <div data-tile-tags className="min-w-0 flex-1">{retagging ? retagButton : tags}</div>
+        </div>
+      </div>
+      <div data-tile-actions className="flex items-center gap-2">
+        <span aria-hidden data-tile-open className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-ink text-sm text-canvas">Open <ExternalLink className="size-3.5" /></span>
+        {menu}
+      </div>
+    </div>
+  </div>;
+  const content = <>{picture}{heading}{retagging && !editing && retagButton}{health && <p className="px-1 text-xs text-danger">{health}</p>}{tags}</>;
   return <div {...props} aria-label={item.title} className={`reference-card ${floating ? "pointer-events-auto absolute top-0 left-0 z-20 max-h-[calc(100%-1.5rem)] overflow-hidden overscroll-contain" : "relative"} flex w-72 max-w-[calc(100%-1.5rem)] flex-col gap-2 rounded-xl border bg-surface-raised p-3 shadow-lg *:shrink-0 ${props.className ?? ""}`}>
     {floating ? <PopupBody className="reference-card-body space-y-2 p-0" style={{ flex: "0 1 auto", maskImage: "none" }}>{content}</PopupBody> : content}
     {!editing && <div data-card-actions className={`flex shrink-0 items-center gap-2 ${editable && item.tags.length ? "mt-2" : ""}`}>
