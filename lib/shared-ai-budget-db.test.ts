@@ -7,7 +7,7 @@ test("shared AI reservations enforce a fixed UTC allowance, release failures and
   const user = "00000000-0000-0000-0000-000000000001";
   try {
     await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
-      create schema auth; create table auth.users(id uuid primary key);
+      create schema auth; create table auth.users(id uuid primary key); create table auth.sessions(id uuid primary key);
       create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
       grant usage on schema auth,public to anon,authenticated,service_role;`);
     await db.exec(readFileSync("db/migrations/20261021010000_shared_ai_usage.sql", "utf8"));

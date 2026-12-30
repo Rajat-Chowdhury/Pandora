@@ -3,6 +3,7 @@
 import { type RefObject } from "react";
 import { ProfileEditor } from "@/components/profile-editor";
 import { AiSettings } from "@/components/ai-settings";
+import { ConnectedApps } from "@/components/connected-apps";
 import { FeedbackForm } from "@/components/feedback-form";
 import { ExportOptions } from "@/components/export-options";
 import { FiltersPanel } from "@/components/filters-panel";
@@ -54,8 +55,9 @@ export function WorkspacePanels({ panel, onClose, email, name, profileAvatar, in
         {panel === "ai-usage" && <PopupBody data-usage-scroll role="region" aria-label="AI usage information" className="space-y-5"><AiUsageBalance key={email} account={email} /><AiUsageInfo illustrated moreInfo /></PopupBody>}
         {panel === "profile" && <ProfileEditor name={name} avatar={profileAvatar} interests={interests} identity={identity} onSaved={onClose} />}
         {panel === "settings" && <>
-          <PopupBody className="space-y-4">
+          <PopupBody className="space-y-8">
             <AiSettings key={email} account={email} />
+            <ConnectedApps key={`apps-${email}`} />
           </PopupBody>
           {/* Choices save as you pick them (D-428); Apply just closes while any switch finishes in the background. */}
           <div data-popup-footer className="flex shrink-0 justify-end px-6 pt-3 pb-6"><Button type="button" onClick={onClose}>Apply</Button></div>

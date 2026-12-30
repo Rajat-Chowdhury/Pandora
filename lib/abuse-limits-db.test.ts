@@ -8,7 +8,7 @@ test("fixed limits and resource budgets protect direct API writes and preserve d
   const other="00000000-0000-0000-0000-000000000002";
   try {
     await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
-      create schema auth; create table auth.users(id uuid primary key);
+      create schema auth; create table auth.users(id uuid primary key); create table auth.sessions(id uuid primary key);
       create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
       create function public.rls_auto_enable() returns void language sql as $$select$$;
       create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);

@@ -31,6 +31,10 @@ function connect(role: () => Role | Promise<Role>): AdminDb {
 
 export const userDb = (sub: string) => connect(() => ({ role: "authenticated", sub }));
 
+/** One person's access for shared code that asks who is signed in (lib/workspace-operation.ts). `sub` must come from a verified token. */
+export const accountDb = (sub: string): Db =>
+  Object.assign(userDb(sub), { auth: { getClaims: async (): Promise<ClaimsResult> => ({ data: { claims: { sub, app_metadata: {}, user_metadata: {} } }, error: null }) } });
+
 /** Bypasses row level security: only for work a person may not do directly. Undefined when the server isn't configured. */
 export const adminDb = (): AdminDb | undefined =>
   process.env.DATA_API_URL && process.env.DATA_API_PRIVATE_KEY ? connect(() => ({ role: "service_role" })) : undefined;

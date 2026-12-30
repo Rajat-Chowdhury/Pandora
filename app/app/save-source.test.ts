@@ -1,6 +1,9 @@
 import { beforeEach, expect, test, vi } from "vitest";
 const m = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock("@/lib/workspace-operation",()=>({withWorkspaceOperation:async (_db:unknown,_kind:unknown,_id:unknown,work:()=>Promise<unknown>)=>work(),checkOperation:()=>{},currentOperation:()=>({id:"operation",admin:{rpc:m.rpc}})}));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/export", () => ({}));
+vi.mock("@/lib/library", () => import("../../lib/library"));
 vi.mock("@/lib/url", () => import("../../lib/url"));
 vi.mock("@/lib/tags", () => import("../../lib/tags"));
 vi.mock("@/lib/link-preview", () => ({ getPreview: async () => ({ title: "Public", description: "" }), storeThumbnail: vi.fn() }));

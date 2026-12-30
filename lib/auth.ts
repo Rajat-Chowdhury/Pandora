@@ -1,5 +1,5 @@
 import "server-only";
-import { betterAuth } from "better-auth";
+import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { genericOAuth } from "better-auth/plugins";
 import { PostgresDialect } from "kysely";
@@ -11,8 +11,8 @@ const baseURL = process.env.BETTER_AUTH_URL;
 /** Better Auth needs an email for everyone; Dribbble shares none, so its accounts get an address that can't exist. */
 const NO_EMAIL = "@dribbble.invalid";
 
-/** Sign-in with Google, GitHub and Dribbble (D-438). Only /auth/callback is public; everything else is a server action. */
-export const auth = betterAuth({
+/** Accounts and sessions, shared with the connector's own instance (lib/mcp-auth.ts). */
+export const authOptions = {
   baseURL,
   basePath: "/auth",
   secret: process.env.BETTER_AUTH_SECRET,
@@ -31,6 +31,11 @@ export const auth = betterAuth({
   session: { modelName: "sessions", expiresIn: 365 * DAY, updateAge: DAY, cookieCache: { enabled: true, maxAge: 300 } },
   account: { modelName: "accounts", updateAccountOnSignIn: false, storeStateStrategy: "cookie" },
   verification: { modelName: "verifications" },
+} satisfies BetterAuthOptions;
+
+/** Sign-in with Google, GitHub and Dribbble (D-438). Only /auth/callback is public; everything else is a server action. */
+export const auth = betterAuth({
+  ...authOptions,
   onAPIError: { errorURL: "/login" },
   // Pandora never calls these services again after sign-in, so their tokens are not kept.
   databaseHooks: { account: { create: { before: async (account) => ({ data: { ...account, accessToken: null, refreshToken: null, idToken: null } }) } } },

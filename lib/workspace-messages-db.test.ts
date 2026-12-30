@@ -7,7 +7,7 @@ test("message preferences enforce visits, eligibility, cooldowns, legacy answers
   const a = "00000000-0000-0000-0000-000000000001", b = "00000000-0000-0000-0000-000000000002";
   try {
     await db.exec(`create role anon; create role authenticated; create schema auth;
-      create table auth.users(id uuid primary key);
+      create table auth.users(id uuid primary key); create table auth.sessions(id uuid primary key);
       create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
       grant usage on schema public,auth to anon,authenticated;
       create table profiles(id uuid primary key references auth.users,created_at timestamptz not null default now()-interval '8 days',onboarded_at timestamptz default now(),share_prompted_at timestamptz);

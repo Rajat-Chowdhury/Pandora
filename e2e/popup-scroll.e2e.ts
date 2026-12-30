@@ -22,7 +22,7 @@ for (const width of [390, 1280]) test(`popup headers and action rows stay fixed 
     expect(edge[2]).toBe(edge[1]);
     if (name === "Settings") {
       await expect(popup.getByRole("list", { name: "AI connections", exact: true })).toHaveCount(0);
-      await expect.poll(() => popup.locator("details").evaluate(details => { const body = details.closest("[data-popup-body]")!; body.scrollTop = body.scrollHeight; return Math.abs(body.getBoundingClientRect().bottom - details.getBoundingClientRect().bottom - parseFloat(getComputedStyle(body).paddingBottom)); })).toBeLessThan(0.5);
+      await expect.poll(() => popup.locator("section").last().evaluate(last => { const body = last.closest("[data-popup-body]")!; body.scrollTop = body.scrollHeight; return Math.abs(body.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom - parseFloat(getComputedStyle(body).paddingBottom)); })).toBeLessThan(0.5);
     }
     const headerBefore = (await header.boundingBox())!;
     const footerBefore = await footer.count() ? await footer.boundingBox() : null;

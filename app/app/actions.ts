@@ -1,18 +1,16 @@
 "use server";
 
-import { withWorkspaceOperation, currentOperation, checkOperation } from "@/lib/workspace-operation";
-import { getPreview, storeThumbnail, type Preview } from "@/lib/link-preview";
+import { withWorkspaceOperation } from "@/lib/workspace-operation";
+import { previewLinkFor, saveItemFor, setFavoriteFor, setItemTagsFor, type LinkPreview, type SaveInput } from "@/lib/library";
 import { classifyProbe, isDue, nextHealth, type Health } from "@/lib/link-health";
-import { sharedRateLimit, saveCapacity, LIMIT_MESSAGE } from "@/lib/rate-limit";
+import { sharedRateLimit, LIMIT_MESSAGE } from "@/lib/rate-limit";
 import { safeFetch } from "@/lib/safe-fetch";
 import { createClient } from "@/lib/db";
 import { removeThumbs } from "@/lib/thumbs";
-import { canonicalTag, rootColor, slugifyTagPath, tagAncestors } from "@/lib/tags";
-import { normalizeUrl, parseUrl } from "@/lib/url";
+import { rootColor, slugifyTagPath, tagAncestors } from "@/lib/tags";
 
 type Fail = { error: string };
-export type LinkPreview = Preview & { url: string; duplicate: { id: string; title: string | null } | null };
-export type SaveInput = { url: string; title?: string; description?: string; note?: string; image?: string | null; favicon?: string | null; siteName?: string; tags: string[]; source?: "capture" | "import"; /** Saved untagged while the AI was down; tag it when the AI is back (D-103). */ needsTag?: boolean; operationId?: string; /** The AI's sentence on what the page looks like (D-415). */ visual?: string };
+export type { LinkPreview, SaveInput };
 
 async function session() {
   const supabase = await createClient();
@@ -21,83 +19,13 @@ async function session() {
 }
 
 export async function previewLink(raw: string, operationId?: string): Promise<LinkPreview | (Fail & {cancelled?:true})> {
-  const {supabase}=await session();
-  return withWorkspaceOperation(supabase,"add",operationId,()=>previewLinkInside(raw));
-}
-
-async function previewLinkInside(raw: string): Promise<LinkPreview | Fail> {
-  checkOperation();
-  if (typeof raw!=="string" || raw.length>2000) return { error: "Use a web link up to 2,000 characters." };
-  const { supabase, userId } = await session();
-  if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!await sharedRateLimit(supabase, "preview")) return { error: LIMIT_MESSAGE };
-  const url = parseUrl(raw);
-  if (!url) return { error: "That doesn't look like a web link." };
-
-  // Tagging is manual for now (D-47); LLM tagging plugs in here later (docs/LLM_TAGGING.md).
-  const [{ data: dup }, preview] = await Promise.all([
-    supabase.from("items").select("id,title").eq("url_normalized", normalizeUrl(url)).maybeSingle(),
-    getPreview(url),
-  ]);
-  checkOperation();
-  return { ...preview, url: url.href, duplicate: dup };
+  const {supabase,userId}=await session();
+  return withWorkspaceOperation(supabase,"add",operationId,()=>previewLinkFor(supabase,userId,raw));
 }
 
 export async function saveItem(input: SaveInput): Promise<{ id: string } | (Fail & { duplicateId?: string })> {
-  const {supabase}=await session();
-  return withWorkspaceOperation(supabase,"add",input?.operationId,()=>saveItemInside(input));
-}
-
-async function saveItemInside(input:SaveInput): Promise<{id:string}|(Fail&{duplicateId?:string})> {
-  checkOperation();
-  if (!input || typeof input.url !== "string" || input.url.length>2000 || !Array.isArray(input.tags)
-    || input.tags.length>10 || input.tags.some(t=>typeof t!=="string" || t.length>120)) return { error: "Use a valid link and up to 10 tags." };
-  const { supabase, userId } = await session();
-  if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!await sharedRateLimit(supabase, "save")) return { error: LIMIT_MESSAGE };
-  const url = parseUrl(input.url);
-  if (!url) return { error: "That doesn't look like a web link." };
-
-  // Bulk import sends only the URL; fetch what the dialog would have shown.
-  const { data: existing } = await supabase.from("items").select("id").eq("url_normalized",normalizeUrl(url)).maybeSingle();
-  if (existing) return { error: "Already saved.", duplicateId: existing.id };
-  const capacity = await saveCapacity(supabase);
-  if (capacity) return { error: capacity };
-  if (input.source !== undefined && !["capture", "import"].includes(input.source)) return { error: "Unknown save source." };
-  if (!input.title && !await sharedRateLimit(supabase,"preview")) return { error: LIMIT_MESSAGE };
-  const meta = input.title ? null : await getPreview(url);
-  const clip = (s: string | null | undefined, n: number) => typeof s==="string" ? s.trim().slice(0,n) || null : null;
-
-  const fields = {
-      url: url.href,
-      url_normalized: normalizeUrl(url),
-      title: clip(input.title ?? meta?.title, 300),
-      description: clip(input.description ?? meta?.description, 1000),
-      note: clip(input.note, 5000),
-      site_name: clip(input.siteName ?? meta?.siteName, 120),
-      favicon_url: clip(input.favicon ?? meta?.favicon, 2000),
-      needs_tag: input.needsTag ?? false,
-    };
-  checkOperation();
-  const operation=currentOperation();
-  if(!operation)return {error:"Add safety checks are unavailable. Try again shortly."};
-  const saved=await operation.admin.rpc("insert_operation_item",{p_user:userId,p_operation:operation.id,p_item:{...fields,save_source:input.source??"capture"}});
-  const error=saved.error;
-  const item=typeof saved.data==="string"?{id:saved.data}:null;
-
-  if (error?.code === "23505") {
-    const { data: dup } = await supabase.from("items").select("id").eq("url_normalized", normalizeUrl(url)).single();
-    return { error: "Already saved.", duplicateId: dup?.id };
-  }
-  if (error || !item) return { error: "Couldn't save that link. Try again." };
-
-  const tagError = await attachTags(supabase, item.id, input.tags);
-  const image = input.image ?? meta?.image;
-  const thumb = image && !currentOperation()?.signal.aborted ? await storeThumbnail(supabase, userId, item.id, image) : null;
-  const visual = clip(input.visual, 300);
-  if (thumb || visual) await supabase.from("items").update({ ...(thumb && { thumb_path: thumb.path, colors: thumb.colors.length ? thumb.colors : null }), ...(visual && { visual }) }).eq("id", item.id);
-
-  return tagError ? { error: `Saved, but tags failed: ${tagError}` } : { id: item.id };
+  const {supabase,userId}=await session();
+  return withWorkspaceOperation(supabase,"add",input?.operationId,()=>saveItemFor(supabase,userId,input));
 }
 
 /** Deletes links and their thumbnails: Undo after an add, or Delete on a card. RLS limits it to the caller's own. */
@@ -128,11 +56,7 @@ export async function updateItem(id: string, fields: { title?: string; note?: st
 /** Heart or un-heart one of your links (D-211). RLS limits it to your own. */
 export async function setFavorite(id: string, favorite: boolean): Promise<{ ok: true } | Fail> {
   const { supabase, userId } = await session();
-  if (!userId) return { error: "Your session expired. Sign in again." };
-  if (typeof id !== "string" || typeof favorite !== "boolean") return { error: "Couldn't update that. Try again." };
-  if (!await sharedRateLimit(supabase, "save")) return { error: LIMIT_MESSAGE };
-  const { error } = await supabase.from("items").update({ favorite }).eq("id", id);
-  return error ? { error: "Couldn't update that. Try again." } : { ok: true };
+  return setFavoriteFor(supabase, userId, id, favorite);
 }
 
 /** Manual link between two of your links ("Link to…" in the detail panel). Stored once per pair, smaller id first. */
@@ -167,64 +91,8 @@ export async function clearTags(ids: string[]): Promise<{ ok: true } | Fail> {
 
 /** Replaces an item's tags, e.g. tagging an orphan from the graph. RLS limits this to the caller's own items. */
 export async function setItemTags(itemId: string, tags: string[]): Promise<{ ok: true } | Fail> {
-  if (!Array.isArray(tags) || tags.length>10 || tags.some(t=>typeof t!=="string" || t.length>120)) return { error: "Choose up to 10 tags." };
   const { supabase, userId } = await session();
-  if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!await sharedRateLimit(supabase, "save")) return { error: LIMIT_MESSAGE };
-
-  const { data: item } = await supabase.from("items").select("id").eq("id", itemId).maybeSingle();
-  if (!item) return { error: "That link no longer exists." };
-  const tagError = await attachTags(supabase, itemId, tags, true);
-  if (tagError) return { error: `Couldn't save tags: ${tagError}` };
-  // If the AI tagged this link, record what you changed it to (LLM_TAGGING §8 accuracy). No row = nothing happens.
-  await supabase.from("tag_suggestions").update({ final: tags.map(slugifyTagPath).filter(Boolean) }).eq("item_id", itemId);
-  return { ok: true };
-}
-
-/** Creates every node of each nested tag (D-07/D-08) and links the item to its leaf tags, in order (D-11). */
-async function attachTags(supabase: Awaited<ReturnType<typeof createClient>>, itemId: string, raw: string[], replace=false) {
-  const replaceTags=(ids:string[])=>{
-    checkOperation();
-    const operation=currentOperation();
-    return operation?.kind==="retag"
-      ? supabase.rpc("replace_operation_tags",{p_item_id:itemId,p_tag_ids:ids,p_operation:operation.id})
-      : supabase.rpc("replace_item_tags",{p_item_id:itemId,p_tag_ids:ids});
-  };
-  const slugs = raw.map(slugifyTagPath).filter(Boolean);
-  if (!slugs.length) {
-    if (!replace) return null;
-    const {error}=await replaceTags([]);
-    return error ? "Could not update tags." : null;
-  }
-  // Every save path (typed, AI, import) folds similar words onto one branch (D-75).
-  const [{ data: mine }, { data: aliasRows }] = await Promise.all([supabase.from("tags").select("path"), supabase.from("tag_aliases").select("alias,tags(path)")]);
-  const existing = (mine ?? []).map((t) => t.path);
-  // A merged-away name (D-147) goes straight to the tag it was merged into.
-  const aliases = new Map((aliasRows ?? []).flatMap((a) => (a.tags ? [[a.alias, a.tags.path] as const] : [])));
-  const leaves = [...new Set(slugs.map((s) => aliases.get(s) ?? canonicalTag(s, existing)))].slice(0, 10);
-  const paths = [...new Set(leaves.flatMap(tagAncestors))];
-
-  const [{ data: known }, { count: roots }] = await Promise.all([
-    supabase.from("tags").select("path").in("path", paths),
-    supabase.from("tags").select("*", { count: "exact", head: true }).not("path", "like", "%/%"),
-  ]);
-  const have = new Set((known ?? []).map((t) => t.path));
-  let nextRoot = roots ?? 0;
-  const fresh = paths.filter((p) => !have.has(p)).map((path) => ({ path, color: path.includes("/") ? null : rootColor(nextRoot++) }));
-  if (fresh.length) {
-    const { error } = await supabase.from("tags").upsert(fresh, { onConflict: "user_id,path", ignoreDuplicates: true });
-    if (error) return "The tag limit was reached or tags could not be saved.";
-  }
-
-  const { data: ids } = await supabase.from("tags").select("id,path").in("path", leaves);
-  const rows = (ids ?? []).map((t) => ({ item_id: itemId, tag_id: t.id, position: leaves.indexOf(t.path) }));
-  if (replace) {
-    if (rows.length!==leaves.length) return "Could not find all selected tags.";
-    const {error}=await replaceTags(rows.sort((a,b)=>a.position-b.position).map(r=>r.tag_id));
-    return error ? "The tag limit was reached or tags could not be saved." : null;
-  }
-  const { error } = await supabase.from("item_tags").insert(rows);
-  return error ? "The tag limit was reached or tags could not be saved." : null;
+  return setItemTagsFor(supabase, userId, itemId, tags);
 }
 
 /**
