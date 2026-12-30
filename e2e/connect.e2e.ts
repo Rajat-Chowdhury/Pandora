@@ -68,7 +68,7 @@ for (const width of [375, 1280]) test(`Settings shows the connector address and 
     let result: unknown;
     if (name === "getConnections") result = { url: "https://pandora.example/api/mcp", apps: [app] };
     else if (name === "disconnect") { disconnected.push(...JSON.parse(route.request().postData()!)); result = { ok: true }; }
-    else if (name === "getAiStatus") result = { connected: true, status: "ok", connections: [], selected: "pandora" };
+    else if (name === "getAiStatus") result = { connected: true, status: "ok" };
     else return route.continue();
     await route.fulfill({ contentType: "text/x-component", body: `0:{"a":"$@1","f":"","b":"development"}\n1:${JSON.stringify(result)}\n` });
   });

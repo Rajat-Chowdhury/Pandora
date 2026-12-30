@@ -21,7 +21,7 @@ export function ConnectedApps() {
 
   return <section aria-labelledby="connected-apps" className="space-y-4">
     <Heading />
-    <p className="text-xs leading-5 text-ink-muted">Connect Claude or another AI app to search, save, tag and tidy your links with your own subscription. It doesn’t use your Pandora AI allowance.</p>
+    <p className="text-xs leading-5 text-ink-muted">Connect Claude or another AI app to use your saved inspiration in your projects, and to save, tag and tidy links from there. It runs on your own subscription, not your Pandora AI allowance.</p>
     <div className="space-y-3 rounded-xl border bg-surface p-4">
       <label htmlFor="connector-address" className="block text-xs text-ink-muted">Connector address</label>
       <div className="flex items-center gap-2">
@@ -50,5 +50,5 @@ export function ConnectedApps() {
 }
 
 function Heading() {
-  return <h3 id="connected-apps" className="flex items-center gap-2 font-sans text-sm"><Plug aria-hidden className="size-4" />Use your own AI app</h3>;
+  return <h3 id="connected-apps" className="flex items-center gap-2 font-sans text-sm"><Plug aria-hidden className="size-4 text-ink-muted" />Use your own AI app</h3>;
 }

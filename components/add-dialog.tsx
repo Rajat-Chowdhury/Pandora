@@ -45,7 +45,7 @@ type Props = {
 };
 type Failure = { url: string; reason: string };
 // "ok": tag and add automatically (D-102). "down": single links save untagged and get tagged later (D-103); bulk is blocked.
-// "none": no AI connected, so you tag it yourself (D-69).
+// "none": no AI available, so you tag it yourself (D-69).
 type Ai = "checking" | "ok" | "down" | "none";
 
 /**
@@ -296,7 +296,7 @@ export function AddDialog({ accountId, open, onOpenChange: setOpen, existingTags
       return loadPreview(fresh[0]);
     }
     // D-103: several links need an AI that's answering.
-    if (ai !== "ok") return setError(ai === "checking" ? "Checking your AI… try again in a second." : "Several links at once need a working AI to tag them. Connect or fix it in Settings, or add one at a time.");
+    if (ai !== "ok") return setError(ai === "checking" ? "Checking AI… try again in a second." : "Several links at once need AI to tag them, and it isn’t available right now. Add one at a time, or try again later.");
     void addAll(fresh, `Adding ${fresh.length} links`, { extraTags, context }).then(({ ids, stopped, aiDown }) => finishBulk(ids, stopped, aiDown));
   };
 

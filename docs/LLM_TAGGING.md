@@ -59,6 +59,9 @@ Validation on every LLM answer: valid JSON, tags must match the slug format, unk
 
 ## 5. Providers: users bring their own AI (D-64, D-69)
 
+> Superseded by D-445: tagging and search always use Pandora AI, and people connect their own AI app instead (docs/MCP.md). Kept for history.
+
+
 | Path | How the user connects | Who pays | Implementation |
 |---|---|---|---|
 | **Connect AI (main)** | One button → OpenRouter sign-in → approve. OpenRouter's OAuth PKCE flow returns a key the user owns and can cap | The user (OpenRouter free models, or their credits) | One API reaching Claude, GPT, Gemini and free models |

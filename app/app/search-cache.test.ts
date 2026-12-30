@@ -6,10 +6,8 @@ const m=vi.hoisted(()=>({rate:vi.fn(),runJson:vi.fn(),cache:new Map<string,unkno
 vi.mock("@/lib/rate-limit",()=>({sharedRateLimit:m.rate,saveCapacity:vi.fn(),LIMIT_MESSAGE:"Try again"}));
 vi.mock("@/lib/ai",()=>({runJson:m.runJson,SHARED_DAILY_CALLS:60}));
 vi.mock("@/lib/link-preview",()=>({}));
-vi.mock("@/lib/secret-box",()=>({}));
 vi.mock("@/lib/ai-search",()=>import("../../lib/ai-search"));
 vi.mock("@/lib/ai-tags",()=>({}));
-vi.mock("@/lib/openrouter-usage",()=>({}));
 vi.mock("@/lib/url",()=>({}));
 vi.mock("./actions",()=>({}));
 vi.mock("@/lib/thumb-src", () => ({}));

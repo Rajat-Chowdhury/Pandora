@@ -16,12 +16,10 @@ for (const width of [390, 1280]) test(`popup headers and action rows stay fixed 
       // A visitor can resize the textarea as in the reported overflow.
       await popup.getByLabel("What could be better?").evaluate(field => { field.style.height = "1200px"; });
     }
-    if (name === "Settings") { await popup.locator("summary").click(); await expect(popup.getByRole("button", { name: "Add new", exact: true })).toBeEnabled(); }
     const edge = await (await footer.count() ? footer : body).evaluate(element => { const s = getComputedStyle(element); return [s.paddingLeft, s.paddingRight, s.paddingBottom]; });
     expect(edge[2]).toBe(edge[0]);
     expect(edge[2]).toBe(edge[1]);
     if (name === "Settings") {
-      await expect(popup.getByRole("list", { name: "AI connections", exact: true })).toHaveCount(0);
       await expect.poll(() => popup.locator("section").last().evaluate(last => { const body = last.closest("[data-popup-body]")!; body.scrollTop = body.scrollHeight; return Math.abs(body.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom - parseFloat(getComputedStyle(body).paddingBottom)); })).toBeLessThan(0.5);
     }
     const headerBefore = (await header.boundingBox())!;

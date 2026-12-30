@@ -24,7 +24,7 @@ export function AiStatusIcon({ available, checking = false, message, onSettings 
       onOpenAutoFocus={(event) => { if (hover.current) event.preventDefault(); }} onCloseAutoFocus={(event) => event.preventDefault()}
       onEscapeKeyDown={(event) => { event.stopPropagation(); trigger.current?.focus(); }}>
       <PopupBody className="px-1"><p className="text-xs leading-5">{message}</p></PopupBody>
-      <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => { setOpen(false); onSettings(); }}>Enable AI in Settings</Button>
+      <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => { setOpen(false); onSettings(); }}>See AI in Settings</Button>
     </PopoverContent>
   </Popover>;
   return <Tooltip delayDuration={1000}>

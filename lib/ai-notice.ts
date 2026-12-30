@@ -1,8 +1,6 @@
 import { toast } from "sonner";
 
-export const PROVIDER_LABEL = { openrouter: "OpenRouter", gemini: "Gemini", openai: "OpenAI", anthropic: "Anthropic", groq: "Groq" } as const;
-
-/** Refresh usage and selection after each AI operation, including failures. */
+/** Refresh usage after each AI operation, including failures. */
 export function announceAiResult(res: unknown) {
   if (typeof window !== "undefined") window.dispatchEvent(new Event("pandora:ai-status"));
   const added = res as { added?: unknown[]; aiDown?: string } | null;

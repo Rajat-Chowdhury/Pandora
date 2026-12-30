@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { preconnect } from "react-dom";
-import { AiConnectNotice } from "@/components/ai-connect-notice";
 import { Workspace } from "@/components/workspace";
 import { WorkspaceScreen } from "@/components/workspace-loader";
 import { avatarSrc, isAvatar } from "@/lib/avatar";
@@ -25,22 +24,21 @@ async function SignedInWorkspace({ searchParams }: Pick<PageProps<"/app">, "sear
   const { data } = await supabase.auth.getClaims();
   if (!data) redirect("/login?next=/app");
 
-  const [{ add, ai }, { data: profile }] = await Promise.all([
+  const [{ add }, { data: profile }] = await Promise.all([
     searchParams,
     supabase.from("profiles").select("display_name,avatar,interests,onboarded_at").maybeSingle(),
   ]);
-  // First run (D-196): onboarding once, keeping a shared link and the AI connect result.
+  // First run (D-196): onboarding once, keeping a shared link.
   if (!profile?.onboarded_at) {
     const params = new URLSearchParams();
     if (typeof add === "string") params.set("next", `/app?add=${encodeURIComponent(add)}`);
-    if (typeof ai === "string") params.set("ai", ai);
     redirect(`/app/welcome${params.size ? `?${params}` : ""}`);
   }
   // The tabs and profile render now; the library streams in behind the canvas loader (D-234).
   const library = loadLibrary(supabase, typeof add === "string" ? add : undefined);
   const google = data.claims.user_metadata?.avatar_url ?? data.claims.user_metadata?.picture;
   const avatar = isAvatar(profile.avatar) ? avatarSrc(profile.avatar) : typeof google === "string" && google.startsWith("https://") ? google : undefined;
-  return <><AiConnectNotice result={typeof ai === "string" ? ai : undefined} /><Workspace accountId={data.claims.sub} email={String(data.claims.email ?? "Your account")} name={profile.display_name ?? undefined} avatarUrl={avatar} profileAvatar={isAvatar(profile.avatar) ? profile.avatar : undefined} interests={profile.interests ?? []} identity={accountIdentity(data.claims)} signOutAction={signOut} library={library} /></>;
+  return <Workspace accountId={data.claims.sub} email={String(data.claims.email ?? "Your account")} name={profile.display_name ?? undefined} avatarUrl={avatar} profileAvatar={isAvatar(profile.avatar) ? profile.avatar : undefined} interests={profile.interests ?? []} identity={accountIdentity(data.claims)} signOutAction={signOut} library={library} />;
 }
 
 async function loadLibrary(supabase: Awaited<ReturnType<typeof createClient>>, sharedUrl: string | undefined) {

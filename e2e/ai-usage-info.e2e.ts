@@ -9,7 +9,7 @@ for (const width of [390, 1280]) test(`AI usage cards on the landing page, empty
     if (!action) return route.continue();
     const manifest = JSON.parse(readFileSync(".next/dev/server/server-reference-manifest.json", "utf8"));
     if (manifest.node[action]?.exportedName !== "getAiStatus") return route.continue();
-    await route.fulfill({ contentType: "text/x-component", body: `0:{"a":"$@1","f":"","b":"development"}\n1:${JSON.stringify({ connected: true, status: "ok", shared: { used: 3, limit: 60 }, connections: [] })}\n` });
+    await route.fulfill({ contentType: "text/x-component", body: `0:{"a":"$@1","f":"","b":"development"}\n1:${JSON.stringify({ connected: true, status: "ok", shared: { used: 3, limit: 60 } })}\n` });
   });
   await page.goto("/");
   const landing = page.locator("#ai-usage");
@@ -51,7 +51,7 @@ for (const width of [390, 1280]) test(`AI usage cards on the landing page, empty
   await expect(landing).toContainText("One repair retry for unreadable tags is included");
   await expect(landing).toContainText("A completed AI search");
   const ownAi = landing.locator(".ai-usage-chips li").last();
-  await expect(ownAi).toHaveText("Your own AI service");
+  await expect(ownAi).toHaveText("Your own AI app");
   expect(await landing.locator(".ai-usage-art").evaluateAll(previews => previews.every(preview => !!preview.querySelector("[inert]")))).toBe(true);
   await landing.screenshot({ path: `test-results/landing-ai-usage-${width}.png` });
   await page.locator(".landing-cards").screenshot({ path: `test-results/landing-product-cards-${width}.png` });
@@ -121,7 +121,7 @@ for (const width of [390, 1280]) test(`AI usage cards on the landing page, empty
   await expect(moreInfo).toHaveAttribute("open");
   await expect(moreInfo).toContainText("Failed attempts don’t spend your allowance");
   await expect(moreInfo).toContainText("included in the original use");
-  await expect(moreInfo).toContainText("Only the AI you select in Settings runs");
+  await expect(moreInfo).toContainText("It doesn’t use your Pandora allowance");
   await expect.poll(() => moreInfo.evaluate(element => { const body = element.closest("[data-popup-body]")!; const desired = body.scrollTop + element.getBoundingClientRect().top - body.getBoundingClientRect().top - parseFloat(getComputedStyle(body).paddingTop); return Math.abs(body.scrollTop - Math.min(Math.max(0, desired), body.scrollHeight - body.clientHeight)); })).toBeLessThan(2);
   await moreInfo.locator("dd").last().scrollIntoViewIfNeeded();
   expect(await scrollArea.evaluate(element => element.scrollTop)).toBeGreaterThan(0);

@@ -59,7 +59,7 @@ export function WorkspacePanels({ panel, onClose, email, name, profileAvatar, in
             <AiSettings key={email} account={email} />
             <ConnectedApps key={`apps-${email}`} />
           </PopupBody>
-          {/* Choices save as you pick them (D-428); Apply just closes while any switch finishes in the background. */}
+          {/* Nothing here waits to be saved: Apply just closes. */}
           <div data-popup-footer className="flex shrink-0 justify-end px-6 pt-3 pb-6"><Button type="button" onClick={onClose}>Apply</Button></div>
         </>}
       </DialogContent>

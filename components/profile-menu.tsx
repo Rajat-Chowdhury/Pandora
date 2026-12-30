@@ -7,14 +7,9 @@ import {DropdownMenuContent,DropdownMenuItem} from "@/components/ui/dropdown-men
 import { Button } from "@/components/ui/button";
 import {Breathe} from "@/components/ui/breathe";
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from "@/components/ui/dialog";
-import { getOpenRouterUsage, type SharedAi, type AiConnection } from "@/app/app/ai-actions";
+import type { SharedAi } from "@/app/app/ai-actions";
 import { loadAiStatus } from "@/lib/ai-status-cache";
-import type { OpenRouterUsage } from "@/lib/openrouter-usage";
 import { aiAllowance } from "@/lib/ai-usage";
-import { AiProviderIcon } from "@/components/ai-provider-icon";
-import { PROVIDER_LABEL } from "@/lib/ai-notice";
-import { modelProvider } from "@/lib/ai-model-provider";
-import { activeOwnAi } from "@/components/own-ai-active";
 import { PopupBody } from "@/components/ui/popup-body";
 import { toast } from "sonner";
 import {unstable_rethrow} from "next/navigation";
@@ -31,8 +26,6 @@ export function ProfileMenu({ email, name, avatarUrl, signOutAction, onPanel, tr
   onBackgroundMotionChange: (enabled: boolean) => void;
 }) {
   const [usage, setUsage] = useState<SharedAi>(null);
-  const [own, setOwn] = useState<AiConnection | null>(null); // your own AI answers first (D-323)
-  const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut,setSigningOut]=useState(false);
   const leave=async()=>{
     if(signingOut || !signOutAction)return;
@@ -41,18 +34,7 @@ export function ProfileMenu({ email, name, avatarUrl, signOutAction, onPanel, tr
     try {await signOutAction();setSigningOut(false);}
     catch(error) {unstable_rethrow(error);setSigningOut(false);toast.error("Couldn't sign out. Check your connection and try again.");}
   };
-  const [billing, setBilling] = useState<OpenRouterUsage | null>(null);
-  const [billingChecking, setBillingChecking] = useState(false);
-  useEffect(() => {
-    if (!menuOpen || busy || own?.provider !== "openrouter") return;
-    let current = true;
-    void Promise.resolve().then(() => { if (current) { setBilling(null); setBillingChecking(true); } });
-    void getOpenRouterUsage().then(value => { if (current) setBilling(value); }).catch(() => { if (current) setBilling(null); }).finally(() => { if (current) setBillingChecking(false); });
-    return () => { current = false; };
-  }, [menuOpen, busy, own?.provider]);
   const allowance = aiAllowance(usage);
-  const provider = own && modelProvider(own.provider, own.model);
-  const service = provider ? provider === "anthropic" ? "Claude" : PROVIDER_LABEL[provider] : "Pandora AI";
   const description = useId();
   const motionHint = useId();
   const serviceHint = useId();
@@ -60,8 +42,8 @@ export function ProfileMenu({ email, name, avatarUrl, signOutAction, onPanel, tr
   const request = useRef(0);
   const refresh = useCallback(() => {
     const version = ++request.current;
-    void loadAiStatus(email).then(status => { if (version === request.current) { setUsage(status.shared); setOwn(activeOwnAi(status)); } })
-      .catch(() => { if (version === request.current) { setUsage(null); setOwn(null); } });
+    void loadAiStatus(email).then(status => { if (version === request.current) setUsage(status.shared); })
+      .catch(() => { if (version === request.current) setUsage(null); });
   }, [email]);
   useEffect(() => {
     if (busy) return;
@@ -73,17 +55,16 @@ export function ProfileMenu({ email, name, avatarUrl, signOutAction, onPanel, tr
   }, [busy, refresh]);
   useEffect(() => {
     const day = new Date().toISOString().slice(0, 10);
-    const failed = own?.status === "error";
-    if (!failed && (own || !allowance?.low)) { if (warned.current) toast.dismiss("ai-allowance"); warned.current = ""; return; }
-    const key = day + (failed ? ":" + own.provider : allowance?.remaining ? ":low" : ":empty");
+    if (!allowance?.low) { if (warned.current) toast.dismiss("ai-allowance"); warned.current = ""; return; }
+    const key = day + (allowance.remaining ? ":low" : ":empty");
     if (warned.current === key) return;
     warned.current = key;
-    toast.warning(failed ? "Your selected AI is unavailable." : allowance?.remaining ? "AI usage is low." : "Pandora AI usage has run out for today.", {
+    toast.warning(allowance.remaining ? "AI usage is low." : "Pandora AI usage has run out for today.", {
       id: "ai-allowance", duration: 10_000,
-      description: failed || !allowance?.remaining ? "Select another AI in Settings, or continue manually." : allowance.remaining + " uses left today. You can select another AI or continue manually.",
-      action: { label: "Choose AI", onClick: () => onPanel("settings") },
+      description: (allowance.remaining ? allowance.remaining + " uses left today. " : "") + "Use your own AI app, or continue manually.",
+      action: { label: "Use my AI app", onClick: () => onPanel("settings") },
     });
-  }, [allowance, own, onPanel]);
+  }, [allowance, onPanel]);
   const openingPanel = useRef(false);
   function selectPanel(panel: "profile" | "settings" | "export" | "feedback" | "ai-usage") {
     openingPanel.current = true;
@@ -91,20 +72,20 @@ export function ProfileMenu({ email, name, avatarUrl, signOutAction, onPanel, tr
   }
   const itemClass = "flex min-h-10 cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm outline-none data-highlighted:bg-subtle";
   return (
-    <><DropdownMenu.Root onOpenChange={open => { setMenuOpen(open); if (open) void refresh(); }}>
+    <><DropdownMenu.Root onOpenChange={open => { if (open) void refresh(); }}>
       <DropdownMenu.Trigger asChild>
         <Button ref={triggerRef} variant="ghost" className="workspace-profile h-auto min-h-11 justify-self-end gap-1.5 rounded-full border bg-surface py-1 pl-1 pr-2.5" aria-label="Open profile menu" aria-describedby={description}>
           <span className="relative grid size-9 shrink-0 place-items-center">
             <svg aria-hidden viewBox="0 0 36 36" className="pointer-events-none absolute inset-0 size-full -rotate-90 fill-none" strokeWidth="2">
               <circle cx="18" cy="18" r="16" className="stroke-hairline" />
-              {!own && allowance && <circle data-ai-usage-ring cx="18" cy="18" r="16" pathLength="100" strokeDasharray={`${allowance.fraction * 100} 100`} strokeLinecap="round" style={{ stroke: allowance.low ? "var(--color-brand-orange)" : "var(--color-brand-sky)" }} />}
+              {allowance && <circle data-ai-usage-ring cx="18" cy="18" r="16" pathLength="100" strokeDasharray={`${allowance.fraction * 100} 100`} strokeLinecap="round" style={{ stroke: allowance.low ? "var(--color-brand-orange)" : "var(--color-brand-sky)" }} />}
             </svg>
           <Avatar.Root className="flex size-7 items-center justify-center overflow-hidden rounded-full bg-subtle">
             <Avatar.Image src={avatarUrl} alt="" referrerPolicy="no-referrer" className="size-full object-cover" />
             <Avatar.Fallback><UserRound aria-hidden="true" className="size-4" /></Avatar.Fallback>
           </Avatar.Root>
           </span>
-          <span id={description} className="sr-only">{own ? `${service}: ${own.model ?? "model not reported"}` : allowance ? `${allowance.remaining} of ${allowance.limit} AI uses remaining today` : "AI usage unavailable"}</span>
+          <span id={description} className="sr-only">{allowance ? `${allowance.remaining} of ${allowance.limit} AI uses remaining today` : "AI usage unavailable"}</span>
           <ChevronDown aria-hidden="true" className="size-3 opacity-60" />
         </Button>
       </DropdownMenu.Trigger>
@@ -116,20 +97,11 @@ export function ProfileMenu({ email, name, avatarUrl, signOutAction, onPanel, tr
             <DropdownMenuItem aria-label="Settings" aria-describedby={serviceHint} onSelect={() => selectPanel("settings")} className="cursor-pointer space-y-2 rounded-lg px-3 py-3 outline-none data-highlighted:bg-subtle">
               <div id={serviceHint} className="space-y-2">
               <div className="flex items-center gap-2">
-                {provider ? <AiProviderIcon provider={provider} className="size-5" /> : <span aria-hidden className="brand-icon size-5 shrink-0" />}
-                <p className="min-w-0 flex-1 text-sm font-medium">{service}</p>
+                <span aria-hidden className="brand-icon size-5 shrink-0" />
+                <p className="min-w-0 flex-1 text-sm font-medium">Pandora AI</p>
                 <Settings aria-hidden className="size-4 shrink-0" />
               </div>
-              {own ? <>
-                <p className="break-words text-xs text-ink-muted">{own.model ?? "Model not reported"}</p>
-                {own.provider === "openrouter" && billing ? <div className="space-y-1 text-xs leading-5 text-ink-muted">
-                  <p>OpenRouter · {billing.tier} tier</p>
-                  {billing.freeRequests ? <p>{billing.freeRequests.remaining} of {billing.freeRequests.limit} free model requests left today</p> : null}
-                  <p>{billing.daily !== null ? `$${billing.daily.toFixed(2)} used today · ` : ""}${billing.used.toFixed(2)} total key usage</p>
-                  {billing.remaining !== null && <p>${billing.remaining.toFixed(2)} key allowance remaining</p>}
-                </div> : <p role="status" className="text-xs leading-5 text-ink-muted">{billingChecking && own.provider === "openrouter" ? "Checking tier and usage…" : `${own.provider === "openrouter" && provider !== "openrouter" ? "Via OpenRouter" : "Your API key"} · tier and usage not reported.`}</p>}
-                <p className="text-xs leading-5 text-ink-muted">Pandora AI is on standby.</p>
-              </> : allowance ? <>
+              {allowance ? <>
                 <p role="status" className="text-sm tabular-nums">{allowance.remaining} of {allowance.limit} uses left today</p>
                 <div role="meter" aria-label="AI uses remaining" aria-valuemin={0} aria-valuemax={allowance.limit} aria-valuenow={allowance.remaining} className="h-1.5 overflow-hidden rounded-full bg-subtle"><div className="h-full" style={{ width: `${allowance.fraction * 100}%`, background: "var(--brand-gradient)" }} /></div>
                 <p className="text-xs leading-5 text-ink-muted">{allowance.low ? allowance.remaining ? "Running low. " : "Daily allowance used up. " : ""}Resets daily. Manual tags and local search stay available.</p>

@@ -24,7 +24,7 @@ for (const width of [360, 390, 559, 560, 1280]) test(`editable profile and polis
     const manifest = JSON.parse(readFileSync(".next/dev/server/server-reference-manifest.json", "utf8"));
     const name = manifest.node[action]?.exportedName;
     let result: unknown;
-    if (name === "getAiStatus") result = { connected: true, status: "ok", shared: { used: 3, limit: 60 }, connections: [{ provider: "openrouter", model: "sample-model", status: "ok", keyHint: "demo", lastError: null, checkedAt: null }] };
+    if (name === "getAiStatus") result = { connected: true, status: "ok", shared: { used: 3, limit: 60 } };
     else if (name === "updateProfile") { saved = JSON.parse(route.request().postData() || "[]"); result = {}; }
     else return route.continue();
     await route.fulfill({ contentType: "text/x-component", body: `0:{"a":"$@1","f":"","b":"development"}\n1:${JSON.stringify(result)}\n` });
@@ -41,8 +41,8 @@ for (const width of [360, 390, 559, 560, 1280]) test(`editable profile and polis
   for (const side of ["top", "right", "bottom", "left"]) await expect(identity).toHaveCSS(`border-${side}-width`, "1px");
   await expect(identity).toHaveCSS("backdrop-filter", /blur\(20px\)/);
   await expect(identity.locator("img")).toHaveAttribute("src", "/avatar/gaze/sprout");
-  await expect(page.getByRole("menu").getByText("sample-model", { exact: true })).toBeVisible();
-  await expect(page.getByRole("menu").getByRole("meter")).toHaveCount(0);
+  await expect(page.getByRole("menu").getByText("57 of 60 uses left today", { exact: true })).toBeVisible();
+  await expect(page.getByRole("menu").getByRole("meter")).toHaveCount(1);
   await expect(page.getByRole("menuitem", { name: "Profile", exact: true })).toHaveCount(0);
   await page.getByRole("menuitem", { name: "Edit profile", exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Profile", exact: true });
@@ -112,24 +112,7 @@ for (const width of [360, 390, 559, 560, 1280]) test(`editable profile and polis
   await closeInTitleRow(settings);
   await expect(settings.getByRole("meter", { name: "Pandora AI remaining usage" })).toHaveAttribute("aria-valuenow", "57");
   await expect(settings.getByText("57 of 60 uses left today", { exact: true })).toBeVisible();
-  await expect(settings.locator("details")).toHaveAttribute("open", "");
-  await expect(settings.getByRole("button", { name: "Test OpenRouter" })).toBeVisible();
-  const removeProvider=settings.getByRole("button",{name:"Remove OpenRouter",exact:true});
-  await removeProvider.hover();
-  await expect(removeProvider).not.toHaveAttribute("title");
-  await expect(page.getByRole("tooltip")).toHaveCount(0);
-  await settings.locator("summary").click();
-  await expect(settings.locator("details")).not.toHaveAttribute("open");
   await expect(settings.getByText(/Motion follows your device/)).toHaveCount(0);
-  const gaps = await settings.locator("summary").evaluate(summary => {
-    const section = summary.closest("section")!;
-    return [section.getBoundingClientRect().bottom - summary.getBoundingClientRect().bottom, section.querySelector("h3")!.getBoundingClientRect().top - section.getBoundingClientRect().top];
-  });
-  expect(Math.abs(gaps[0] - gaps[1])).toBeLessThan(1);
-  await expect(settings.getByRole("button", { name: "Test OpenRouter" })).toBeHidden();
-  await settings.locator("summary").click();
-  await expect(settings.locator("summary svg")).toHaveCSS("rotate", "90deg");
-  for (const name of ["Add new", "Test OpenRouter", "Remove OpenRouter"]) await expect(settings.getByRole("button", { name, exact: true })).toHaveCSS("border-radius", "8px");
   await settings.screenshot({ path: `test-results/settings-polish-${width}.png` });
   await settings.getByRole("button", { name: "Close", exact: true }).click();
 

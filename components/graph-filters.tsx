@@ -77,10 +77,10 @@ export function GraphFilters({ view, onViewChange, counts, onTagUntagged, taggin
           {onTagUntagged ? (
             <Button variant="outline" size="sm" className="w-full gap-1.5" disabled={tagging || !counts.untagged} onClick={onTagUntagged}>
               <Sparkles aria-hidden className="size-3.5" />
-              {tagging ? "Your AI is tagging…" : `Tag all ${counts.untagged} with AI`}
+              {tagging ? "AI is tagging…" : `Tag all ${counts.untagged} with AI`}
             </Button>
           ) : (
-            <p className="text-xs leading-5 text-ink-muted">Connect an AI in Settings to tag these in one go, or tag them from their cards.</p>
+            <p className="text-xs leading-5 text-ink-muted">Tag these from their cards.</p>
           )}
           </div>
         </div>

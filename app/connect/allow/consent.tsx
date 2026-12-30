@@ -44,7 +44,7 @@ export function Consent({ app, canWrite, email, returnHost, action, query }: Con
     <div className="mt-6 space-y-5 rounded-xl border bg-surface p-4 text-sm leading-relaxed">
       <section aria-labelledby="connect-can"><h2 id="connect-can" className="mb-2 font-sans text-sm font-medium tracking-normal">It can</h2>
         <ul className="space-y-2">
-          <Point allowed>See your saved links, notes and tags</Point>
+          <Point allowed>See your saved links, with their pictures, notes and tags</Point>
           {canWrite && <Point allowed>Save links, and change tags and favourites</Point>}
           {canWrite && <Point allowed>Check for dead links and delete them</Point>}
         </ul>
@@ -52,7 +52,7 @@ export function Consent({ app, canWrite, email, returnHost, action, query }: Con
       <section aria-labelledby="connect-cannot"><h2 id="connect-cannot" className="mb-2 font-sans text-sm font-medium tracking-normal">It can’t</h2>
         <ul className="space-y-2">
           <Point allowed={false}>{canWrite ? "Delete links that still work" : "Change or delete links"}</Point>
-          <Point allowed={false}>See your email or AI keys</Point>
+          <Point allowed={false}>See your email</Point>
         </ul>
       </section>
     </div>

@@ -2,7 +2,6 @@ vi.mock("@/lib/ascii",()=>import("../../lib/ascii"));
 vi.mock("@/lib/local-search",()=>import("../../lib/local-search"));
 vi.mock("@/lib/workspace-operation",()=>({withWorkspaceOperation:async (_db:unknown,_kind:unknown,_id:unknown,work:()=>Promise<unknown>)=>work(),checkOperation:()=>{},currentOperation:()=>undefined}));
 import { beforeEach, expect, test, vi } from "vitest";
-vi.mock("@/lib/openrouter-usage", () => import("../../lib/openrouter-usage"));
 
 const m = vi.hoisted(() => ({ runJson: vi.fn(), setItemTags: vi.fn(), saveItem: vi.fn(), updates: [] as unknown[], items: [] as unknown[], itemTags: [] as unknown[] }));
 // Every query chain resolves to the table's canned rows; updates are recorded.
@@ -18,12 +17,10 @@ vi.mock("@/lib/thumbs", () => ({ removeThumbs: vi.fn() }));
 vi.mock("@/lib/db", () => ({ createClient: async () => ({ auth: { getClaims: async () => ({ data: { claims: { sub: "user-1" } } }) }, from: chain }) }));
 vi.mock("@/lib/ai", () => ({ runJson: m.runJson, runAi: vi.fn(), listModels: vi.fn(), sharedAiEnabled: () => true, PROVIDERS: [], AI_MESSAGES: {}, SHARED_DAILY_CALLS: 60, AiError: class {} }));
 vi.mock("@/lib/link-preview", () => ({ aiScreenshot: async () => null, getPreview: async () => ({ title: "T", description: "", siteName: "S", text: "", image: null, favicon: null }) }));
-vi.mock("@/lib/secret-box", () => ({ open: vi.fn(), seal: vi.fn() }));
 vi.mock("./actions", () => ({ saveItem: m.saveItem, setItemTags: m.setItemTags }));
 vi.mock("@/lib/ai-search", () => ({ parseSearch: vi.fn(), SEARCH_SYSTEM: "", searchPrompt: vi.fn() }));
 vi.mock("@/lib/ai-tags", () => ({ ADD_CHUNK: 10, MAX_ADD: 10, pickBatch: vi.fn(), TAG_SYSTEM: "", tagBatchPrompt: () => "" }));
 vi.mock("@/lib/rate-limit", () => ({ sharedRateLimit: async () => true, saveCapacity: async () => null, LIMIT_MESSAGE: "Try again shortly" }));
-vi.mock("@/lib/ai-order", () => ({ validAiOrder: vi.fn() }));
 vi.mock("@/lib/url", () => ({ normalizeUrl: (u: URL) => u.href, parseUrl: (s: string) => new URL(s), repeatedImages: () => new Set() }));
 import { addWithAi, retagWithAi, tagPending } from "./ai-actions";
 
@@ -31,7 +28,7 @@ const link = (id: string, tagged = false) => ({ id, url: `https://${id}.test`, t
 beforeEach(() => { m.updates.length = 0; m.setItemTags.mockResolvedValue({ ok: true }); });
 
 test("tags waiting links with any AI, keeps hand-tagged ones, then backs off after a failure", async () => {
-  // No own AI key needed: the shared Pandora AI answers (the old one-key lookup stopped here forever).
+  // The shared Pandora AI answers (the old one-key lookup stopped here forever).
   m.items = [link("a"), link("b", true)];
   m.runJson.mockResolvedValueOnce({ ok: true, value: { tags: [["layout/grid"]], visuals: [""] }, model: "pandora-ai" });
   expect(await tagPending()).toMatchObject({ tagged: 1 });

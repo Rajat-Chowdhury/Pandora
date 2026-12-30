@@ -4,7 +4,7 @@ vi.mock("@/app/app/ai-actions", () => ({ getAiStatus: m.get }));
 import { loadAiStatus, readAiStatus, rememberAiStatus } from "./ai-status-cache";
 
 afterEach(() => { vi.restoreAllMocks(); m.get.mockReset(); });
-const status = { connected: true as const, status: "ok" as const, shared: { used: 2, limit: 60 }, connections: [] };
+const status = { connected: true as const, status: "ok" as const, shared: { used: 2, limit: 60 } };
 
 test("recent confirmed metadata is account-scoped and expires", () => {
   const clock = vi.spyOn(Date, "now").mockReturnValue(1000);

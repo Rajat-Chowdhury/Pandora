@@ -4,29 +4,20 @@ import {localSearch} from "@/lib/local-search";
 import {colourWords} from "@/lib/ascii";
 
 import { withWorkspaceOperation, checkOperation, currentOperation } from "@/lib/workspace-operation";
-import { AI_MESSAGES, AiError, listModels, PROVIDERS, runAi, runJson, SHARED_DAILY_CALLS, sharedAiEnabled, type AiReason, type AiSwitch, type Provider } from "@/lib/ai";
+import { runJson, SHARED_DAILY_CALLS, sharedAiEnabled, type AiReason } from "@/lib/ai";
 import { parseSearch, SEARCH_SYSTEM, searchPrompt } from "@/lib/ai-search";
 import { ADD_CHUNK, MAX_ADD, pickBatch, pickVisuals, TAG_SYSTEM, tagBatchPrompt } from "@/lib/ai-tags";
 import { aiScreenshot, getPreview } from "@/lib/link-preview";
 import { sharedRateLimit, saveCapacity, LIMIT_MESSAGE } from "@/lib/rate-limit";
-import { parseOpenRouterUsage, type OpenRouterUsage } from "@/lib/openrouter-usage";
-import { open, seal } from "@/lib/secret-box";
 import { createClient } from "@/lib/db";
 import { thumbSrc } from "@/lib/thumb-src";
 import { normalizeUrl, parseUrl, repeatedImages } from "@/lib/url";
 import { saveItem, setItemTags } from "./actions";
 
 type Fail = { error: string };
-export type AiConnection = { provider: Provider; model: string | null; keyHint: string | null; status: "ok" | "error"; lastError: string | null; checkedAt: string | null };
 /** Pandora AI's daily allowance for you (D-279); null when the server has no shared AI configured. */
 export type SharedAi = { used: number; limit: number } | null;
-/**
- * Status describes only the selected service; other connections require manual selection.
- */
-export type AiStatus = { connected: false; shared: null } | { connected: true; status: "ok" | "error"; connections: AiConnection[]; selected?: Provider | "pandora"; shared: SharedAi };
-
-/** Provider names arrive from the browser: only the known ones get through. */
-const asProvider = (value: unknown): Provider | null => (PROVIDERS.includes(value as Provider) ? (value as Provider) : null);
+export type AiStatus = { connected: false; shared: null } | { connected: true; status: "ok" | "error"; shared: NonNullable<SharedAi> };
 
 /** Your 5 most recent hand-checked links and their tags: few-shot examples so the AI tags in your style (LLM_TAGGING §7). */
 async function recentExamples(supabase: Awaited<ReturnType<typeof createClient>>) {
@@ -43,134 +34,24 @@ async function session() {
   return { supabase, userId: data?.claims.sub ?? null };
 }
 
-/** Read-only billing metadata for your own OpenRouter key. No key/provider response leaves the server. */
-export async function getOpenRouterUsage(): Promise<OpenRouterUsage | null> {
-  try {
-    const { supabase, userId } = await session();
-    if (!userId || !await sharedRateLimit(supabase, "ai-usage")) return null;
-    const { data } = await supabase.from("ai_connections").select("key_ciphertext").eq("user_id", userId).eq("provider", "openrouter").maybeSingle();
-    if (!data) return null;
-    const response = await fetch("https://openrouter.ai/api/v1/key", { headers: { authorization: `Bearer ${open(data.key_ciphertext)}` }, signal: AbortSignal.timeout(5000), cache: "no-store", redirect: "error" });
-    if (!response.ok) return null;
-    return parseOpenRouterUsage(await response.json());
-  } catch { return null; }
-}
-
-/** Settings metadata and explicit selection. Never includes the key. */
+/** Whether Pandora AI can answer, and what's left of your daily allowance. */
 export async function getAiStatus(): Promise<AiStatus> {
   const { supabase, userId } = await session();
-  if (!userId) return { connected: false, shared: null };
-  const [{ data }, used] = await Promise.all([
-    supabase.from("ai_connections").select("provider,model,key_hint,status,last_error,checked_at,position").order("position"),
-    sharedAiEnabled() ? supabase.rpc("shared_ai_used").then((r) => r.error ? null : r.data ?? 0) : Promise.resolve(null),
-  ]);
-  const shared: SharedAi = used === null ? null : { used, limit: SHARED_DAILY_CALLS };
-  if (!data?.length && !shared) return { connected: false, shared: null };
-  const connections = (data ?? []).map((c) => ({ provider: c.provider as Provider, model: c.model, keyHint: c.key_hint, status: c.status as "ok" | "error", lastError: c.last_error, checkedAt: c.checked_at }));
-  const selected = (data ?? []).find(c => c.position === 0)?.provider as Provider | undefined;
-  const working = selected ? connections.some(c => c.provider === selected && c.status === "ok") : !!shared && shared.used < shared.limit;
-  return { connected: true, status: working ? "ok" : "error", connections, selected: selected ?? "pandora", shared };
-}
-
-/**
- * Validates a key (by listing models, which is free), then stores it encrypted (D-70) with the best default model.
- * One connection per provider. New connections are unselected; reconnecting preserves the current selection.
- */
-export async function connectWithKey(rawProvider: string, rawKey: string): Promise<{ models: string[]; model: string } | Fail> {
-  const { supabase, userId } = await session();
-  if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!await sharedRateLimit(supabase, "ai-connect")) return { error: LIMIT_MESSAGE };
-  const provider = asProvider(rawProvider);
-  const key = typeof rawKey === "string" ? rawKey.trim() : "";
-  if (!provider || key.length < 10 || key.length > 500 || /\s/.test(key)) return { error: "That doesn't look like an API key." };
-
-  let models: string[];
-  try {
-    models = await listModels(provider, key);
-  } catch (err) {
-    return { error: err instanceof AiError ? err.message : AI_MESSAGES.unavailable };
-  }
-  if (!models.length) return { error: "This key works, but has no current stable models available for tagging and search." };
-
-  const { data: rows } = await supabase.from("ai_connections").select("provider,position");
-  const mine = rows?.find((r) => r.provider === provider);
-  const position = mine ? mine.position : Math.max(0, ...(rows ?? []).map((r) => r.position)) + 1;
-  const { error } = await supabase.from("ai_connections").upsert(
-    { user_id: userId, provider, position, model: models[0], key_ciphertext: seal(key), key_hint: key.slice(-4), status: "ok", last_error: null, checked_at: new Date().toISOString() },
-    { onConflict: "user_id,provider" },
-  );
-  return error ? { error: "Couldn't save the connection. Try again." } : { models: models.slice(0, 200), model: models[0] };
-}
-
-/** Select one owned connection, or Pandora. One upsert changes every position atomically. */
-export async function selectAi(rawProvider: string): Promise<{ ok: true } | Fail> {
-  const { supabase, userId } = await session();
-  if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!await sharedRateLimit(supabase, "ai-select")) return { error: LIMIT_MESSAGE };
-  const provider = rawProvider === "pandora" ? "pandora" : asProvider(rawProvider);
-  if (!provider) return { error: "Choose a connected AI." };
-  const { data, error } = await supabase.from("ai_connections").select("*").eq("user_id", userId).order("position");
-  if (error || (provider !== "pandora" && !data?.some(c => c.provider === provider))) return { error: "Choose a connected AI." };
-  if (!data?.length) return { ok: true };
-  // shortcut: settings edits are single-user; add row-version checks if simultaneous connection editing is supported.
-  const result = await supabase.from("ai_connections").upsert(data.map((c, i) => ({ ...c, position: c.provider === provider ? 0 : i + 1 })), { onConflict: "user_id,provider" });
-  return result.error ? { error: "Couldn't select this AI. Try again." } : { ok: true };
-}
-
-/** Models one connected key can use (for its model picker). */
-export async function listAiModels(rawProvider: string): Promise<string[] | Fail> {
-  const { supabase, userId } = await session();
-  if (!userId) return { error: "Your session expired. Sign in again." };
-  const provider = asProvider(rawProvider);
-  if (!provider) return { error: AI_MESSAGES.not_connected };
-  const { data } = await supabase.from("ai_connections").select("key_ciphertext").eq("provider", provider).maybeSingle();
-  if (!data) return { error: AI_MESSAGES.not_connected };
-  try {
-    return (await listModels(provider, open(data.key_ciphertext))).slice(0, 200);
-  } catch (err) {
-    return { error: err instanceof AiError ? err.message : AI_MESSAGES.unavailable };
-  }
-}
-
-export async function setAiModel(rawProvider: string, model: string): Promise<{ ok: true } | Fail> {
-  const { supabase, userId } = await session();
-  if (!userId) return { error: "Your session expired. Sign in again." };
-  const provider = asProvider(rawProvider);
-  const m = typeof model === "string" ? model.trim() : "";
-  if (!provider || !m || m.length > 200) return { error: "Pick a model from the list." };
-  const { error } = await supabase.from("ai_connections").update({ model: m, status: "ok", last_error: null }).eq("user_id", userId).eq("provider", provider);
-  return error ? { error: "Couldn't change the model. Try again." } : { ok: true };
-}
-
-/** Sends one tiny prompt on one of your keys (a fraction of a cent, or free) and records the result. */
-export async function testAi(rawProvider: string): Promise<{ ok: true } | Fail> {
-  const { supabase, userId } = await session();
-  if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!await sharedRateLimit(supabase, "ai-test")) return { error: LIMIT_MESSAGE };
-  const provider = asProvider(rawProvider);
-  if (!provider) return { error: AI_MESSAGES.not_connected };
-  const res = await runAi(supabase, "Reply with the single word OK.", "Are you there?", {}, provider);
-  return res.ok ? { ok: true } : { error: res.message };
-}
-
-/** Removes one connection, key included. */
-export async function disconnectAi(rawProvider: string): Promise<{ ok: true } | Fail> {
-  const { supabase, userId } = await session();
-  if (!userId) return { error: "Your session expired. Sign in again." };
-  const provider = asProvider(rawProvider);
-  if (!provider) return { error: "Couldn't disconnect. Try again." };
-  const { error } = await supabase.from("ai_connections").delete().eq("user_id", userId).eq("provider", provider);
-  return error ? { error: "Couldn't disconnect. Try again." } : { ok: true };
+  if (!userId || !sharedAiEnabled()) return { connected: false, shared: null };
+  const { data, error } = await supabase.rpc("shared_ai_used");
+  if (error) return { connected: false, shared: null };
+  const shared = { used: data ?? 0, limit: SHARED_DAILY_CALLS };
+  return { connected: true, status: shared.used < shared.limit ? "ok" : "error", shared };
 }
 
 export type Added = { id: string; url: string; title: string; tags: string[] };
 export type AddResult =
-  | { added: Added[]; skipped: { url: string; reason: string; duplicateId?: string }[]; aiDown?: string; switched?: AiSwitch }
+  | { added: Added[]; skipped: { url: string; reason: string; duplicateId?: string }[]; aiDown?: string }
   | { aiError: { reason: AiReason; error: string } }
   | Fail;
 
 /**
- * Auto-add (D-102): previews up to MAX_ADD links, tags them all with one call to the user's AI (guardrails in
+ * Auto-add (D-102): previews up to MAX_ADD links, tags them all with one AI call (guardrails in
  * pickBatch), saves them and links each to `parentId` (a website's own node, D-100). If the AI fails, nothing is saved,
  * unless `orphanIfAiDown`: then they're saved untagged and tagged later by `tagPending` (D-103).
  * shortcut: tags from title/description only, no page-text scrub; add it if tags miss the mark.
@@ -216,7 +97,7 @@ async function addInside(rawUrls:string[],opts:AddOptions):Promise<AddResult> {
   const context = (opts.context ?? "").slice(0, 500);
   const withImage = shots.flatMap((s, i) => (s ? [i] : []));
   const prompt = tagBatchPrompt(pages, existing, { examples: await recentExamples(supabase), context, withImage });
-  const res = await runJson(supabase, TAG_SYSTEM, prompt, (raw) => withVisuals(raw, fresh.length, existing), { images: shots.filter((s) => s !== null), maxTokens: 8000 });
+  const res = await runJson(supabase, TAG_SYSTEM, prompt, (raw) => withVisuals(raw, fresh.length, existing), { images: shots.filter((s) => s !== null) });
   checkOperation();
   const picked = res.ok ? res.value.tags : null;
   const visuals = res.ok ? res.value.visuals : [];
@@ -247,7 +128,7 @@ async function addInside(rawUrls:string[],opts:AddOptions):Promise<AddResult> {
       await supabase.from("item_links").insert({ source_id, target_id });
     }
   }
-  return failure ? { added, skipped, aiDown: failure.error } : { added, skipped, switched: res.ok ? res.switched : undefined };
+  return failure ? { added, skipped, aiDown: failure.error } : { added, skipped };
 }
 
 /** Tags plus the "visual" sentence per page (D-415); null when the tags are malformed. */
@@ -259,7 +140,7 @@ function withVisuals(raw: string, count: number, existing: string[]) {
 type Taggable = { id: string; url: string; title: string | null; description: string | null; site_name: string | null; thumb_path?: string | null; note?: string | null };
 
 /** Tags existing links with one AI call (guardrails in pickBatch) and logs the suggestion. Returns the ids it tagged. */
-async function tagExisting(supabase: Awaited<ReturnType<typeof createClient>>, items: Taggable[]): Promise<{ tagged: string[]; switched?: AiSwitch } | { aiError: { reason: AiReason; error: string } }> {
+async function tagExisting(supabase: Awaited<ReturnType<typeof createClient>>, items: Taggable[]): Promise<{ tagged: string[] } | { aiError: { reason: AiReason; error: string } }> {
   if (!items.length) return { tagged: [] };
   const { data: rows } = await supabase.from("tags").select("path").order("path").limit(400); // shortcut: same 400-tag limit as addWithAi
   const existing = (rows ?? []).map((r) => r.path);
@@ -268,7 +149,7 @@ async function tagExisting(supabase: Awaited<ReturnType<typeof createClient>>, i
   const shots = await Promise.all(items.map((i) => aiScreenshot(i.thumb_path ? thumbSrc(i.thumb_path) : null)));
   const withImage = shots.flatMap((s, i) => (s ? [i] : []));
   const prompt = tagBatchPrompt(pages, existing, { examples: await recentExamples(supabase), withImage });
-  const res = await runJson(supabase, TAG_SYSTEM, prompt, (raw) => withVisuals(raw, items.length, existing), { images: shots.filter((s) => s !== null), maxTokens: 8000 });
+  const res = await runJson(supabase, TAG_SYSTEM, prompt, (raw) => withVisuals(raw, items.length, existing), { images: shots.filter((s) => s !== null) });
   checkOperation();
   if (!res.ok) return { aiError: { reason: res.reason, error: res.message } };
   const { tags: picked, visuals } = res.value;
@@ -279,7 +160,7 @@ async function tagExisting(supabase: Awaited<ReturnType<typeof createClient>>, i
     tagged.push(item.id);
     await supabase.from("tag_suggestions").upsert({ item_id: item.id, suggested: picked[i], final: null, model: res.model });
   }
-  return { tagged, switched: res.switched };
+  return { tagged };
 }
 
 /**
@@ -290,7 +171,7 @@ export async function retagWithAi(itemId: string, operationId?: string) {
   const {supabase}=await session();
   return withWorkspaceOperation(supabase,"retag",operationId,()=>retagInside(itemId));
 }
-async function retagInside(itemId: string): Promise<{ tags: string[]; switched?: AiSwitch } | Fail> {
+async function retagInside(itemId: string): Promise<{ tags: string[] } | Fail> {
   checkOperation();
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
@@ -302,7 +183,7 @@ async function retagInside(itemId: string): Promise<{ tags: string[]; switched?:
   if (!res.tagged.length) return { error: "The AI couldn't find good tags for this one. Your tags are unchanged." };
   await supabase.from("items").update({ needs_tag: false }).eq("id", itemId);
   const { data: rows } = await supabase.from("item_tags").select("position,tags(path)").eq("item_id", itemId).order("position");
-  return { tags: (rows ?? []).flatMap((r) => (r.tags ? [r.tags.path] : [])), switched: res.switched };
+  return { tags: (rows ?? []).flatMap((r) => (r.tags ? [r.tags.path] : [])) };
 }
 
 // shortcut: per-server-instance memory like rateLimit, so the 5-minute backoff isn't shared across Vercel instances;
@@ -311,15 +192,15 @@ const pendingFailedAt = new Map<string, number>();
 
 /**
  * Tags links saved while the AI was down or found no tags (D-103, D-311), ADD_CHUNK at a time. Called when the workspace opens and when the device comes
- * back online; skips quietly while the AI has failed in the last 5 minutes, so a dead key isn't retried on every load.
+ * back online; skips quietly while the AI has failed in the last 5 minutes, so it isn't retried on every load.
  */
-export async function tagPending(): Promise<{ tagged: number; remaining: boolean; switched?: AiSwitch }> {
+export async function tagPending(): Promise<{ tagged: number; remaining: boolean }> {
   const { supabase, userId } = await session();
   const none = { tagged: 0, remaining: false };
   if (!userId) return none;
   const { data: items } = await supabase.from("items").select("id,url,title,description,site_name,thumb_path,note,item_tags(tag_id)").eq("needs_tag", true).limit(ADD_CHUNK);
   if (!items?.length) return none;
-  // Any AI will do: your keys first, then Pandora AI (runAi decides). After a failure, wait before trying again.
+  // After a failure, wait before trying again.
   if (Date.now() - (pendingFailedAt.get(userId) ?? 0) < 5 * 60_000) return { tagged: 0, remaining: true };
   if (!await sharedRateLimit(supabase, "ai-pending")) return { tagged: 0, remaining: true };
 
@@ -328,7 +209,7 @@ export async function tagPending(): Promise<{ tagged: number; remaining: boolean
   if ("aiError" in res) { pendingFailedAt.set(userId, Date.now()); return { tagged: 0, remaining: true }; }
   pendingFailedAt.delete(userId);
   await supabase.from("items").update({ needs_tag: false }).in("id", items.map((i) => i.id));
-  return { tagged: res.tagged.length, remaining: items.length === ADD_CHUNK, switched: res.switched };
+  return { tagged: res.tagged.length, remaining: items.length === ADD_CHUNK };
 }
 
 /**
@@ -336,7 +217,7 @@ export async function tagPending(): Promise<{ tagged: number; remaining: boolean
  * `skip` holds ids the AI already passed over this run, so the client's loop ends instead of retrying them.
  * shortcut: finds orphans by loading every item's tag ids; use a SQL view once libraries reach thousands of links.
  */
-export async function tagOrphans(skip: string[] = []): Promise<{ tagged: string[]; tried: string[]; remaining: number; switched?: AiSwitch } | { aiError: { reason: AiReason; error: string } } | Fail> {
+export async function tagOrphans(skip: string[] = []): Promise<{ tagged: string[]; tried: string[]; remaining: number } | { aiError: { reason: AiReason; error: string } } | Fail> {
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
   if (!await sharedRateLimit(supabase, "ai-orphans")) return { error: LIMIT_MESSAGE };
@@ -345,20 +226,20 @@ export async function tagOrphans(skip: string[] = []): Promise<{ tagged: string[
   const batch = orphans.slice(0, ADD_CHUNK);
   const res = await tagExisting(supabase, batch);
   if ("aiError" in res) return res;
-  return { tagged: res.tagged, tried: batch.map((i) => i.id), remaining: Math.max(0, orphans.length - ADD_CHUNK), switched: res.switched };
+  return { tagged: res.tagged, tried: batch.map((i) => i.id), remaining: Math.max(0, orphans.length - ADD_CHUNK) };
 }
 
 const SEARCH_LIMIT = 400; // shortcut: links shown to the AI per search; past this, a word-overlap prefilter picks them. Use embeddings when libraries get big.
 
 /**
- * AI search (D-154): your AI reads the library itself (title, tags, site, date, a little description per link) and
+ * AI search (D-154): the AI reads the library itself (title, tags, site, date, a little description per link) and
  * returns only the links that meet every part of the request. Ids never leave the server; the model sees numbers.
  */
-export async function smartSearch(query:string,operationId?:string):Promise<{ids:string[];reading:string;switched?:AiSwitch}|{error:string;cancelled?:true}> {
+export async function smartSearch(query:string,operationId?:string):Promise<{ids:string[];reading:string}|{error:string;cancelled?:true}> {
   const {supabase}=await session();
   return withWorkspaceOperation(supabase,"search",operationId,()=>searchInside(query));
 }
-async function searchInside(query:string):Promise<{ids:string[];reading:string;switched?:AiSwitch}|{error:string}> {
+async function searchInside(query:string):Promise<{ids:string[];reading:string}|{error:string}> {
   checkOperation();
   const { supabase, userId } = await session();
   if (!userId) return { error: "Your session expired. Sign in again." };
@@ -390,11 +271,11 @@ async function searchInside(query:string):Promise<{ids:string[];reading:string;s
     const score = (l: (typeof links)[number]) => words.filter((w) => `${l.title} ${l.tags.join(" ")} ${l.description ?? ""} ${l.visual ?? ""} ${l.colours.join(" ")}`.toLowerCase().includes(w.slice(0, 5))).length;
     links = links.map((l) => [l, score(l)] as const).sort((a, b) => b[1] - a[1]).slice(0, SEARCH_LIMIT).map(([l]) => l); // stable: newest first among ties
   }
-  const res = await runJson(supabase, SEARCH_SYSTEM, searchPrompt(q, links, new Date().toISOString().slice(0, 10)), (raw) => parseSearch(raw, links.length), { maxTokens: 6000 });
+  const res = await runJson(supabase, SEARCH_SYSTEM, searchPrompt(q, links, new Date().toISOString().slice(0, 10)), (raw) => parseSearch(raw, links.length));
   checkOperation();
   if (!res.ok) return { error: `${res.message} The regular search still works.` };
   const result={ids:res.value.matches.map(n=>links[n].id),reading:res.value.reading};
   const operation=currentOperation();
   if(operation)try {await operation.admin.rpc("put_search_cache",{p_user:userId,p_key:cacheKey,p_result:result});} catch { /* A cache outage must not discard a completed answer. */ }
-  return { ...result, switched: res.switched };
+  return result;
 }

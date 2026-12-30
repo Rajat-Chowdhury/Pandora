@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { type AiStatus } from "@/app/app/ai-actions";
 import { loadAiStatus, readAiStatus } from "@/lib/ai-status-cache";
 import { AiUsageSkeleton } from "@/components/ai-usage-skeleton";
-import { activeOwnAi, OwnAiActive } from "@/components/own-ai-active";
 import { aiAllowance } from "@/lib/ai-usage";
 
 export function AiUsageBalance({ account }: { account: string }) {
@@ -18,10 +17,8 @@ export function AiUsageBalance({ account }: { account: string }) {
     return () => { current = false; window.removeEventListener("focus", refresh); window.removeEventListener("online", refresh); };
   }, [account]);
   const allowance = aiAllowance(status?.shared ?? null);
-  const own = status && activeOwnAi(status);
   return <section aria-label="Your daily AI allowance" aria-busy={status === undefined} className="space-y-2 rounded-xl border bg-subtle/30 p-4">
     <h3 className="text-sm font-medium">Pandora AI</h3>
-    {own && <OwnAiActive provider={own.provider} />}
     {status === undefined ? <AiUsageSkeleton /> : allowance ? <>
       <p role="status" className="text-sm tabular-nums">{allowance.remaining} of {allowance.limit} uses left today</p>
       <div role="meter" aria-label="AI uses remaining" aria-valuemin={0} aria-valuemax={allowance.limit} aria-valuenow={allowance.remaining} className="h-1.5 overflow-hidden rounded-full bg-subtle"><div className="h-full" style={{ width: `${allowance.fraction * 100}%`, background: "var(--brand-gradient)" }} /></div>

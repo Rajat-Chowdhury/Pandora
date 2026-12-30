@@ -5,7 +5,7 @@ test("profile ring shows real allowance, warns when low and refreshes on opening
   await page.route(/\/tokens(\/workspace)?(\?.*)?$/, async route => {
     if (!route.request().headers()["next-action"]) return route.continue();
     const response = await route.fetch();
-    const body = (await response.text()).replaceAll('"connected":false,"shared":null', `"connected":true,"status":"ok","connections":[],"shared":{"used":${used},"limit":60}`);
+    const body = (await response.text()).replaceAll('"connected":false,"shared":null', `"connected":true,"status":"ok","shared":{"used":${used},"limit":60}`);
     await route.fulfill({ response, body });
   });
   await page.goto("/tokens#workspace");
@@ -26,7 +26,7 @@ test("profile ring shows real allowance, warns when low and refreshes on opening
   await expect(page.getByText("0 of 60 uses left today", { exact: true })).toBeVisible();
   await expect(page.getByText("Pandora AI usage has run out for today.", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Choose AI", exact: true }).click();
+  await page.getByRole("button", { name: "Use my AI app", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Settings", exact: true })).toBeVisible();
   await page.unrouteAll({ behavior: "wait" });
 });

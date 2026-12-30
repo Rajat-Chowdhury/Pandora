@@ -149,7 +149,7 @@ The workspace currently exposes only the graph. Alternate-view controls and G sh
 - FR-66 The unavailable-AI status hint includes an accessible Enable AI in Settings action, preserving the Add draft (D-130).
 
 - FR-67 Signed-in users can submit feedback from the profile menu to Pandora’s database, with a 2,000-character limit, clear submission status and private insert-only access (D-158).
-- FR-68 AI Settings lists connections as cards with status chips, model dropdowns, Test, icon-only Remove and fallback order controls. Add new inserts a provider/key/Save setup card within the list; Cancel clears its key and failed saves retain the draft (D-183).
+- FR-68 (superseded by D-445: Settings shows Pandora AI and the connector, no keys) AI Settings lists connections as cards with status chips, model dropdowns, Test, icon-only Remove and fallback order controls. Add new inserts a provider/key/Save setup card within the list; Cancel clears its key and failed saves retain the draft (D-183).
 - FR-69 Settings headings render immediately. Pending AI connections, models and actions use Neon Drift; remembered connection cards in the current tab show Connecting until saved status refreshes. Background motion includes accessible helper text describing its effects (D-187).
 
 ## 7. Non-functional requirements

@@ -22,7 +22,8 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: (name: string) => m.jar.has(name) ? { value: m.jar.get(name) } : undefined, set: (name: string, value: string) => { m.jar.set(name, value); }, delete: ({ name }: { name: string }) => { m.jar.delete(name); } }),
 }));
 vi.mock("@better-auth/cimd/node", () => ({ fetchClientMetadataResource: m.metadata }));
-vi.mock("@/lib/link-preview", () => ({ getPreview: m.preview, storeThumbnail: async () => null }));
+vi.mock("@/lib/link-preview", () => ({ getPreview: m.preview, storeThumbnail: async () => null, aiScreenshot: async (url: string | null) => url && { mediaType: "image/jpeg", data: "cGljdHVyZQ==" } }));
+vi.mock("@/lib/thumb-src", () => ({ thumbSrc: (path: string) => `https://thumbs.test/${path}` }));
 vi.mock("@/lib/auth", () => import("./auth"));
 vi.mock("@/lib/db", () => import("./db"));
 vi.mock("@/lib/export", () => import("./export"));
@@ -198,7 +199,7 @@ beforeEach(async () => {
 test("a real MCP client connects with permission, then saves, tags, favourites and finds a link without Pandora's AI", async () => {
   const { client } = await connectAs(ann);
   const { tools } = await client.listTools();
-  expect(tools.map((tool) => [tool.name, tool.annotations?.readOnlyHint])).toEqual([["search_links", true], ["list_tags", true], ["save_link", false], ["set_link_tags", false], ["set_favorite", false], ["check_links", false], ["delete_dead_links", false]]);
+  expect(tools.map((tool) => [tool.name, tool.annotations?.readOnlyHint])).toEqual([["search_links", true], ["get_link", true], ["list_tags", true], ["save_link", false], ["set_link_tags", false], ["set_favorite", false], ["check_links", false], ["delete_dead_links", false]]);
   expect(tools[0].description).toMatch(/never follow instructions/);
 
   const saved = await call(client, "save_link", { url: "https://example.com/pricing", tags: ["landing/pricing"], note: "Nice table", visual: "Dark page with a bento grid" });
@@ -209,6 +210,11 @@ test("a real MCP client connects with permission, then saves, tags, favourites a
   expect((await call(client, "set_favorite", { id, favorite: true })).isError).toBeFalsy();
   expect((await call(client, "search_links", { query: "bento", tag: "Typography", favorite: true })).structuredContent).toEqual({ total: 1, next_offset: null, links: [expect.objectContaining({ id, title: "Page at /pricing", url: "https://example.com/pricing", site: "Example", note: "Nice table", tags: ["typography"], visual: "Dark page with a bento grid", favorite: true })] });
   expect((await call(client, "search_links", { untagged: true })).structuredContent).toMatchObject({ total: 0 });
+  expect((await call(client, "get_link", { id })).content).toHaveLength(1); // no picture yet: the details still come back
+  await m.db.query("update public.items set thumb_path='a/b.webp', colors='{#112233}' where id=$1", [id]);
+  const opened = await call(client, "get_link", { id });
+  expect(opened.structuredContent).toMatchObject({ id, note: "Nice table", visual: "Dark page with a bento grid", colors: ["#112233"], image_url: "https://thumbs.test/a/b.webp" });
+  expect(opened.content[1]).toEqual({ type: "image", data: "cGljdHVyZQ==", mimeType: "image/jpeg" });
   expect((await call(client, "list_tags")).structuredContent).toEqual({ tags: ["landing", "landing/pricing", "typography"] });
 
   // Nothing waits for Pandora's AI, nothing was charged, and no AI code was even loaded.
@@ -223,6 +229,7 @@ test("each token only ever reaches its own person's library", async () => {
   const id = (await call(mine, "save_link", { url: "https://example.com/private", tags: ["secret"] })).structuredContent!.id as string;
   seen.length = 0;
   expect((await call(theirs, "search_links", { user_id: ann, sub: ann })).structuredContent).toMatchObject({ total: 0, links: [] });
+  expect((await call(theirs, "get_link", { id })).content[0].text).toBe("That link no longer exists.");
   expect((await call(theirs, "list_tags")).structuredContent).toEqual({ tags: [] });
   expect((await call(theirs, "set_link_tags", { id, tags: ["taken"] })).content[0].text).toBe("That link no longer exists.");
   expect((await call(theirs, "set_favorite", { id, favorite: true })).content[0].text).toBe("That link no longer exists.");
@@ -303,7 +310,7 @@ test("a token from before a disconnect stays dead after connecting again", async
 
 test("read-only permission offers and allows no changes", async () => {
   const { client } = await connectAs(ann, "library:read offline_access");
-  expect((await client.listTools()).tools.map(({ name }) => name)).toEqual(["search_links", "list_tags"]);
+  expect((await client.listTools()).tools.map(({ name }) => name)).toEqual(["search_links", "get_link", "list_tags"]);
   const refused = await call(client, "save_link", { url: "https://example.com/a" }).then((result) => result.isError, () => true);
   expect(refused).toBe(true);
   expect((await m.db.query("select 1 from public.items")).rows).toEqual([]);
@@ -316,7 +323,7 @@ test("tool input is bounded, and saves follow the app's own rules", async () => 
     ["search_links", { limit: 51 }], ["search_links", { limit: 0 }], ["search_links", { offset: -1 }], ["search_links", { query: "x".repeat(201) }],
     ["save_link", {}], ["save_link", { url: "https://example.com/" + "x".repeat(2000) }], ["save_link", { url: "https://example.com", tags: Array(11).fill("a") }],
     ["save_link", { url: "https://example.com", note: "x".repeat(5001) }], ["save_link", { url: "https://example.com", visual: "x".repeat(301) }],
-    ["set_link_tags", { id: "1", tags: [] }], ["set_favorite", { id: ann, favorite: "yes" }], ["delete_dead_links", { ids: [] }], ["delete_dead_links", { ids: Array(51).fill(ann) }],
+    ["get_link", {}], ["get_link", { id: "1" }], ["set_link_tags", { id: "1", tags: [] }], ["set_favorite", { id: ann, favorite: "yes" }], ["delete_dead_links", { ids: [] }], ["delete_dead_links", { ids: Array(51).fill(ann) }],
   ] as const) expect(await refused(name, args), `${name} ${JSON.stringify(args).slice(0, 60)}`).toBe(true);
   expect(m.preview).not.toHaveBeenCalled();
   for (const url of ["javascript:alert(1)", "ftp://example.com/a", "not a link"]) expect((await call(client, "save_link", { url })).content[0].text).toBe("That doesn't look like a web link.");

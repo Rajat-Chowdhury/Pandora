@@ -6,6 +6,7 @@ People paste `https://<site>/api/mcp` into Claude (Settings, Connectors, Add cus
 | Tool | Does | Needs |
 |---|---|---|
 | `search_links` | Search or list links, 50 at most per page | `library:read` |
+| `get_link` | One link with its picture (512px), description, note, look and colours, for use in a project | `library:read` |
 | `list_tags` | Every tag path | `library:read` |
 | `save_link` | Save a link with the title, note, tags and look the app supplies | `library:write` |
 | `set_link_tags` | Replace a link's tags | `library:write` |

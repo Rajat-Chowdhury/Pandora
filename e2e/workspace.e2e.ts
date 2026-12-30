@@ -439,31 +439,6 @@ test("view toggle, frosted profile menu and motion setting work", async ({ page 
 });
 
 
-test("AI provider uses the shared dark dropdown with keyboard selection", async ({ page }) => {
-  await page.goto("/tokens#workspace");
-  await page.getByRole("button", { name: "Open profile menu" }).click();
-  await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
-  await page.getByText("Advanced: use your own AI key", { exact: true }).click();
-  await page.getByRole("dialog", { name: "Settings", exact: true }).getByRole("button", { name: "Add new", exact: true }).click();
-  const provider = page.getByRole("combobox", { name: "Provider", exact: true });
-  await provider.click();
-  const list = page.getByRole("listbox");
-  await expect(list).toBeVisible();
-  await expect(list).toHaveClass(/workspace-menu/);
-  await expect(page.getByRole("option", { name: "Gemini", exact: true })).toBeFocused();
-  await page.keyboard.press("ArrowDown");
-  await expect(page.getByRole("option", { name: "OpenAI", exact: true })).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(provider).toHaveText("OpenAI");
-  await expect(provider).toBeFocused();
-  await provider.click();
-  await page.keyboard.press("Escape");
-  await expect(provider).toBeFocused();
-  await expect(page.getByRole("dialog", { name: "Settings", exact: true })).toBeVisible();
-  await expect(page.locator("#ai-provider")).toHaveJSProperty("tagName", "BUTTON");
-});
-
-
 test("force controls live in a collapsed keyboard-accessible Advanced section", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await showDock(page);
@@ -602,7 +577,7 @@ test("the AI hint opens Settings without losing the Add draft", async ({ page })
   await status.focus();
   await status.press("Enter");
   const hint = page.getByRole("dialog", { name: "AI connection", exact: true });
-  await hint.getByRole("button", { name: "Enable AI in Settings", exact: true }).click();
+  await hint.getByRole("button", { name: "See AI in Settings", exact: true }).click();
   const settings = page.getByRole("dialog", { name: "Settings", exact: true });
   await expect(settings).toBeVisible();
   await settings.getByRole("button", { name: "Close", exact: true }).click();
@@ -648,14 +623,6 @@ test("new AI connection card and search stay usable", async ({ page }) => {
   await expect(search).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await search.hover();
   await expect(search).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  await page.getByRole("button", { name: "Open profile menu" }).click();
-  await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
-  await page.getByText("Advanced: use your own AI key", { exact: true }).click();
-  await page.getByRole("button", { name: "Add new", exact: true }).click();
-  const provider = await page.getByRole("combobox", { name: "Provider", exact: true }).boundingBox();
-  const key = await page.getByLabel("API key", { exact: true }).boundingBox();
-  expect(provider!.height).toBe(key!.height);
-  expect(key!.y).toBeGreaterThan(provider!.y + provider!.height);
 });
 
 test("AI offline notice opens Settings and stays dismissed during search", async ({ page }) => {
