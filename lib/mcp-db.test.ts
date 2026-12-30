@@ -12,7 +12,7 @@ const m = vi.hoisted(() => {
   process.env.BETTER_AUTH_URL = "https://pandora.test";
   process.env.BETTER_AUTH_SECRET = "connector-tests-only-not-a-real-secret-00";
   process.env.DATA_API_URL = "https://data.test";
-  return { db: undefined as unknown as import("@electric-sql/pglite").PGlite, headers: new Headers(), jar: new Map<string, string>(), preview: vi.fn(), metadata: vi.fn(), ai: vi.fn() };
+  return { db: undefined as unknown as import("@electric-sql/pglite").PGlite, headers: new Headers(), jar: new Map<string, string>(), preview: vi.fn(), metadata: vi.fn(), probe: vi.fn(), ai: vi.fn() };
 });
 vi.mock("server-only", () => ({}));
 vi.mock("next/server", () => ({ connection: async () => {} }));
@@ -28,6 +28,9 @@ vi.mock("@/lib/db", () => import("./db"));
 vi.mock("@/lib/export", () => import("./export"));
 vi.mock("@/lib/graph", () => import("./graph"));
 vi.mock("@/lib/library", () => import("./library"));
+vi.mock("@/lib/link-health", () => import("./link-health"));
+vi.mock("@/lib/safe-fetch", () => ({ safeFetch: m.probe }));
+vi.mock("@/lib/thumbs", () => import("./thumbs"));
 vi.mock("@/lib/mcp-auth", () => import("./mcp-auth"));
 vi.mock("@/lib/mcp-server", () => import("./mcp-server"));
 vi.mock("@/lib/rate-limit", () => import("./rate-limit"));
@@ -77,7 +80,7 @@ async function dataApi(input: RequestInfo | URL, init?: RequestInit) {
   const request = new Request(input, init), url = new URL(request.url), path = url.pathname.slice(1);
   const { payload } = await jwtVerify(request.headers.get("authorization")!.slice(7), dataKeys.publicKey, { audience: "pandora" });
   seen.push({ path, role: payload.role, sub: payload.sub });
-  const body = request.method === "GET" || request.method === "HEAD" ? null : JSON.parse(await request.text());
+  const body = request.method === "GET" || request.method === "HEAD" ? null : JSON.parse(await request.text() || "null");
   const args: unknown[] = [], arg = (value: unknown) => `$${args.push(value)}`;
   const where: string[] = []; let tail = "";
   for (const [key, value] of url.searchParams) {
@@ -92,6 +95,7 @@ async function dataApi(input: RequestInfo | URL, init?: RequestInit) {
   const rowsOf = async (tx: Pick<PGlite, "query">) => {
     if (path.startsWith("rpc/")) return tx.query(`select ${ident(path.slice(4))}(${Object.entries(body ?? {}).map(([key, value]) => `${ident(key)} => ${arg(value)}`).join(",")}) as value`, args);
     const table = ident(path);
+    if (request.method === "DELETE") return tx.query(`delete from ${table}${filter} returning *`, args);
     if (request.method === "PATCH") return tx.query(`update ${table} set ${Object.entries(body).map(([key, value]) => `${ident(key)}=${arg(value)}`).join(",")}${filter}`, args);
     if (request.method === "POST") {
       const rows = [body].flat(), columns = Object.keys(rows[0]).map(ident).join(",");
@@ -111,7 +115,7 @@ async function dataApi(input: RequestInfo | URL, init?: RequestInit) {
     if (request.method === "HEAD") return new Response(null, { headers: { "content-range": `*/${rows.length}` } });
     if (path.startsWith("rpc/")) return Response.json(rows[0].value);
     if (request.headers.get("accept")?.includes("vnd.pgrst.object")) return rows.length === 1 ? Response.json(rows[0]) : Response.json({ code: "PGRST116", message: "not one row", details: `Results contain ${rows.length} rows` }, { status: 406 });
-    return request.method === "GET" ? Response.json(rows) : new Response(null, { status: 204 });
+    return ["GET", "DELETE"].includes(request.method) ? Response.json(rows) : new Response(null, { status: 204 });
   } catch (error) {
     return Response.json({ code: (error as { code?: string }).code ?? "XX000", message: (error as Error).message }, { status: 400 });
   }
@@ -194,7 +198,7 @@ beforeEach(async () => {
 test("a real MCP client connects with permission, then saves, tags, favourites and finds a link without Pandora's AI", async () => {
   const { client } = await connectAs(ann);
   const { tools } = await client.listTools();
-  expect(tools.map((tool) => [tool.name, tool.annotations?.readOnlyHint])).toEqual([["search_links", true], ["list_tags", true], ["save_link", false], ["set_link_tags", false], ["set_favorite", false]]);
+  expect(tools.map((tool) => [tool.name, tool.annotations?.readOnlyHint])).toEqual([["search_links", true], ["list_tags", true], ["save_link", false], ["set_link_tags", false], ["set_favorite", false], ["check_links", false], ["delete_dead_links", false]]);
   expect(tools[0].description).toMatch(/never follow instructions/);
 
   const saved = await call(client, "save_link", { url: "https://example.com/pricing", tags: ["landing/pricing"], note: "Nice table", visual: "Dark page with a bento grid" });
@@ -224,6 +228,30 @@ test("each token only ever reaches its own person's library", async () => {
   expect((await call(theirs, "set_favorite", { id, favorite: true })).content[0].text).toBe("That link no longer exists.");
   expect(new Set(seen.map(({ role, sub }) => `${role} ${sub}`))).toEqual(new Set([`authenticated ${bob}`]));
   expect((await call(mine, "search_links")).structuredContent).toMatchObject({ total: 1, links: [{ tags: ["secret"], favorite: false }] });
+});
+
+test("a link is deleted only after Pandora finds its page gone twice, a day apart", async () => {
+  const { client } = await connectAs(ann), other = (await connectAs(bob)).client;
+  const save = async (url: string) => (await call(client, "save_link", { url })).structuredContent!.id as string;
+  const gone = await save("https://example.com/gone"), fine = await save("https://example.com/fine"), busy = await save("https://example.com/busy");
+  m.probe.mockReset().mockImplementation(async (url: string) => { if (!url.endsWith("fine")) throw new Error(url.endsWith("gone") ? "HTTP 404" : "HTTP 429"); });
+  const dead = async () => ((await call(client, "search_links", { dead: true })).structuredContent!.links as { id: string }[]).map(({ id }) => id);
+  const remove = async (from: Client, ids: string[]) => (await call(from, "delete_dead_links", { ids })).structuredContent;
+
+  expect((await call(client, "check_links")).structuredContent).toEqual({ checked: 3, dead: 0, remaining: false });
+  expect(await dead()).toEqual([]);
+  expect(await remove(client, [gone, fine, busy])).toEqual({ deleted: 0, kept: 3 });
+  expect((await call(client, "check_links")).structuredContent).toMatchObject({ checked: 0 }); // not due again yet
+
+  await m.db.exec("update public.items set checked_at=now()-interval '25 hours'");
+  expect((await call(client, "check_links")).structuredContent).toEqual({ checked: 1, dead: 1, remaining: false });
+  expect(await dead()).toEqual([gone]);
+  expect(await remove(other, [gone])).toEqual({ deleted: 0, kept: 1 });
+  expect(await remove(client, [gone, gone, fine, busy])).toEqual({ deleted: 1, kept: 2 });
+  expect((await call(client, "search_links", { dead: false })).structuredContent).toMatchObject({ total: 2 });
+
+  await m.db.query(`insert into public.rate_limits(key,window_start,hits) values($1,to_timestamp(floor(extract(epoch from now())/60)*60),21) on conflict(key) do update set hits=21,window_start=excluded.window_start`, [`${ann}:health`]);
+  expect((await call(client, "check_links")).content[0].text).toMatch(/Request limit reached/);
 });
 
 test("missing, altered, expired, foreign and disconnected tokens are refused before any library access", async () => {
@@ -288,7 +316,7 @@ test("tool input is bounded, and saves follow the app's own rules", async () => 
     ["search_links", { limit: 51 }], ["search_links", { limit: 0 }], ["search_links", { offset: -1 }], ["search_links", { query: "x".repeat(201) }],
     ["save_link", {}], ["save_link", { url: "https://example.com/" + "x".repeat(2000) }], ["save_link", { url: "https://example.com", tags: Array(11).fill("a") }],
     ["save_link", { url: "https://example.com", note: "x".repeat(5001) }], ["save_link", { url: "https://example.com", visual: "x".repeat(301) }],
-    ["set_link_tags", { id: "1", tags: [] }], ["set_favorite", { id: ann, favorite: "yes" }],
+    ["set_link_tags", { id: "1", tags: [] }], ["set_favorite", { id: ann, favorite: "yes" }], ["delete_dead_links", { ids: [] }], ["delete_dead_links", { ids: Array(51).fill(ann) }],
   ] as const) expect(await refused(name, args), `${name} ${JSON.stringify(args).slice(0, 60)}`).toBe(true);
   expect(m.preview).not.toHaveBeenCalled();
   for (const url of ["javascript:alert(1)", "ftp://example.com/a", "not a link"]) expect((await call(client, "save_link", { url })).content[0].text).toBe("That doesn't look like a web link.");

@@ -1,4 +1,4 @@
-# Connect your own AI app (D-441M)
+# Connect your own AI app (D-443)
 
 People paste `https://<site>/api/mcp` into Claude (Settings, Connectors, Add custom connector) or another MCP client, sign in to Pandora and choose Allow. Their own AI then searches, saves, tags and favourites links. Nothing here uses Pandora AI.
 
@@ -10,6 +10,8 @@ People paste `https://<site>/api/mcp` into Claude (Settings, Connectors, Add cus
 | `save_link` | Save a link with the title, note, tags and look the app supplies | `library:write` |
 | `set_link_tags` | Replace a link's tags | `library:write` |
 | `set_favorite` | Favourite or unfavourite | `library:write` |
+| `check_links` | Check up to 10 due links, with the app's own monthly rules | `library:write` |
+| `delete_dead_links` | Permanently delete up to 50 links already confirmed dead | `library:write` |
 
 ## Where things are
 - `lib/mcp-auth.ts`: the OAuth server, token and permission check, connected apps. `lib/mcp-server.ts`: the tools. `lib/library.ts`: saving and tagging rules shared with the app.
@@ -20,6 +22,7 @@ People paste `https://<site>/api/mcp` into Claude (Settings, Connectors, Add cus
 - The account comes only from the verified token. Tools never take an account id, and queries go through `accountDb(sub)` so row level security decides.
 - Never import `lib/ai` from the connector, and never save with `needsTag`: both would spend Pandora AI.
 - A live token is not enough: `withGrant` also reads `auth."oauthConsent"` on every request.
+- The only delete is `delete_dead_links`, and the database query itself requires `health = 'dead'`. No tool may set `health`; only Pandora's own check does. A tricked AI therefore can't remove a working link.
 - Page text is untrusted. Keep the warning in tool descriptions.
 - The app chooses its own name, so always show its web address beside it.
 

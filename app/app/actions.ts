@@ -1,12 +1,9 @@
 "use server";
 
 import { withWorkspaceOperation } from "@/lib/workspace-operation";
-import { previewLinkFor, saveItemFor, setFavoriteFor, setItemTagsFor, type LinkPreview, type SaveInput } from "@/lib/library";
-import { classifyProbe, isDue, nextHealth, type Health } from "@/lib/link-health";
+import { checkLinksFor, deleteItemsFor, previewLinkFor, saveItemFor, setFavoriteFor, setItemTagsFor, type LinkPreview, type SaveInput } from "@/lib/library";
 import { sharedRateLimit, LIMIT_MESSAGE } from "@/lib/rate-limit";
-import { safeFetch } from "@/lib/safe-fetch";
 import { createClient } from "@/lib/db";
-import { removeThumbs } from "@/lib/thumbs";
 import { rootColor, slugifyTagPath, tagAncestors } from "@/lib/tags";
 
 type Fail = { error: string };
@@ -31,14 +28,7 @@ export async function saveItem(input: SaveInput): Promise<{ id: string } | (Fail
 /** Deletes links and their thumbnails: Undo after an add, or Delete on a card. RLS limits it to the caller's own. */
 export async function deleteItems(ids: string[]): Promise<{ deleted: number } | Fail> {
   const { supabase, userId } = await session();
-  if (!userId) return { error: "Your session expired. Sign in again." };
-  if (!ids.length || ids.length > 500) return { error: "Nothing to delete." };
-  if (!await sharedRateLimit(supabase,"save")) return { error: LIMIT_MESSAGE };
-  const { data, error } = await supabase.from("items").delete().in("id", ids).select("thumb_path");
-  if (error) return { error: "Couldn't delete. Try again." };
-  const thumbs = (data ?? []).flatMap((i) => (i.thumb_path ? [i.thumb_path] : []));
-  await removeThumbs(supabase, thumbs); // links and tags go with the items (on delete cascade)
-  return { deleted: data?.length ?? 0 };
+  return deleteItemsFor(supabase, userId, ids);
 }
 
 /** Detail panel edits: title and note. RLS limits it to your own links. */
@@ -101,28 +91,8 @@ export async function setItemTags(itemId: string, tags: string[]): Promise<{ ok:
  */
 export async function checkLinks(): Promise<{ checked: number; dead: number; remaining: boolean }> {
   const { supabase, userId } = await session();
-  const none = { checked: 0, dead: 0, remaining: false };
-  if (!userId || !await sharedRateLimit(supabase, "health")) return none;
-  const { data } = await supabase.from("items").select("id,url,health,checked_at").order("checked_at", { ascending: true, nullsFirst: true }).limit(200);
-  const due = (data ?? []).filter((i) => isDue(i.health as Health, i.checked_at)).slice(0, 10);
-  if (!due.length) return none;
-
-  const now = Date.now();
-  const checked_at = new Date(now).toISOString();
-  const results = await Promise.all(
-    due.map(async (i) => {
-      let err: unknown = null;
-      try {
-        await safeFetch(i.url, { maxBytes: 65_536, timeoutMs: 8000, accept: "text/html,*/*;q=0.8" }); // the first 64 KB is proof enough
-      } catch (e) {
-        err = e;
-      }
-      const health = nextHealth(i.health as Health, classifyProbe(err), i.checked_at ? now - Date.parse(i.checked_at) : Infinity);
-      await supabase.from("items").update({ health, checked_at }).eq("id", i.id);
-      return health;
-    }),
-  );
-  return { checked: due.length, dead: results.filter((h) => h === "dead").length, remaining: due.length === 10 };
+  const res = await checkLinksFor(supabase, userId);
+  return "error" in res ? { checked: 0, dead: 0, remaining: false } : res;
 }
 
 const TAG_FAIL = { error: "Couldn't change that tag. Try again." };

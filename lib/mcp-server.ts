@@ -3,7 +3,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod";
 import { accountDb, type Db } from "@/lib/db";
 import { searchItems, type GraphItem } from "@/lib/graph";
-import { loadItems, previewLinkFor, saveItemFor, setFavoriteFor, setItemTagsFor } from "@/lib/library";
+import { checkLinksFor, deleteItemsFor, loadItems, previewLinkFor, saveItemFor, setFavoriteFor, setItemTagsFor } from "@/lib/library";
 import { LIMIT_MESSAGE, sharedRateLimit } from "@/lib/rate-limit";
 import type { Grant } from "@/lib/mcp-auth";
 import { slugifyTagPath } from "@/lib/tags";
@@ -20,11 +20,11 @@ const failure = (text: string) => ({ content: [{ type: "text" as const, text }],
 
 const compact = (item: GraphItem) => ({
   id: item.id, title: item.title, url: item.url, site: item.host, note: item.note ?? null, tags: item.tags,
-  visual: item.visual ?? null, colors: item.colors ?? [], favorite: Boolean(item.favorite), saved_at: item.added ?? null,
+  visual: item.visual ?? null, colors: item.colors ?? [], favorite: Boolean(item.favorite), dead: item.health === "dead", saved_at: item.added ?? null,
 });
 
 /**
- * One person's library as MCP tools (D-441M). The account comes from the verified token, never from a tool's input, and
+ * One person's library as MCP tools (D-443). The account comes from the verified token, never from a tool's input, and
  * every query runs under row level security. The person's own AI does the thinking: nothing here may import lib/ai.
  */
 export function libraryServer({ userId, canWrite }: Grant) {
@@ -52,11 +52,12 @@ export function libraryServer({ userId, canWrite }: Grant) {
       tag: z.string().trim().max(120).optional().describe("Only links with this tag or a tag nested under it."),
       favorite: z.boolean().optional().describe("true for favourites only, false for the rest."),
       untagged: z.boolean().optional().describe("true for links without any tag."),
+      dead: z.boolean().optional().describe("true for links whose page Pandora has confirmed is gone."),
       limit: z.number().int().min(1).max(50).default(20),
       offset: z.number().int().min(0).max(10_000).default(0).describe("Use next_offset from the previous page."),
     }),
     annotations: reads,
-  }, ({ query, tag, favorite, untagged, limit, offset }) => run(async (supabase) => {
+  }, ({ query, tag, favorite, untagged, dead, limit, offset }) => run(async (supabase) => {
     const branch = tag && slugifyTagPath(tag);
     // shortcut: filters the whole library (capped at 1,000 links) in memory, move to SQL if the cap grows.
     const items = await loadItems(supabase);
@@ -64,7 +65,8 @@ export function libraryServer({ userId, canWrite }: Grant) {
     const found = items.filter((item) => (!matches || matches.has(item.id))
       && (!tag || item.tags.some((path) => path === branch || path.startsWith(`${branch}/`)))
       && (favorite === undefined || Boolean(item.favorite) === favorite)
-      && (untagged === undefined || (item.tags.length === 0) === untagged)).reverse();
+      && (untagged === undefined || (item.tags.length === 0) === untagged)
+      && (dead === undefined || (item.health === "dead") === dead)).reverse();
     const next = offset + limit;
     return result({ total: found.length, links: found.slice(offset, next).map(compact), next_offset: next < found.length ? next : null });
   }));
@@ -128,6 +130,28 @@ export function libraryServer({ userId, canWrite }: Grant) {
     if (error || !data) return failure(error ? "Couldn't update that. Try again." : "That link no longer exists.");
     const saved = await setFavoriteFor(supabase, userId, item, favorite);
     return "error" in saved ? failure(saved.error) : result({ id: item, favorite });
+  }));
+
+  server.registerTool("check_links", {
+    title: "Check for dead links",
+    description: "Check up to 10 saved links that are due (each at most monthly) and record whether their pages still exist. Call again while remaining is true. A page must be missing twice, at least a day apart, before its link counts as dead, so a first failure is not listed yet. Then use search_links with dead: true to see them.",
+    inputSchema: z.object({}),
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  }, () => run(async (supabase) => {
+    const checked = await checkLinksFor(supabase, userId);
+    return "error" in checked ? failure(checked.error) : result(checked);
+  }));
+
+  // Page text could trick an AI into deleting, so this only ever reaches links Pandora itself confirmed dead.
+  server.registerTool("delete_dead_links", {
+    title: "Delete dead links",
+    description: "Permanently delete saved links whose pages Pandora has confirmed are gone, with their notes and tags. This can't be undone: first show the person the links from search_links with dead: true, and only pass the ids they agree to. Links that aren't confirmed dead are kept.",
+    inputSchema: z.object({ ids: z.array(id).min(1).max(50) }),
+    annotations: changes,
+  }, ({ ids }) => run(async (supabase) => {
+    const wanted = [...new Set(ids)];
+    const removed = await deleteItemsFor(supabase, userId, wanted, true);
+    return "error" in removed ? failure(removed.error) : result({ deleted: removed.deleted, kept: wanted.length - removed.deleted });
   }));
 
   return server;

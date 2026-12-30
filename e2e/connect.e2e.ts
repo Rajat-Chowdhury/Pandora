@@ -8,7 +8,8 @@ for (const width of [375, 1280]) test(`the permission page is clear and keyboard
   await expect(page.getByRole("heading", { level: 1, name: "Connect Claude?" })).toBeVisible();
   await expect(page.getByText("claude.ai wants to use your Pandora library as designer@example.com.")).toBeVisible();
   await expect(page.getByText("Save links, and change tags and favourites")).toBeVisible();
-  await expect(page.getByText("Delete links")).toBeVisible();
+  await expect(page.getByText("Check for dead links and delete them")).toBeVisible();
+  await expect(page.getByText("Delete links that still work")).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("connect.png"), fullPage: true });
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Pandora home" })).toBeFocused();

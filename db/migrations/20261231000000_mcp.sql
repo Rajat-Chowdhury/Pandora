@@ -1,4 +1,4 @@
--- D-441M: people connect their own AI app to their library (docs/MCP.md). Better Auth owns these tables through
+-- D-443: people connect their own AI app to their library (docs/MCP.md). Better Auth owns these tables through
 -- DATABASE_URL; no API role is granted access. Lists are jsonb because that is how its Postgres adapter writes them.
 create table auth.jwks(
   id uuid primary key default gen_random_uuid(),

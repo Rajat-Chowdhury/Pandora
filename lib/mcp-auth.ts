@@ -39,7 +39,7 @@ const create = () => betterAuth({
 
 let instance: ReturnType<typeof create> | undefined;
 /**
- * The connector's OAuth server (D-441M). Separate from sign-in's `auth`, and only created on first use, so sign-in gains
+ * The connector's OAuth server (D-443). Separate from sign-in's `auth`, and only created on first use, so sign-in gains
  * no endpoints and visitors who never connect an app cause no queries. Only the routes under app/auth/oauth2,
  * app/auth/jwks and app/.well-known reach it.
  */

@@ -3,9 +3,12 @@ import type { AdminDb, Db } from "@/lib/db";
 import { readExportRows } from "@/lib/export";
 import type { GraphItem } from "@/lib/graph";
 import { checkOperation, currentOperation } from "@/lib/workspace-operation";
+import { classifyProbe, isDue, nextHealth, type Health } from "@/lib/link-health";
 import { getPreview, storeThumbnail, type Preview } from "@/lib/link-preview";
 import { sharedRateLimit, saveCapacity, LIMIT_MESSAGE } from "@/lib/rate-limit";
+import { safeFetch } from "@/lib/safe-fetch";
 import { canonicalTag, rootColor, slugifyTagPath, tagAncestors } from "@/lib/tags";
+import { removeThumbs } from "@/lib/thumbs";
 import { normalizeUrl, parseUrl } from "@/lib/url";
 
 // The rules for saving and tagging, shared by the app (app/app/actions.ts) and the MCP connector (lib/mcp-server.ts).
@@ -92,6 +95,45 @@ export async function setFavoriteFor(supabase: Db, userId: string | null, id: st
   if (!await sharedRateLimit(supabase, "save")) return { error: LIMIT_MESSAGE };
   const { error } = await supabase.from("items").update({ favorite }).eq("id", id);
   return error ? { error: "Couldn't update that. Try again." } : { ok: true };
+}
+
+/** Deletes links and their thumbnails. RLS limits it to the account's own; `deadOnly` also spares any link not confirmed dead. */
+export async function deleteItemsFor(supabase: Db, userId: string | null, ids: string[], deadOnly = false): Promise<{ deleted: number } | Fail> {
+  if (!userId) return { error: "Your session expired. Sign in again." };
+  if (!ids.length || ids.length > 500) return { error: "Nothing to delete." };
+  if (!await sharedRateLimit(supabase,"save")) return { error: LIMIT_MESSAGE };
+  const remove = supabase.from("items").delete().in("id", ids);
+  const { data, error } = await (deadOnly ? remove.eq("health", "dead") : remove).select("thumb_path");
+  if (error) return { error: "Couldn't delete. Try again." };
+  const thumbs = (data ?? []).flatMap((i) => (i.thumb_path ? [i.thumb_path] : []));
+  await removeThumbs(supabase, thumbs); // links and tags go with the items (on delete cascade)
+  return { deleted: data?.length ?? 0 };
+}
+
+/** Checks up to 10 links that are due (D-106): each at most monthly, and a failure again a day later before it counts as dead. */
+export async function checkLinksFor(supabase: Db, userId: string | null): Promise<{ checked: number; dead: number; remaining: boolean } | Fail> {
+  if (!userId) return { error: "Your session expired. Sign in again." };
+  if (!await sharedRateLimit(supabase, "health")) return { error: LIMIT_MESSAGE };
+  const { data, error } = await supabase.from("items").select("id,url,health,checked_at").order("checked_at", { ascending: true, nullsFirst: true }).limit(200);
+  if (error) return { error: "Couldn't check your links. Try again." };
+  const due = data.filter((i) => isDue(i.health as Health, i.checked_at)).slice(0, 10);
+
+  const now = Date.now();
+  const checked_at = new Date(now).toISOString();
+  const results = await Promise.all(
+    due.map(async (i) => {
+      let err: unknown = null;
+      try {
+        await safeFetch(i.url, { maxBytes: 65_536, timeoutMs: 8000, accept: "text/html,*/*;q=0.8" }); // the first 64 KB is proof enough
+      } catch (e) {
+        err = e;
+      }
+      const health = nextHealth(i.health as Health, classifyProbe(err), i.checked_at ? now - Date.parse(i.checked_at) : Infinity);
+      await supabase.from("items").update({ health, checked_at }).eq("id", i.id);
+      return health;
+    }),
+  );
+  return { checked: due.length, dead: results.filter((h) => h === "dead").length, remaining: due.length === 10 };
 }
 
 /** Every saved link, oldest first. RLS limits it to the account's own. */

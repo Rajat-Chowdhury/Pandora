@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-/** Settings → Use your own AI app: the connector address, and the apps that can use this library (D-441M). */
+/** Settings → Use your own AI app: the connector address, and the apps that can use this library (D-443). */
 export function ConnectedApps() {
   const [data, setData] = useState<Awaited<ReturnType<typeof getConnections>> | "failed" | null>(null);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
@@ -21,7 +21,7 @@ export function ConnectedApps() {
 
   return <section aria-labelledby="connected-apps" className="space-y-4">
     <Heading />
-    <p className="text-xs leading-5 text-ink-muted">Connect Claude or another AI app to search, save and tag your links with your own subscription. It doesn’t use your Pandora AI allowance.</p>
+    <p className="text-xs leading-5 text-ink-muted">Connect Claude or another AI app to search, save, tag and tidy your links with your own subscription. It doesn’t use your Pandora AI allowance.</p>
     <div className="space-y-3 rounded-xl border bg-surface p-4">
       <label htmlFor="connector-address" className="block text-xs text-ink-muted">Connector address</label>
       <div className="flex items-center gap-2">
@@ -35,7 +35,7 @@ export function ConnectedApps() {
         {data.apps.map((app) => <li key={app.clientId} className="flex items-center gap-3 rounded-xl border bg-surface p-4">
           <div className="min-w-0 flex-1 text-sm">
             <p className="truncate font-medium">{app.name}</p>
-            <p className="text-xs leading-5 text-ink-muted [overflow-wrap:anywhere]">{app.host} · {app.canWrite ? "Can read and save" : "Can read"} · Since {day.format(new Date(app.since))}</p>
+            <p className="text-xs leading-5 text-ink-muted [overflow-wrap:anywhere]">{app.host} · {app.canWrite ? "Can read, save and remove dead links" : "Can read"} · Since {day.format(new Date(app.since))}</p>
           </div>
           <Button variant="outline" size="sm" disabled={busy} aria-label={`Disconnect ${app.name}, ${app.host}`} onClick={() => start(async () => {
             const res = await disconnect(app.clientId).catch(() => ({ error: "Couldn't reach Pandora. Try again." }));

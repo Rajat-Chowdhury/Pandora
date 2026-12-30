@@ -37,7 +37,7 @@ function Answers() {
   </div>;
 }
 
-/** Asks before an app gets access (D-441M). The app picks its own name, so its web address is always shown beside it. */
+/** Asks before an app gets access (D-443). The app picks its own name, so its web address is always shown beside it. */
 export function Consent({ app, canWrite, email, returnHost, action, query }: ConsentRequest & { action: (form: FormData) => Promise<void>; query: string }) {
   return <ConnectShell title={`Connect ${app.name}?`}>
     <p className="-mt-6 text-sm leading-relaxed text-ink-muted [overflow-wrap:anywhere]"><strong className="font-medium text-ink">{app.host}</strong> wants to use your Pandora library{email && <> as <strong className="font-medium text-ink">{email}</strong></>}.</p>
@@ -46,11 +46,12 @@ export function Consent({ app, canWrite, email, returnHost, action, query }: Con
         <ul className="space-y-2">
           <Point allowed>See your saved links, notes and tags</Point>
           {canWrite && <Point allowed>Save links, and change tags and favourites</Point>}
+          {canWrite && <Point allowed>Check for dead links and delete them</Point>}
         </ul>
       </section>
       <section aria-labelledby="connect-cannot"><h2 id="connect-cannot" className="mb-2 font-sans text-sm font-medium tracking-normal">It can’t</h2>
         <ul className="space-y-2">
-          <Point allowed={false}>{canWrite ? "Delete links" : "Change or delete links"}</Point>
+          <Point allowed={false}>{canWrite ? "Delete links that still work" : "Change or delete links"}</Point>
           <Point allowed={false}>See your email or AI keys</Point>
         </ul>
       </section>
