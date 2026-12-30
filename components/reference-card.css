@@ -14,3 +14,24 @@
   .reference-card[data-node-preview], .reference-card[data-node-preview][data-leaving] { scale: 1; transition: opacity 100ms ease-out; }
   @starting-style { .reference-card[data-node-preview] { scale: 1; } }
 }
+
+/* Grid tiles (D-442): no card at rest; the background appears on hover, keyboard focus or an open menu. */
+.reference-tile {
+  position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px;
+  outline: 2px solid transparent; outline-offset: -2px; transition: background-color 180ms ease-out;
+}
+.reference-tile[data-current], .reference-tile:has(> a:focus-visible) { outline-color: var(--color-focus); }
+.reference-tile > a { z-index: 1; outline: none; }
+.reference-tile :is(button, [data-card-favorite]) { position: relative; z-index: 2; }
+.reference-tile [data-card-favorite] { position: absolute; }
+.reference-tile :is([data-card-favorite], [data-tile-menu]) { transition: opacity 180ms ease-out; }
+.reference-tile:is(:focus-within, :has([data-state="open"])) { background: var(--color-surface-raised); }
+@media (hover: hover) {
+  .reference-tile:hover { background: var(--color-surface-raised); }
+  .reference-tile:not(:hover, :focus-within, :has([data-state="open"])) :is([data-card-favorite]:not([data-on]), [data-tile-menu]) { opacity: 0; }
+}
+/* A near miss would open the link, so touch targets are full size. */
+@media (hover: none) { .reference-tile :is([data-card-favorite], [data-tile-menu]) button { width: 44px; height: 44px; margin: -7px; } }
+/* Editing opens the full card over its neighbours, so the grid doesn't reflow. */
+[data-item] > .reference-card:not(.reference-tile) { position: absolute; inset: 0 0 auto; z-index: 10; scroll-margin: 96px 0 176px; }
+@media (prefers-reduced-motion: reduce) { .reference-tile, .reference-tile :is([data-card-favorite], [data-tile-menu]) { transition: none; } }

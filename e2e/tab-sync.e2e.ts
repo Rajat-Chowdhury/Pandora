@@ -111,3 +111,18 @@ for(const pending of ["addWithAi","previewLink","smartSearch"] as const) test(`$
   expect(calls.filter(n=>n===pending)).toHaveLength(1);
   if(pending!=="smartSearch")await expect(draft(page)).toBeEnabled();
 });
+
+test("switching between Graph and Grid holds with several tabs open",async({context,page})=>{
+  await mockActions(context);
+  const others=[await context.newPage(),await context.newPage()];
+  const tabs=[page,...others];
+  for(const tab of tabs){await tab.goto("/tokens/workspace?sample=1");await expect(tab.getByRole("radio",{name:"Graph"})).toBeChecked();}
+  for(const name of ["Grid","Graph","Grid","Graph"]) {
+    await page.getByRole("radio",{name}).click();
+    // A tab still catching up must not send its old view back, even while it refreshes.
+    await Promise.all(others.map(tab=>tab.evaluate(()=>{window.dispatchEvent(new Event("focus"));})));
+    await page.waitForTimeout(1500);
+    for(const tab of tabs)await expect(tab.getByRole("radio",{name})).toBeChecked();
+    for(const tab of tabs)expect(new URL(tab.url()).searchParams.get("layout")).toBe(name==="Grid"?"grid":null);
+  }
+});
