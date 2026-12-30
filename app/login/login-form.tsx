@@ -21,8 +21,8 @@ const MODES = {
 
 export type AuthMode = keyof typeof MODES;
 
-export function LoginForm({ mode = "signin", next, emailPassword = false }: { mode?: AuthMode; next?: string; emailPassword?: boolean }) {
-  return (mode === "signin" || mode === "signup") && !emailPassword ? <OAuthForm next={next} /> : <PasswordForm mode={mode} next={next} />;
+export function LoginForm({ mode = "signin", next, emailPassword = false, hidden }: { mode?: AuthMode; next?: string; emailPassword?: boolean; hidden?: string[] }) {
+  return (mode === "signin" || mode === "signup") && !emailPassword ? <OAuthForm next={next} hidden={hidden} /> : <PasswordForm mode={mode} next={next} />;
 }
 
 function OAuthButton({ provider, label }: { provider: string; label: string }) {
@@ -33,9 +33,9 @@ function OAuthButton({ provider, label }: { provider: string; label: string }) {
   </Button>;
 }
 
-function OAuthForm({ next }: { next?: string }) {
+function OAuthForm({ next, hidden = [] }: { next?: string; hidden?: string[] }) {
   return <div className="auth-form auth-oauth space-y-3">
-    {[["google", "Google"], ["github", "GitHub"], ["dribbble", "Dribbble"]].map(([provider, label]) => <form key={provider} action={signInWithProvider}>
+    {[["google", "Google"], ["github", "GitHub"], ["dribbble", "Dribbble"]].filter(([provider]) => !hidden.includes(provider)).map(([provider, label]) => <form key={provider} action={signInWithProvider}>
       <input type="hidden" name="next" value={next ?? ""} />
       <input type="hidden" name="provider" value={provider} />
       <OAuthButton provider={provider} label={label} />

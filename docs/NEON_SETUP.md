@@ -22,7 +22,7 @@ See `.env.example`. All values are server-only except `NEXT_PUBLIC_*`. Use a dif
 | GitHub | `/auth/callback/github` |
 | Dribbble | `/auth/callback/dribbble` |
 
-GitHub and Dribbble apps must list `https://pandoragg.vercel.app` + path. Google already does. Dribbble shares no email; those accounts get a non-existent `@dribbble.invalid` address that the app never shows.
+GitHub and Dribbble apps must list `https://pandoragg.vercel.app` + path. Google already does. A GitHub or Dribbble button appears only when that provider's secret is set. Dribbble shares no email; those accounts get a non-existent `@dribbble.invalid` address that the app never shows.
 
 ## Schema changes
 
