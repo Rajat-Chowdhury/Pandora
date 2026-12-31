@@ -104,7 +104,7 @@ export function ReferenceCard({ item, roots, headerActions, favoriteAction, onRe
     <a href={item.url} target="_blank" rel="noopener noreferrer" className="absolute inset-0 rounded-[inherit]" aria-label={`Open ${item.title}`} />
     {picture}
     <div className="flex items-start gap-2 px-1">
-      <div className="min-w-0 flex-1 space-y-1">
+      <div data-tile-text className="min-w-0 flex-1 space-y-1">
         <p className="line-clamp-2 text-sm leading-snug">{item.title}</p>
         <p className="truncate text-xs text-ink-muted">{item.host}</p>
       </div>

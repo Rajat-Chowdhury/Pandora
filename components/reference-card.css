@@ -17,9 +17,11 @@
 
 /* Grid tiles (D-442): no card at rest; the background appears on hover, keyboard focus or an open menu. */
 .reference-tile {
-  position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px;
+  position: relative; display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 12px; border-radius: 16px;
   outline: 2px solid transparent; outline-offset: -2px; transition: background-color 180ms ease-out;
 }
+/* Room for a two-line title and the site, so tags start level and cards match in height (D-447). */
+.reference-tile [data-tile-text] { min-height: calc(2 * 1.375 * 0.875rem + 1.25rem); }
 .reference-tile[data-current], .reference-tile:has(> a:focus-visible) { outline-color: var(--color-focus); }
 .reference-tile > a { z-index: 1; outline: none; }
 .reference-tile :is(button, [data-card-favorite]) { position: relative; z-index: 2; }

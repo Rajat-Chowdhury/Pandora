@@ -47,3 +47,14 @@ test.describe("touch", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 });
+
+test("cards in a row share one height, with their tags lined up (D-447)", async ({ page }) => {
+  const { tile } = await open(page);
+  const rows = await tile.locator("xpath=..").evaluate(list => Object.values(Object.groupBy([...list.querySelectorAll(".reference-tile")].map(card => {
+    const box = card.getBoundingClientRect();
+    return { top: Math.round(box.top), height: Math.round(box.height), tags: Math.round(card.lastElementChild!.getBoundingClientRect().top), title: Math.round(card.querySelector("[data-tile-text] p")!.getBoundingClientRect().height) };
+  }), card => card.top)) as { height: number; tags: number; title: number }[][]);
+  expect(rows.some(row => new Set(row.map(card => card.title)).size > 1)).toBe(true); // the sample has mixed title lengths
+  for (const row of rows) for (const key of ["height", "tags"] as const) expect(new Set(row.map(card => card[key])).size).toBe(1);
+  await page.screenshot({ path: "test-results/grid-heights.png" });
+});

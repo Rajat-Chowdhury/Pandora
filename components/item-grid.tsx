@@ -14,7 +14,7 @@ export function ItemGrid({ items, rootColors, existingTags, currentId, onDelete 
     list.current?.querySelector(`[data-item="${CSS.escape(currentId)}"]`)?.scrollIntoView({ block: "center", behavior });
   }, [currentId]);
   if (!items.length) return <p className="pt-16 text-center text-sm text-ink-muted">No links here. Try another search or filter.</p>;
-  return <ul ref={list} aria-label="Saved links" className="mx-auto grid max-w-[100rem] grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] items-start gap-x-1 gap-y-3">
+  return <ul ref={list} aria-label="Saved links" className="mx-auto grid max-w-[100rem] grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-x-1 gap-y-3">
     {items.map(item => <li key={item.id} data-item={item.id} className="relative"><ReferenceCard item={item} roots={roots} tile editable existingTags={existingTags} onDelete={() => onDelete(item)} data-current={item.id === currentId || undefined} style={{ width: "100%", maxWidth: "none" }} /></li>)}
   </ul>;
 }
