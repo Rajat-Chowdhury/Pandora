@@ -11,7 +11,6 @@ import { type GraphFiltersProps } from "@/components/graph-filters";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AiUsageInfo } from "@/components/ai-usage-info";
 import { PopupBody } from "@/components/ui/popup-body";
-import { Button } from "@/components/ui/button";
 import { AiUsageBalance } from "@/components/ai-usage-balance";
 import { SHARED_DAILY_CALLS } from "@/lib/ai-usage";
 import type { AccountIdentity } from "@/lib/auth-entry";
@@ -54,14 +53,10 @@ export function WorkspacePanels({ panel, onClose, email, name, profileAvatar, in
         {panel === "export" && <PopupBody><ExportOptions /></PopupBody>}
         {panel === "ai-usage" && <PopupBody data-usage-scroll role="region" aria-label="AI usage information" className="space-y-5"><AiUsageBalance key={email} account={email} /><AiUsageInfo illustrated moreInfo /></PopupBody>}
         {panel === "profile" && <ProfileEditor name={name} avatar={profileAvatar} interests={interests} identity={identity} onSaved={onClose} />}
-        {panel === "settings" && <>
-          <PopupBody className="space-y-8">
-            <AiSettings key={email} account={email} />
-            <ConnectedApps key={`apps-${email}`} />
-          </PopupBody>
-          {/* Nothing here waits to be saved: Apply just closes. */}
-          <div data-popup-footer className="flex shrink-0 justify-end px-6 pt-3 pb-6"><Button type="button" onClick={onClose}>Apply</Button></div>
-        </>}
+        {panel === "settings" && <PopupBody tabIndex={-1} className="space-y-8">
+          <AiSettings key={email} account={email} />
+          <ConnectedApps key={`apps-${email}`} />
+        </PopupBody>}
       </DialogContent>
     </Dialog>
   );

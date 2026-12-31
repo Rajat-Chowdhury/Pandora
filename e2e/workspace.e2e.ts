@@ -640,7 +640,9 @@ test("AI offline notice opens Settings and stays dismissed during search", async
   await notice.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Settings", exact: true })).toBeVisible();
   await expect(notice).toHaveCount(0); // let it fade before the panel closes and brings it back
-  await page.getByRole("dialog", { name: "Settings", exact: true }).getByRole("button", { name: "Apply", exact: true }).click(); // D-428
+  const settings = page.getByRole("dialog", { name: "Settings", exact: true });
+  await expect(settings.getByRole("button", { name: "Apply", exact: true })).toHaveCount(0); // D-448
+  await settings.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Settings", exact: true })).toHaveCount(0);
   await notice.getByRole("button", { name: "Dismiss AI offline notice" }).click();
   await expect(notice).toHaveCount(0);
