@@ -24,7 +24,7 @@ export function AiSettings({ account }: { account: string }) {
         <div className="flex items-center justify-between gap-2"><p className="flex items-center gap-2 text-sm"><span aria-hidden className="brand-icon size-5 shrink-0" />Pandora AI</p><span className="rounded-full border bg-subtle px-2 py-0.5 text-[11px]">{allowance ? allowance.remaining > 0 ? "Included, free" : "Used up today" : status ? "Unavailable" : "Checking"}</span></div>
         {!status ? <AiUsageSkeleton description={false} /> : <>
           <p role="status" className="text-sm font-medium tabular-nums">{allowance ? `${allowance.remaining} of ${allowance.limit} uses left today` : "Usage unavailable right now."}</p>
-          {allowance && <div role="meter" aria-label="Pandora AI remaining usage" aria-valuemin={0} aria-valuemax={allowance.limit} aria-valuenow={allowance.remaining} className="h-1.5 overflow-hidden rounded-full bg-subtle"><div className="h-full" style={{ width: `${allowance.fraction * 100}%`, background: "var(--brand-gradient)" }} /></div>}
+          <div {...(allowance && { role: "meter", "aria-label": "Pandora AI remaining usage", "aria-valuemin": 0, "aria-valuemax": allowance.limit, "aria-valuenow": allowance.remaining })} className="h-1.5 overflow-hidden rounded-full bg-subtle"><div className="h-full" style={{ width: `${(allowance?.fraction ?? 0) * 100}%`, background: "var(--brand-gradient)" }} /></div>
         </>}
         <p className="text-xs leading-5 text-ink-muted">AI tags and searches are included. Your allowance resets daily; manual tags and local search always stay available.</p>
       </div>

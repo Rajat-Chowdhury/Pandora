@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 // The empty canvas has one action, the centred Add pill, and no dock (D-140). The sample library has nodes, so the dock is there.
@@ -707,8 +708,11 @@ for (const width of [1280, 360]) {
     let release!: () => void;
     const ready = new Promise<void>((resolve) => { release = resolve; });
     await page.route(/\/tokens(\/workspace)?(\?.*)?$/, async (route) => {
-      if (route.request().method() === "POST") await ready;
-      await route.continue();
+      if (route.request().method() !== "POST") return route.continue();
+      await ready;
+      const manifest = JSON.parse(readFileSync(".next/dev/server/server-reference-manifest.json", "utf8"));
+      if (manifest.node[route.request().headers()["next-action"]]?.exportedName !== "getConnections") return route.continue();
+      await route.fulfill({ contentType: "text/x-component", body: `0:{"a":"$@1","f":"","b":"development"}\n1:${JSON.stringify({ url: "https://pandora.test/api/mcp", apps: [] })}\n` });
     });
     await page.goto("/tokens#workspace");
     await page.getByRole("button", { name: "Open profile menu" }).click();
@@ -718,7 +722,7 @@ for (const width of [1280, 360]) {
     const before = (await settings.boundingBox())!;
     release();
     await expect(settings.getByText("Usage unavailable right now.", { exact: true })).toBeVisible();
-    await expect(settings.locator("details")).not.toHaveAttribute("open");
+    await expect(settings.getByLabel("Connector address", { exact: true })).toHaveValue("https://pandora.test/api/mcp");
     const after = (await settings.boundingBox())!;
     expect(after.height).toBe(before.height);
     expect(after.y).toBe(before.y);
